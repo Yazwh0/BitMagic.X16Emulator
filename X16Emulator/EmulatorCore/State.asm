@@ -94,6 +94,7 @@ state struct
 	clock_ymnext			qword ?
 	last_cpulineclock		qword ?
 	vera_clock				qword ?
+	smc_nmi_release			qword ?	; clock the smc lets go of nmi at, 0 when it isn't holding it
 	cpu_posy				qword ?
 
 	history_pos				qword ?
@@ -305,7 +306,7 @@ state struct
 	flags_zero				byte ?
 	flags_interruptDisable	byte ?
 
-	spacer_d				byte ?
+	smc_nmi_request			byte ?	; set from outside the core to have the smc pulse nmi, eg the window's nmi button
 	;interrupt				byte ?	; used for flags
 	nmi						byte ?
 	nmi_previous			byte ?
@@ -456,7 +457,7 @@ state struct
 	via_timer2_pulsecount	byte ?
 	via_timer2_running		byte ?
 
-	_padding2				byte ?
+	smc_mouse_id			byte ?	; ps/2 mouse id: 0 plain, 3 wheel, 4 wheel and buttons 4 and 5. Sets the packet size.
 
 	; I2c
 	;i2c_address				word ?  ; 7 bit address of destination

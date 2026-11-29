@@ -385,11 +385,11 @@ cpu_running:
     ; check for interrupt
     movzx rcx, byte ptr [rdx].state.cpu_waiting		; set rcx here, so handle_interrupt knows if we're waiting
 
-    cmp byte ptr [rdx].state.nmi_previous, 0
-    jne nmi_already_set
-    cmp byte ptr [rdx].state.nmi, 0
-    jne handle_nmi
-nmi_already_set:
+    ; nmi is edge triggered, only taken when the line goes from 0 to 1
+    mov al, byte ptr [rdx].state.nmi
+    cmp byte ptr [rdx].state.nmi_previous, al	; borrow if previous is 0 and nmi is 1
+    mov byte ptr [rdx].state.nmi_previous, al	; mov doesn't change the flags
+    jb handle_nmi
 
     mov eax, dword ptr [rdx].state.interrupt_hit
     and eax, dword ptr [rdx].state.interrupt_mask
@@ -593,6 +593,14 @@ no_read:
     push rsi
     call vera_render_audio
     pop rsi
+
+    ; smc nmi, checked here as it only needs to be roughly on time and this runs every ~164 cycles
+    cmp qword ptr [rdx].state.smc_nmi_release, 0
+    jne smc_nmi
+    cmp byte ptr [rdx].state.smc_nmi_request, 0
+    je no_vera_audio
+smc_nmi:
+    call smc_nmi_step
 
 no_vera_audio:
 

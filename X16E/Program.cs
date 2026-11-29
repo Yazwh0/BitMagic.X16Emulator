@@ -100,6 +100,9 @@ static class Program
         [Option("mute", Required = false, HelpText = "Don't play audio. Emulation is unaffected.")]
         public bool Mute { get; set; } = false;
 
+        [Option("hotkeys", Required = false, HelpText = "Let the window use Ctrl+Menu key combinations: Ctrl+Menu+S saves a dump, Ctrl+Menu+N presses the NMI button. Off by default, so every key goes to the X16.")]
+        public bool HotKeys { get; set; } = false;
+
         //[Option('m', "autorun", Required = false, HelpText = "Automatically run at startup. Ignored if address is specified. NOT YET IMPLEMENTED")]
         public bool AutoRun { get; set; } = false;
     }
@@ -327,6 +330,7 @@ static class Program
         emulator.StartRtc(options.Rtc);
         emulator.WindowScale = options.Scale;
         emulator.MuteAudio = options.Mute;
+        emulator.HotKeys = options.HotKeys;
 
         SdCard sdCard = string.IsNullOrEmpty(options.SdCardFileName) ? new SdCard(options.SdCardSize, new ConsoleLogger()) : new SdCard(options.SdCardFileName , new ConsoleLogger());
 

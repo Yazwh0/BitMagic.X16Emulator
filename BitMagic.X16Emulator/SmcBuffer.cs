@@ -13,6 +13,8 @@ public class SmcBuffer
         Left = 1,
         Right = 2,
         Middle = 4,
+        Button4 = 0x10,     // the same bits as in the 4th byte of an id 4 packet
+        Button5 = 0x20,
     }
 
     private readonly Emulator _emulator;
@@ -35,8 +37,32 @@ public class SmcBuffer
     private byte _repeatScancode = 0;
     private uint _repeatNextFrame = 0;
 
+    // Held modifiers, so Ctrl+Alt+PrtScr can be spotted like the SMC does (ps2.h in x16-smc).
+    private bool _leftCtrl, _rightCtrl, _leftAlt, _rightAlt;
+    private bool CtrlAltDown => (_leftCtrl || _rightCtrl) && (_leftAlt || _rightAlt);
+
+    private void SetModifier(Key key, bool down)
+    {
+        switch (key)
+        {
+            case Key.ControlLeft: _leftCtrl = down; break;
+            case Key.ControlRight: _rightCtrl = down; break;
+            case Key.AltLeft: _leftAlt = down; break;
+            case Key.AltRight: _rightAlt = down; break;
+        }
+    }
+
     public void KeyDown(Key key)
     {
+        SetModifier(key, true);
+
+        // Ctrl+Alt+PrtScr has the SMC press the NMI button. PrtScr isn't passed on, it has no X16 keycode.
+        if (key == Key.PrintScreen && CtrlAltDown)
+        {
+            _emulator.PressNmiButton();
+            return;
+        }
+
         var scancode = KeyToIbmScanCode(key);
         AddKey(true, scancode);
 
@@ -50,6 +76,11 @@ public class SmcBuffer
 
     public void KeyUp(Key key)
     {
+        SetModifier(key, false);
+
+        if (key == Key.PrintScreen)
+            return;
+
         // releasing the repeating key stops repeat, even if other keys are still held, same as hardware.
         if (key == _repeatKey)
             StopKeyRepeat();
@@ -121,13 +152,25 @@ public class SmcBuffer
         }
     }
 
-    public void PushMouse(int xDelta, int yDelta, MouseButtons buttons)
+    /// <summary>
+    /// Pushes PS/2 mouse packets. Movement too big for one packet is split over several. wheel is in notches, positive
+    /// is towards the user (scrolling down), as PS/2 sends it. Packets are 3 bytes for mouse id 0, and 4 otherwise with
+    /// the wheel in the 4th byte, which for id 4 also has buttons 4 and 5.
+    /// </summary>
+    public void PushMouse(int xDelta, int yDelta, MouseButtons buttons, int wheel = 0)
     {
+        var mouseId = _emulator.MouseId;
+        var packetSize = mouseId == 0 ? 3 : 4;
+        if (mouseId != 4)
+            buttons &= ~(MouseButtons.Button4 | MouseButtons.Button5);
+
+        yDelta *= -1;   // ps/2 is positive up
+
         while (true)
         {
-            // discard movements if they would overfill the biffer
+            // discard movements if they would overfill the buffer, a full buffer keeps one byte free
             var length = (Emulator.SmcMouseBufferSize + _emulator.Mouse_WritePosition - _emulator.Mouse_ReadPosition) & (Emulator.SmcMouseBufferSize - 1);
-            if (length >= 6)
+            if (length + packetSize > Emulator.SmcMouseBufferSize - 1)
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"Warning: Mouse buffer full!");
@@ -135,22 +178,24 @@ public class SmcBuffer
                 return;
             }
 
-            yDelta *= -1;
             var toSendX = xDelta > 255 ? 255 : xDelta < -256 ? -256 : xDelta;
             var toSendY = yDelta > 255 ? 255 : yDelta < -256 ? -256 : yDelta;
+            var toSendWheel = wheel > 7 ? 7 : wheel < -8 ? -8 : wheel;   // 4 bits for id 4, the kernal only reads 4 for id 3 too
 
             xDelta -= toSendX;
             yDelta -= toSendY;
+            wheel -= toSendWheel;
 
-            byte btns = (byte)((byte)buttons | 0b1000 | ((toSendX & 0x100) != 0 ? 0x10 : 0) | ((toSendY & 0x100) != 0 ? 0x20 : 0));
+            byte btns = (byte)(((byte)buttons & 0b111) | 0b1000 | ((toSendX & 0x100) != 0 ? 0x10 : 0) | ((toSendY & 0x100) != 0 ? 0x20 : 0));
 
-            //Console.WriteLine($"{Convert.ToString(btns, 2)} {(byte)toSendX:X2} {(byte)toSendY:X2}");
             PushMouseByte(btns);
             PushMouseByte((byte)toSendX);
             PushMouseByte((byte)toSendY);
-            //PushMouseByte(0);
 
-            if (xDelta == 0 && yDelta == 0)
+            if (packetSize == 4)
+                PushMouseByte(mouseId == 4 ? (byte)((toSendWheel & 0x0f) | ((byte)buttons & 0x30)) : (byte)toSendWheel);
+
+            if (xDelta == 0 && yDelta == 0 && wheel == 0)
                 return;
         }
     }

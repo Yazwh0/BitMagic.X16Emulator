@@ -637,6 +637,7 @@ public class Emulator : IDisposable
         public ulong Clock_YmNext = 0;
         public ulong Last_CpuLineClock = 0x00;
         public ulong VeraClock = 0x00;
+        public ulong Smc_Nmi_Release = 0x00;
         public ulong Cpu_YPos = 0x00;
 
         public ulong History_Pos = 0x00;
@@ -842,7 +843,7 @@ public class Emulator : IDisposable
         public byte Zero = 0;
         public byte InterruptDisable = 0;
 
-        public byte SpacerD = 0;
+        public byte Smc_Nmi_Request = 0;
         //public byte Interrupt = 0; // used for flags
         public byte Nmi = 0;
         public byte Nmi_Previous = 0;
@@ -979,7 +980,7 @@ public class Emulator : IDisposable
 
         public byte Via_Timer2_PulseCount = 0;
         public byte Via_Timer2_Running = 0;
-        public byte _Padding2 = 0;
+        public byte Smc_Mouse_Id = 4;   // what the smc sets a wheel mouse to
 
         public CpuState()
         {
@@ -1160,7 +1161,18 @@ public class Emulator : IDisposable
     public InterruptSource InterruptHit { get => (InterruptSource)_state.Interrupt_Hit; set => _state.Interrupt_Hit = (uint)value; }
     public InterruptSource InterruptMask { get => (InterruptSource)_state.Interrupt_Mask; set => _state.Interrupt_Mask = (uint)value; }
 
+    /// <summary>The NMI line, edge triggered: the cpu takes an NMI when this goes from false to true.</summary>
     public bool Nmi { get => _state.Nmi != 0; set => _state.Nmi = (byte)(value ? 0x01 : 0x00); }
+    public bool NmiPrevious { get => _state.Nmi_Previous != 0; set => _state.Nmi_Previous = (byte)(value ? 0x01 : 0x00); }
+
+    /// <summary>Clock the SMC lets go of the NMI line at, 0 when it isn't holding it.</summary>
+    public ulong SmcNmiRelease { get => _state.Smc_Nmi_Release; set => _state.Smc_Nmi_Release = value; }
+
+    /// <summary>
+    /// Presses the NMI button. As on the board the button goes to the SMC, which holds the NMI line for 300ms. The core
+    /// picks this up as it runs, so if the emulator is stopped the press happens once it runs again.
+    /// </summary>
+    public void PressNmiButton() => _state.Smc_Nmi_Request = 1;
     public ulong HistoryPosition => _state.History_Pos / 32;
     public uint RomBankAct { get => _state.RomBank; set => _state.RomBank = value; }
     public uint RamBankAct => Memory[0];
@@ -1222,6 +1234,8 @@ public class Emulator : IDisposable
 
     public uint Keyboard_ReadPosition => _state.Keyboard_ReadPosition;
     public uint Keyboard_WritePosition { get => _state.Keyboard_WritePosition; set => _state.Keyboard_WritePosition = value; }
+    /// <summary>The PS/2 mouse id the SMC reports: 0 plain, 3 wheel, 4 wheel and buttons 4 and 5. 0 sends 3 byte packets, otherwise 4.</summary>
+    public byte MouseId { get => _state.Smc_Mouse_Id; set => _state.Smc_Mouse_Id = value; }
     public uint Mouse_ReadPosition => _state.Mouse_ReadPosition;
     public uint Mouse_WritePosition { get => _state.Mouse_WritePosition; set => _state.Mouse_WritePosition = value; }
 
@@ -1273,7 +1287,7 @@ public class Emulator : IDisposable
     public const int SpriteSize = 64 * 128;
     public const int I2cBufferSize = 1024;
     public const int SmcKeyboardBufferSize = 16;
-    public const int SmcMouseBufferSize = 8;
+    public const int SmcMouseBufferSize = 16;   // the same as the smc, Smc.asm masks with this
     public const int SpiHistoryPtrSize = 1024 * 2;
     public const int SpiInboundBufferPtrSize = 1024; // 512 + 4;
     public const int SpiOutboundBufferPtrSize = 1024; // 512 + 4;
@@ -1307,7 +1321,10 @@ public class Emulator : IDisposable
     // Silences the audio at the output stage only, emulation is unaffected.
     public bool MuteAudio { get; set; }
 
-    // The same, but for the debugger to change while running, eg while scrubbing through a frame. On top of MuteAudio.
+    // Lets the window take key combinations for itself, eg Ctrl+Menu+N for NMI. Off so every key goes to the X16.
+    public bool HotKeys { get; set; }
+
+    // The same as MuteAudio, but for the debugger to change while running, eg while scrubbing through a frame. On top of MuteAudio.
     public bool DebuggerMute { get; set; }
 
     public void LoadSdCard(SdCard sdCard)
@@ -1330,6 +1347,7 @@ public class Emulator : IDisposable
         WindowScale = Options.WindowScale;
         WindowPosition = Options.WindowPosition;
         MuteAudio = Options.MuteAudio;
+        HotKeys = Options.HotKeys;
 
         _stateHandle = GCHandle.Alloc(_stateStorage, GCHandleType.Pinned);
 
@@ -1941,6 +1959,7 @@ public class Emulator : IDisposable
         WindowScale = options.WindowScale;
         WindowPosition = options.WindowPosition;
         MuteAudio = options.MuteAudio;
+        HotKeys = options.HotKeys;
 
         if (oldOptions.HistorySize != options.HistorySize)
         {
@@ -2048,6 +2067,7 @@ public class EmulatorOptions
     public double WindowScale { get; set; } = 1;
     public (int X, int Y)? WindowPosition { get; set; } = null;
     public bool MuteAudio { get; set; } = false;
+    public bool HotKeys { get; set; } = false;
     public string ZiModemFolder { get; set; } = Path.Combine(Path.GetTempPath(), "ZiModem");
 
     /// <summary>

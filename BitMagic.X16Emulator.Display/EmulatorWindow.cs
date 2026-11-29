@@ -38,6 +38,31 @@ public class EmulatorWindow : IDisposable
         GetRootOwner = 3
     }
 
+    // The window icon menu (system menu), Windows only.
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetSystemMenu(IntPtr hwnd, bool revert);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool AppendMenuW(IntPtr menu, uint flags, UIntPtr id, string? item);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int index, IntPtr value);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallWindowProcW(IntPtr previous, IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    private const int GWLP_WNDPROC = -4;
+    private const uint WM_SYSCOMMAND = 0x0112;
+    private const uint MF_STRING = 0x0000;
+    private const uint MF_SEPARATOR = 0x0800;
+    private const int MenuNmi = 0x0010;     // system menu ids need the bottom 4 bits clear, and to be below 0xf000
+
+    private IntPtr _hwnd;
+    private IntPtr _previousWndProc;
+    private WndProc? _wndProc;              // kept so the delegate isn't collected while windows holds it
+
     private GL? _gl;
     private IWindow? _window;
     private IInputContext? _input;
@@ -64,6 +89,7 @@ public class EmulatorWindow : IDisposable
     private int _mouseButtonsDown = 0;      // buttons currently held
     private int _mouseButtonsClicked = 0;   // buttons pressed since the last packet, so short clicks aren't lost
     private int _mouseButtonsSent = 0;      // button state in the last packet sent
+    private float _mouseWheel = 0;          // wheel notches not sent yet, positive towards the user
 
     private Silk.NET.Maths.Vector2D<int>? _lastPosition;
 
@@ -71,6 +97,8 @@ public class EmulatorWindow : IDisposable
     public string SettingsKey { get; set; } = "x16e";
 
     public event EventHandler<ControlKeyPressedEventArgs>? ControlKeyPressed;
+
+    private readonly HashSet<Key> _hotKeysDown = new();   // keys the window kept for a hot key, so their key up is kept too
 
     private EmulatorAudio? _audio;
     private readonly object _lock = new();
@@ -182,18 +210,28 @@ public class EmulatorWindow : IDisposable
     private void EmulatorWindow_KeyUp(IKeyboard arg1, Key arg2, int arg3)
     {
         if (_emulator == null) return;
-        if (arg2 == Key.S && arg1.IsKeyPressed(Key.ControlLeft))
-        {
+
+        // the X16 didn't see this key go down, so it doesn't see it come up either
+        if (_hotKeysDown.Remove(arg2))
             return;
-        }
+
         _emulator!.SmcBuffer.KeyUp(arg2);
     }
 
     private void EmulatorWindow_KeyDown(IKeyboard arg1, Key arg2, int arg3)
     {
         if (_emulator == null) return;
-        if (arg1.IsKeyPressed(Key.Menu) && arg1.IsKeyPressed(Key.ControlLeft))
+        // hot keys are opt in, otherwise every key goes to the X16
+        if (_emulator.HotKeys && arg1.IsKeyPressed(Key.Menu) && arg1.IsKeyPressed(Key.ControlLeft))
         {
+            _hotKeysDown.Add(arg2);
+
+            if (arg2 == Key.N)
+            {
+                _emulator.PressNmiButton();
+                return;
+            }
+
             if (ControlKeyPressed != null)
                 ControlKeyPressed(null, new ControlKeyPressedEventArgs(arg2));
 
@@ -222,6 +260,7 @@ public class EmulatorWindow : IDisposable
         _input.Mice[0].MouseUp += EmulatorWindow_MouseUp;
         _input.Mice[0].MouseDown += EmulatorWindow_MouseDown;
         _input.Mice[0].MouseMove += EmulatorWindow_MouseMove;
+        _input.Mice[0].Scroll += EmulatorWindow_Scroll;
 
         _joysticks = _input.Gamepads.Take(4).ToArray();
         _emulator!.JoystickData = 0;
@@ -332,7 +371,44 @@ public class EmulatorWindow : IDisposable
         if (handle.HasValue)
         {
             DwmSetWindowAttribute(handle.Value, 33, ref pvAttribute, Marshal.SizeOf(pvAttribute));
+            AddIconMenu(handle.Value);
         }
+    }
+
+    // Adds the NMI button to the window's icon menu. GLFW owns the window procedure, so ours goes in front of it to
+    // catch the menu item and passes everything else on.
+    private void AddIconMenu(IntPtr hwnd)
+    {
+        var menu = GetSystemMenu(hwnd, false);
+        if (menu == IntPtr.Zero)
+            return;
+
+        AppendMenuW(menu, MF_SEPARATOR, UIntPtr.Zero, null);
+        AppendMenuW(menu, MF_STRING, (UIntPtr)MenuNmi, "NMI");
+
+        _hwnd = hwnd;
+        _wndProc = IconMenuWndProc;
+        _previousWndProc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, Marshal.GetFunctionPointerForDelegate(_wndProc));
+    }
+
+    private IntPtr IconMenuWndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
+    {
+        if (msg == WM_SYSCOMMAND && ((int)wParam & 0xfff0) == MenuNmi)
+        {
+            _emulator?.PressNmiButton();
+            return IntPtr.Zero;
+        }
+
+        return CallWindowProcW(_previousWndProc, hwnd, msg, wParam, lParam);
+    }
+
+    private void RemoveIconMenu()
+    {
+        if (_previousWndProc == IntPtr.Zero)
+            return;
+
+        SetWindowLongPtrW(_hwnd, GWLP_WNDPROC, _previousWndProc);
+        _previousWndProc = IntPtr.Zero;
     }
 
     private void SetViewport(Silk.NET.Maths.Vector2D<int> framebufferSize)
@@ -361,6 +437,7 @@ public class EmulatorWindow : IDisposable
             _mouseButtonsDown = 0;
             _mouseButtonsClicked = 0;
             _mouseButtonsSent = 0;
+            _mouseWheel = 0;
             _lastMousePosition = default;
         }
     }
@@ -380,6 +457,7 @@ public class EmulatorWindow : IDisposable
             _mouseButtonsDown = 0;
             _mouseButtonsClicked = 0;
             _mouseButtonsSent = 0;
+            _mouseWheel = 0;
             _lastMousePosition = default;
         }
         _hasMouse = true;
@@ -432,8 +510,20 @@ public class EmulatorWindow : IDisposable
         Silk.NET.Input.MouseButton.Left => (int)SmcBuffer.MouseButtons.Left,
         Silk.NET.Input.MouseButton.Right => (int)SmcBuffer.MouseButtons.Right,
         Silk.NET.Input.MouseButton.Middle => (int)SmcBuffer.MouseButtons.Middle,
+        Silk.NET.Input.MouseButton.Button4 => (int)SmcBuffer.MouseButtons.Button4,
+        Silk.NET.Input.MouseButton.Button5 => (int)SmcBuffer.MouseButtons.Button5,
         _ => 0
     };
+
+    private void EmulatorWindow_Scroll(IMouse arg1, ScrollWheel wheel)
+    {
+        if (!_hasMouse)
+            return;
+
+        // the host is positive away from the user, ps/2 towards. Kept as a float as touchpads send part notches.
+        lock (_mouseLock)
+            _mouseWheel -= wheel.Y;
+    }
 
     private void CheckMouseMove(Object? stateInfo)
     {
@@ -446,13 +536,16 @@ public class EmulatorWindow : IDisposable
             var buttons = _mouseButtonsDown | _mouseButtonsClicked;
             _mouseButtonsClicked = 0;
 
-            if (_mouseX == 0 && _mouseY == 0 && buttons == _mouseButtonsSent)
+            var wheel = (int)_mouseWheel;   // whole notches, the rest waits for the next tick
+
+            if (_mouseX == 0 && _mouseY == 0 && wheel == 0 && buttons == _mouseButtonsSent)
                 return;
 
-            _emulator.SmcBuffer.PushMouse(_mouseX, _mouseY, (SmcBuffer.MouseButtons)buttons);
+            _emulator.SmcBuffer.PushMouse(_mouseX, _mouseY, (SmcBuffer.MouseButtons)buttons, wheel);
             _mouseButtonsSent = buttons;
             _mouseX = 0;
             _mouseY = 0;
+            _mouseWheel -= wheel;
         }
     }
 
@@ -530,6 +623,9 @@ public class EmulatorWindow : IDisposable
         Console.WriteLine("OnClose");
         _closing = true;
 
+        if (OperatingSystem.IsWindows())
+            RemoveIconMenu();
+
         // Program.cs blocks on EmulatorThread.Join() as soon as window.Run() returns, and
         // that join only completes once the native loop sees Control.Stop and hands back
         // control from Emulate(). Dispose() (below) also sets this, but Dispose() doesn't
@@ -594,6 +690,7 @@ public class EmulatorWindow : IDisposable
             _input.Mice[0].MouseUp -= EmulatorWindow_MouseUp;
             _input.Mice[0].MouseDown -= EmulatorWindow_MouseDown;
             _input.Mice[0].MouseMove -= EmulatorWindow_MouseMove;
+            _input.Mice[0].Scroll -= EmulatorWindow_Scroll;
         }
 
         _gl?.Dispose();

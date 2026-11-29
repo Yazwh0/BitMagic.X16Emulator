@@ -124,6 +124,56 @@ public class EdgeCases
         Assert.AreEqual(0b00101000, emulator.Memory[0x1fb] & 0b00111000, "pushed with D set and B clear");
     }
 
+    // nmi is edge triggered, so holding the line only gives one nmi
+    [TestMethod]
+    public async Task Nmi_HeldLine_TakenOnce()
+    {
+        using var emulator = new Emulator();
+        emulator.Nmi = true;
+
+        emulator.RomBank[0x3ffa] = 0x00;
+        emulator.RomBank[0x3ffb] = 0x09;
+
+        await X16TestHelper.Emulate(@"
+                .machine CommanderX16R40
+                .org $810
+                ldx #$00
+            .loop:
+                dex
+                bne loop
+                stp
+                .org $900
+                inc $10
+                rti",
+                emulator);
+
+        Assert.AreEqual(0x01, emulator.Memory[0x10], "nmi count");
+        emulator.AssertState(Pc: 0x816);
+    }
+
+    [TestMethod]
+    public async Task Nmi_AlreadyHigh_NotTaken()
+    {
+        using var emulator = new Emulator();
+        emulator.Nmi = true;
+        emulator.NmiPrevious = true;
+
+        emulator.RomBank[0x3ffa] = 0x00;
+        emulator.RomBank[0x3ffb] = 0x09;
+
+        await X16TestHelper.Emulate(@"
+                .machine CommanderX16R40
+                .org $810
+                nop
+                stp
+                .org $900
+                inc $10
+                rti",
+                emulator);
+
+        Assert.AreEqual(0x00, emulator.Memory[0x10], "nmi count");
+    }
+
     // rom isn't written, but the flags are as if it was
     [TestMethod]
     public async Task Inc_Rom_SetsFlags()

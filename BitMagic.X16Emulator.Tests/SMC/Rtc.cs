@@ -13,7 +13,7 @@ public class Rtc
     // The KERNAL's I2C routines (kernal/drivers/x16/i2c.s), without the mutex.
     // read_byte / write_byte:    x = device, y = register (a = value to write), as i2c_read_byte / i2c_write_byte
     // read_first_byte, read_next_byte, read_stop, write_first_byte, write_next_byte, write_stop: sequential access
-    private const string I2c = @"
+    internal const string I2c = @"
             .const SDA = 1
             .const SCL = 2
 

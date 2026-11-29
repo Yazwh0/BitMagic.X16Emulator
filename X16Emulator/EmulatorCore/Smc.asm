@@ -44,6 +44,9 @@ smc_stop proc
 	movzx rbx, byte ptr [rdi]						; get offset
 	mov dword ptr [rdx].state.smc_offset, ebx		; store for write operations (eg keyb\mouse)
 
+	cmp ebx, 20h
+	je smc_set_mouse_id
+
 	cmp ebx, 7
 	jg unknown_command
 
@@ -161,7 +164,7 @@ mouse:
 	mov rbx, qword ptr [rdx].state.smc_mouse_ptr
 	movzx rbx, byte ptr [rbx + rax]			; set ebx to the return value
 	inc rax
-	and rax, 8-1
+	and rax, 16-1							; SmcMouseBufferSize
 
 	mov dword ptr [rdx].state.smc_mouse_readposition, eax
 
@@ -176,7 +179,7 @@ no_mouse_data:
 
 mouse_device_id:
 	mov dword ptr [rdx].state.i2c_datatotransmit, 1
-	mov rbx, 0
+	movzx rbx, byte ptr [rdx].state.smc_mouse_id
 	ret
 
 keyboard:
@@ -267,11 +270,66 @@ no_change:
 	ret
 smc_reset endp
 
+; The smc pulses nmi low for 300ms (NMI_HOLDTIME_MS in x16-smc.ino), the cpu takes it on the edge.
+; While it's held the smc is in a delay, so any other nmi request is ignored.
+SMC_NMI_HOLD equ 8000000 * 300 / 1000
+
+smc_nmi_press macro
+	local held
+	cmp qword ptr [rdx].state.smc_nmi_release, 0
+	jne held
+	mov byte ptr [rdx].state.nmi, 1
+	lea rax, [r14 + SMC_NMI_HOLD]
+	mov qword ptr [rdx].state.smc_nmi_release, rax
+held:
+endm
+
+; Called from the audio step when the smc is holding nmi or there is a request from outside the core. Changes rax.
+smc_nmi_step proc
+	mov byte ptr [rdx].state.smc_nmi_request, 0
+
+	mov rax, qword ptr [rdx].state.smc_nmi_release
+	test rax, rax
+	jnz holding
+
+	smc_nmi_press
+	ret
+
+holding:
+	cmp r14, rax
+	jb still_held
+	mov byte ptr [rdx].state.nmi, 0
+	mov qword ptr [rdx].state.smc_nmi_release, 0
+still_held:
+	ret
+smc_nmi_step endp
+
+; 0x20 - set the mouse id, 0, 3 or 4, anything else is ignored. The smc resets the mouse to change it, so anything
+; still in the buffer is lost.
+smc_set_mouse_id proc
+	movzx rax, byte ptr [rdi+1]
+	cmp eax, 0
+	je set_id
+	cmp eax, 3
+	je set_id
+	cmp eax, 4
+	jne done
+set_id:
+	mov byte ptr [rdx].state.smc_mouse_id, al
+	mov eax, dword ptr [rdx].state.smc_mouse_writeposition
+	mov dword ptr [rdx].state.smc_mouse_readposition, eax
+done:
+	mov dword ptr [rdx].state.smc_datacount, 0
+	mov dword ptr [rdx].state.smc_data, 0
+	ret
+smc_set_mouse_id endp
+
+; 0x03 0x00 - NMI button press
 smc_nmibutton proc
 	movzx rax, byte ptr [rdi+1]
 	test rax, rax
 	jnz no_change
-	mov byte ptr [rdx].state.nmi, 1
+	smc_nmi_press
 no_change:
 
 	mov dword ptr [rdx].state.smc_datacount, 0

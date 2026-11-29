@@ -291,7 +291,7 @@ dont_set_buffer:
 
 not_empty:
 	mov [r12].uart.empty_inbound, 0
-	mov byte ptr [rcx + UART_LSR], LSR_DataReady		; we know all other flags will be clear
+	or byte ptr [rcx + UART_LSR], LSR_DataReady		; leave THRE/TEMT as they are
 
 	; now need to compare vs fifo_trigger, cant be empty here
 	sub edi, [r12].uart.read_index_inbound

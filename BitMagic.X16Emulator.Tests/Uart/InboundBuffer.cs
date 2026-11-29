@@ -30,6 +30,28 @@ public class InboundBuffer
     }
 
     [TestMethod]
+    public async Task Inbound_ByteArrives_KeepsThreAndTemtWhenTransmitIdle()
+    {
+        // A byte arriving used to overwrite LSR with just DR, losing THRE/TEMT. With the
+        // transmit FIFO already empty nothing set them again, so a send after any reply hung.
+        var mock = new MockZiModemHost();
+        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
+        emulator.Uart.FifoEnabled = true;
+
+        mock.EnqueueInbound(0x41);
+
+        await X16TestHelper.Emulate(@"
+                .machine CommanderX16R40
+                .org $810
+                nop
+                nop
+                stp",
+                emulator);
+
+        Assert.AreEqual(0b0110_0001, emulator.Memory[0x9fe5] & 0b0110_0001); // DR, THRE, TEMT
+    }
+
+    [TestMethod]
     public async Task Inbound_Read_ClearsDrOnceDrained()
     {
         var mock = new MockZiModemHost();

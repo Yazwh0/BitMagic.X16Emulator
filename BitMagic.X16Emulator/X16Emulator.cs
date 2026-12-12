@@ -1861,8 +1861,10 @@ public class Emulator : IDisposable
         ("spi_outbound", _spiOutboundBufferPtr, SpiOutboundBufferPtrSize),
         ("rtc_nvram", _rtcNvram_Ptr, RtcNvramSize),
         ("stack_info", _stackInfo_Ptr, StackInfoSize),
-        ("history", _history_ptr, (int)_state.HistoryLogMask + 1)
+        (HistoryBufferName, _history_ptr, (int)_state.HistoryLogMask + 1)
     ];
+
+    internal const string HistoryBufferName = "history";
 
     /// <summary>
     /// Copies the machine so it can be put back with RestoreState. Only call this while the emulator isn't running.
@@ -1901,6 +1903,9 @@ public class Emulator : IDisposable
                 error = $"The snapshot's memory areas don't match this emulator's ({saved.BufferNames[i]} where {buffers[i].Name} was expected).";
                 return false;
             }
+
+            if (buffers[i].Name == HistoryBufferName && saved.HistoryOmitted)
+                continue; // nothing to restore, so any size of history will do
 
             if (buffers[i].Size != saved.Buffers[i].Length)
             {
@@ -1986,7 +1991,17 @@ public class Emulator : IDisposable
         SetPointers();
 
         for (var i = 0; i < buffers.Length; i++)
-            saved.Buffers[i].CopyTo(new Span<byte>((void*)buffers[i].Ptr, buffers[i].Size));
+        {
+            var target = new Span<byte>((void*)buffers[i].Ptr, buffers[i].Size);
+
+            if (buffers[i].Name == HistoryBufferName && saved.HistoryOmitted)
+                target.Clear(); // empty entries are skipped by whatever reads the history
+            else
+                saved.Buffers[i].CopyTo(target);
+        }
+
+        if (saved.HistoryOmitted)
+            _state.History_Pos = 0;
 
         // the beam breakpoint table is current, so work out where the next one is from the restored clock
         SetBeamBreakpointNext();

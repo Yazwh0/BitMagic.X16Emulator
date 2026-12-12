@@ -15,6 +15,11 @@ public class SavedState
     internal byte[][] Buffers { get; init; } = [];
     internal string[] BufferNames { get; init; } = [];
 
+    /// <summary>
+    /// The instruction history wasn't saved with it, so restoring it leaves the history empty.
+    /// </summary>
+    public bool HistoryOmitted { get; init; }
+
     public ulong Clock => State.Clock;
     public uint Frame => State.Frame_Count;
     public ushort Pc => State.Pc;

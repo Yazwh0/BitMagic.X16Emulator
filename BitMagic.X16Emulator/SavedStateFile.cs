@@ -13,7 +13,8 @@ namespace BitMagic.X16Emulator;
 ///   snapshot.json      SnapshotFileInfo: what it is, when it was taken, the ROM it was taken with, the files below,
 ///                      and the VERA registers
 ///   cpu_state.bin      the emulator's CpuState struct, only meaningful to the same build of the emulator
-///   memory/[name].bin  each memory area, as raw bytes. The useful ones outside the emulator are ram.bin (the 64K the
+///   memory/[name].bin  each memory area, as raw bytes. The instruction history (history.bin) is only included if asked
+///                      for, it's 256MB by default; without it a restore starts with an empty history. The useful ones outside the emulator are ram.bin (the 64K the
 ///                      CPU sees, including the I/O area) and vram.bin (the 128K of VRAM, with the palette at $1FA00 and
 ///                      the sprite attributes at $1FC00 in VERA's own format). palette.bin and sprites.bin are the
 ///                      emulator's decoded copies.
@@ -38,9 +39,10 @@ public static class SavedStateFile
 
     /// <summary>
     /// Writes a snapshot. info supplies what the emulator state doesn't know (name, when, the beam position, the ROM
-    /// hash); the rest of it is filled in here. extraFiles are added to the zip as they are.
+    /// hash); the rest of it is filled in here. extraFiles are added to the zip as they are. The instruction history is
+    /// left out unless includeHistory is set.
     /// </summary>
-    public static unsafe void Write(Stream stream, SavedState saved, SnapshotFileInfo info, IEnumerable<(string Name, byte[] Data)>? extraFiles = null)
+    public static unsafe void Write(Stream stream, SavedState saved, SnapshotFileInfo info, IEnumerable<(string Name, byte[] Data)>? extraFiles = null, bool includeHistory = false)
     {
         var state = saved.State;
 
@@ -53,7 +55,7 @@ public static class SavedStateFile
         info.Buffers = saved.Buffers.Select((b, i) => new SnapshotFileBuffer
         {
             Name = saved.BufferNames[i],
-            File = MemoryFolder + saved.BufferNames[i] + ".bin",
+            File = Omit(saved, i, includeHistory) ? null : MemoryFolder + saved.BufferNames[i] + ".bin",
             Size = b.Length
         }).ToList();
         info.Vera = VeraInfo(saved);
@@ -67,7 +69,10 @@ public static class SavedStateFile
         Add(zip, StateFile, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref state, 1)).ToArray());
 
         for (var i = 0; i < saved.Buffers.Length; i++)
-            Add(zip, info.Buffers[i].File, saved.Buffers[i]);
+        {
+            if (info.Buffers[i].File != null)
+                Add(zip, info.Buffers[i].File!, saved.Buffers[i]);
+        }
 
         foreach (var (name, data) in extras)
             Add(zip, name, data);
@@ -98,8 +103,16 @@ public static class SavedStateFile
         {
             State = MemoryMarshal.Read<Emulator.CpuState>(stateBytes),
             BufferNames = info.Buffers.Select(i => i.Name).ToArray(),
+            HistoryOmitted = info.Buffers.Any(i => i.Name == Emulator.HistoryBufferName && i.File == null),
             Buffers = info.Buffers.Select(i =>
             {
+                if (i.File == null)
+                {
+                    if (i.Name != Emulator.HistoryBufferName)
+                        throw new InvalidDataException($"The snapshot is missing {i.Name}.");
+                    return Array.Empty<byte>();
+                }
+
                 var data = ReadEntry(zip, i.File);
                 if (data.Length != i.Size)
                     throw new InvalidDataException($"{i.File} is {data.Length} bytes, {InfoFile} says {i.Size}.");
@@ -117,6 +130,10 @@ public static class SavedStateFile
 
         return new SnapshotFileContents { State = saved, Info = info, Files = files };
     }
+
+    // a history that wasn't restored isn't there to save either
+    private static bool Omit(SavedState saved, int index, bool includeHistory) =>
+        saved.BufferNames[index] == Emulator.HistoryBufferName && (!includeHistory || saved.HistoryOmitted);
 
     // the VERA registers as the CPU sees them, plus the DCSEL=1 values, which aren't visible at the same time as DCSEL=0
     private static SnapshotFileVera VeraInfo(SavedState saved)
@@ -188,7 +205,10 @@ public class SnapshotFileInfo
 public class SnapshotFileBuffer
 {
     public string Name { get; set; } = "";
-    public string File { get; set; } = "";
+    /// <summary>
+    /// The file in the zip, or null if it wasn't saved (only the instruction history can be left out).
+    /// </summary>
+    public string? File { get; set; }
     public int Size { get; set; }
 }
 

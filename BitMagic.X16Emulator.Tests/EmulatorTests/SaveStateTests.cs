@@ -204,6 +204,67 @@ public class SaveStateTests
     }
 
     [TestMethod]
+    public async Task SavedStateFile_LeavesOutTheHistory()
+    {
+        using var emulator = Create();
+        emulator.Breakpoints[Loop] = 1;
+
+        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        RunHits(emulator, 10);
+        Assert.AreNotEqual(0ul, emulator.HistoryPosition);
+
+        using var file = new MemoryStream();
+        SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo());
+
+        file.Position = 0;
+        using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Read, true))
+            Assert.IsNull(zip.GetEntry("memory/history.bin"));
+
+        // without a history, it'll go into an emulator with a different history size
+        using var other = Create();
+        other.SetOptions(new EmulatorOptions { HistorySize = other.Options.HistorySize * 2 });
+        other.Breakpoints[Loop] = 1;
+        other.History[5].PC = 0x1234;
+
+        file.Position = 0;
+        var contents = SavedStateFile.Read(file);
+        Assert.IsTrue(contents.State.HistoryOmitted);
+        Assert.IsTrue(other.CanRestore(contents.State, out var error), error);
+
+        other.RestoreState(contents.State);
+
+        Assert.AreEqual(0ul, other.HistoryPosition);
+        Assert.AreEqual(0, other.History[5].PC);
+        Assert.AreEqual(Emulator.EmulatorResult.DebugOpCode, RunToEnd(other));
+        Assert.AreEqual(50, other.Memory[0x02]);
+    }
+
+    [TestMethod]
+    public async Task SavedStateFile_KeepsTheHistoryIfAsked()
+    {
+        using var emulator = Create();
+        emulator.Breakpoints[Loop] = 1;
+
+        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        RunHits(emulator, 10);
+        var position = emulator.HistoryPosition;
+        var history = emulator.History.ToArray();
+
+        using var file = new MemoryStream();
+        SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo(), includeHistory: true);
+
+        using var other = Create();
+        file.Position = 0;
+        var contents = SavedStateFile.Read(file);
+        Assert.IsFalse(contents.State.HistoryOmitted);
+
+        other.RestoreState(contents.State);
+
+        Assert.AreEqual(position, other.HistoryPosition);
+        CollectionAssert.AreEqual(history, other.History.ToArray());
+    }
+
+    [TestMethod]
     public void SavedStateFile_RejectsOtherFiles()
     {
         using var file = new MemoryStream();

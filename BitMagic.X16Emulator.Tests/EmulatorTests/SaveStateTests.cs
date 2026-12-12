@@ -137,6 +137,86 @@ public class SaveStateTests
         Assert.ThrowsException<ArgumentException>(() => emulator.RestoreState(saved));
     }
 
+    [TestMethod]
+    public async Task SavedStateFile_RunsTheSameInAnotherEmulator()
+    {
+        using var emulator = Create();
+        emulator.Breakpoints[Loop] = 1;
+
+        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        RunHits(emulator, 10);
+
+        using var file = new MemoryStream();
+        SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo { Name = "test", RomSha256 = emulator.RomHash() },
+            [("extra.txt", "hello"u8.ToArray())]);
+
+        Assert.AreEqual(Emulator.EmulatorResult.DebugOpCode, RunToEnd(emulator));
+        var first = Capture(emulator);
+
+        // a fresh emulator with the same rom, as if the file had been loaded in another session
+        using var other = Create();
+        other.Breakpoints[Loop] = 1;
+        file.Position = 0;
+        var contents = SavedStateFile.Read(file);
+
+        Assert.AreEqual("test", contents.Info.Name);
+        Assert.AreEqual(emulator.RomHash(), contents.Info.RomSha256);
+        Assert.AreEqual("hello", System.Text.Encoding.UTF8.GetString(contents.Files["extra.txt"]));
+        Assert.IsTrue(other.CanRestore(contents.State, out var error), error);
+
+        other.RestoreState(contents.State);
+
+        Assert.AreEqual(Emulator.EmulatorResult.DebugOpCode, RunToEnd(other));
+        var second = Capture(other);
+
+        Assert.AreEqual(50, other.Memory[0x02]);
+        Assert.AreEqual(first.Clock, second.Clock);
+        Assert.AreEqual(first.Pc, second.Pc);
+        Assert.AreEqual(first.Frame, second.Frame);
+        CollectionAssert.AreEqual(first.Memory, second.Memory);
+        CollectionAssert.AreEqual(first.Vram, second.Vram);
+    }
+
+    [TestMethod]
+    public void SavedStateFile_HasTheVeraParts()
+    {
+        using var emulator = new Emulator();
+        emulator.Vera.Vram[0x1fa00] = 0x12;
+        emulator.Memory[0x9f29] = 0x21;
+
+        using var file = new MemoryStream();
+        SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo());
+        file.Position = 0;
+
+        using var zip = new System.IO.Compression.ZipArchive(file);
+        var vram = new MemoryStream();
+        zip.GetEntry("memory/vram.bin")!.Open().CopyTo(vram);
+
+        Assert.AreEqual(Emulator.VramSize, (int)vram.Length);
+        Assert.AreEqual(0x12, vram.ToArray()[0x1fa00]);
+
+        file.Position = 0;
+        var info = SavedStateFile.Read(file).Info;
+        Assert.AreEqual(SavedStateFile.Format, info.Format);
+        Assert.AreEqual(64, info.Vera.Io.Length); // $9f20-$9f3f as hex
+        Assert.AreEqual("21", info.Vera.Io.Substring(9 * 2, 2));
+        Assert.AreEqual(640, info.Vera.DcHStop);
+    }
+
+    [TestMethod]
+    public void SavedStateFile_RejectsOtherFiles()
+    {
+        using var file = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, true))
+        {
+            using var s = zip.CreateEntry("snapshot.json").Open();
+            s.Write("{\"format\":\"something-else\"}"u8);
+        }
+
+        file.Position = 0;
+        Assert.ThrowsException<InvalidDataException>(() => SavedStateFile.Read(file));
+    }
+
     private static void RunHits(Emulator emulator, int count)
     {
         for (var i = 0; i < count; i++)

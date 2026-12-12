@@ -1841,36 +1841,83 @@ public class Emulator : IDisposable
 
     // the native buffers that are part of the machine, saved by SaveState. Not the ROM, the breakpoint tables, the debug
     // sprite colours or the audio output, which belong to the host or the debugger.
-    private (ulong Ptr, int Size)[] SavedBuffers() =>
+    // the names are used for the files in a saved snapshot (SavedStateFile), so don't change them.
+    private (string Name, ulong Ptr, int Size)[] SavedBuffers() =>
     [
-        (_memory_ptr_rounded, RamSize),
-        (_ram_ptr_rounded, BankedRamSize),
-        (_vram_ptr, VramSize),
-        (_display_ptr, DisplaySize),
-        (_display_buffer_ptr_rounded, DisplayBufferSize),
-        (_palette_ptr, PaletteSize),
-        (_sprite_ptr, SpriteSize),
-        (_psg_ptr, PsgSize),
-        (_pcm_Ptr, PcmSize),
-        (_i2cBuffer_ptr, I2cBufferSize),
-        (_smcKeyboard_ptr, SmcKeyboardBufferSize),
-        (_smcMouse_ptr, SmcMouseBufferSize),
-        (_spiHistory_ptr, SpiHistoryPtrSize),
-        (_spiInboundBufferPtr, SpiInboundBufferPtrSize),
-        (_spiOutboundBufferPtr, SpiOutboundBufferPtrSize),
-        (_rtcNvram_Ptr, RtcNvramSize),
-        (_stackInfo_Ptr, StackInfoSize),
-        (_history_ptr, (int)_state.HistoryLogMask + 1)
+        ("ram", _memory_ptr_rounded, RamSize),
+        ("banked_ram", _ram_ptr_rounded, BankedRamSize),
+        ("vram", _vram_ptr, VramSize),
+        ("display", _display_ptr, DisplaySize),
+        ("display_buffer", _display_buffer_ptr_rounded, DisplayBufferSize),
+        ("palette", _palette_ptr, PaletteSize),
+        ("sprites", _sprite_ptr, SpriteSize),
+        ("psg", _psg_ptr, PsgSize),
+        ("pcm", _pcm_Ptr, PcmSize),
+        ("i2c", _i2cBuffer_ptr, I2cBufferSize),
+        ("smc_keyboard", _smcKeyboard_ptr, SmcKeyboardBufferSize),
+        ("smc_mouse", _smcMouse_ptr, SmcMouseBufferSize),
+        ("spi_history", _spiHistory_ptr, SpiHistoryPtrSize),
+        ("spi_inbound", _spiInboundBufferPtr, SpiInboundBufferPtrSize),
+        ("spi_outbound", _spiOutboundBufferPtr, SpiOutboundBufferPtrSize),
+        ("rtc_nvram", _rtcNvram_Ptr, RtcNvramSize),
+        ("stack_info", _stackInfo_Ptr, StackInfoSize),
+        ("history", _history_ptr, (int)_state.HistoryLogMask + 1)
     ];
 
     /// <summary>
     /// Copies the machine so it can be put back with RestoreState. Only call this while the emulator isn't running.
     /// </summary>
-    public unsafe SavedState SaveState() => new()
+    public unsafe SavedState SaveState()
     {
-        State = _state,
-        Buffers = SavedBuffers().Select(i => new Span<byte>((void*)i.Ptr, i.Size).ToArray()).ToArray()
-    };
+        var buffers = SavedBuffers();
+
+        return new()
+        {
+            State = _state,
+            BufferNames = buffers.Select(i => i.Name).ToArray(),
+            Buffers = buffers.Select(i => new Span<byte>((void*)i.Ptr, i.Size).ToArray()).ToArray()
+        };
+    }
+
+    /// <summary>
+    /// Whether a saved state, for example one loaded from a file, can be restored into this emulator. If not, error
+    /// says why.
+    /// </summary>
+    public bool CanRestore(SavedState saved, out string? error)
+    {
+        var buffers = SavedBuffers();
+        error = null;
+
+        if (buffers.Length != saved.Buffers.Length)
+        {
+            error = $"The snapshot has {saved.Buffers.Length} memory areas, this emulator has {buffers.Length}.";
+            return false;
+        }
+
+        for (var i = 0; i < buffers.Length; i++)
+        {
+            if (saved.BufferNames.Length == buffers.Length && saved.BufferNames[i] != buffers[i].Name)
+            {
+                error = $"The snapshot's memory areas don't match this emulator's ({saved.BufferNames[i]} where {buffers[i].Name} was expected).";
+                return false;
+            }
+
+            if (buffers[i].Size != saved.Buffers[i].Length)
+            {
+                error = $"The snapshot's {buffers[i].Name} is {saved.Buffers[i].Length} bytes, this emulator's is {buffers[i].Size}." +
+                    (buffers[i].Name == "history" ? " The instruction history is a different size, check the history setting." : "");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// SHA-256 of the ROM, as hex. Saved with a snapshot, as one taken with another ROM won't run properly.
+    /// </summary>
+    public unsafe string RomHash() =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new ReadOnlySpan<byte>((void*)_rom_ptr_rounded, RomSize)));
 
     /// <summary>
     /// Puts back a state from SaveState. Only call this while the emulator isn't running. What the host and the debugger
@@ -1882,8 +1929,8 @@ public class Emulator : IDisposable
     {
         var buffers = SavedBuffers();
 
-        if (buffers.Length != saved.Buffers.Length || buffers.Where((b, i) => b.Size != saved.Buffers[i].Length).Any())
-            throw new ArgumentException("Saved state doesn't match this emulator.", nameof(saved));
+        if (!CanRestore(saved, out var error))
+            throw new ArgumentException($"Saved state doesn't match this emulator. {error}", nameof(saved));
 
         var current = _state;
         var state = saved.State;

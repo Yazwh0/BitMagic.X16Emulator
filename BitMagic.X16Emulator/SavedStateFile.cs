@@ -1,0 +1,216 @@
+using System.IO.Compression;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace BitMagic.X16Emulator;
+
+/// <summary>
+/// Reads and writes a SavedState as a file, so a snapshot can be kept or used by other tools.
+///
+/// The file is a zip:
+///   snapshot.json      SnapshotFileInfo: what it is, when it was taken, the ROM it was taken with, the files below,
+///                      and the VERA registers
+///   cpu_state.bin      the emulator's CpuState struct, only meaningful to the same build of the emulator
+///   memory/[name].bin  each memory area, as raw bytes. The useful ones outside the emulator are ram.bin (the 64K the
+///                      CPU sees, including the I/O area) and vram.bin (the 128K of VRAM, with the palette at $1FA00 and
+///                      the sprite attributes at $1FC00 in VERA's own format). palette.bin and sprites.bin are the
+///                      emulator's decoded copies.
+///   anything else      extra files from whoever saved it, such as the debugger's screen.png
+/// </summary>
+public static class SavedStateFile
+{
+    public const string Format = "bitmagic-snapshot";
+    public const int Version = 1;
+    public const string Extension = ".x16snap";
+
+    private const string InfoFile = "snapshot.json";
+    private const string StateFile = "cpu_state.bin";
+    private const string MemoryFolder = "memory/";
+
+    private static readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    /// <summary>
+    /// Writes a snapshot. info supplies what the emulator state doesn't know (name, when, the beam position, the ROM
+    /// hash); the rest of it is filled in here. extraFiles are added to the zip as they are.
+    /// </summary>
+    public static unsafe void Write(Stream stream, SavedState saved, SnapshotFileInfo info, IEnumerable<(string Name, byte[] Data)>? extraFiles = null)
+    {
+        var state = saved.State;
+
+        info.Format = Format;
+        info.Version = Version;
+        info.Frame = state.Frame_Count;
+        info.Clock = state.Clock;
+        info.Pc = state.Pc;
+        info.CpuStateSize = Unsafe.SizeOf<Emulator.CpuState>();
+        info.Buffers = saved.Buffers.Select((b, i) => new SnapshotFileBuffer
+        {
+            Name = saved.BufferNames[i],
+            File = MemoryFolder + saved.BufferNames[i] + ".bin",
+            Size = b.Length
+        }).ToList();
+        info.Vera = VeraInfo(saved);
+
+        var extras = extraFiles?.ToList() ?? new();
+        info.Files = extras.Select(i => i.Name).ToList();
+
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create, true);
+
+        Add(zip, InfoFile, JsonSerializer.SerializeToUtf8Bytes(info, _jsonOptions));
+        Add(zip, StateFile, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref state, 1)).ToArray());
+
+        for (var i = 0; i < saved.Buffers.Length; i++)
+            Add(zip, info.Buffers[i].File, saved.Buffers[i]);
+
+        foreach (var (name, data) in extras)
+            Add(zip, name, data);
+    }
+
+    /// <summary>
+    /// Reads a snapshot written by Write. Throws InvalidDataException if it isn't one, or was written by a version of
+    /// the emulator with a different CpuState. Use Emulator.CanRestore to check the memory areas match before restoring.
+    /// </summary>
+    public static SnapshotFileContents Read(Stream stream)
+    {
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read, true);
+
+        var info = JsonSerializer.Deserialize<SnapshotFileInfo>(ReadEntry(zip, InfoFile), _jsonOptions)
+            ?? throw new InvalidDataException($"{InfoFile} is empty.");
+
+        if (info.Format != Format)
+            throw new InvalidDataException($"This isn't a BitMagic snapshot ('{info.Format}').");
+
+        if (info.Version > Version)
+            throw new InvalidDataException($"This snapshot is version {info.Version}, this emulator reads up to version {Version}. It needs a newer BitMagic.");
+
+        var stateBytes = ReadEntry(zip, StateFile);
+        if (stateBytes.Length != Unsafe.SizeOf<Emulator.CpuState>() || info.CpuStateSize != stateBytes.Length)
+            throw new InvalidDataException("This snapshot was taken with a different version of the emulator, so it can't be restored.");
+
+        var saved = new SavedState
+        {
+            State = MemoryMarshal.Read<Emulator.CpuState>(stateBytes),
+            BufferNames = info.Buffers.Select(i => i.Name).ToArray(),
+            Buffers = info.Buffers.Select(i =>
+            {
+                var data = ReadEntry(zip, i.File);
+                if (data.Length != i.Size)
+                    throw new InvalidDataException($"{i.File} is {data.Length} bytes, {InfoFile} says {i.Size}.");
+                return data;
+            }).ToArray()
+        };
+
+        var files = new Dictionary<string, byte[]>();
+        foreach (var name in info.Files)
+        {
+            var entry = zip.GetEntry(name);
+            if (entry != null)
+                files[name] = ReadEntry(entry);
+        }
+
+        return new SnapshotFileContents { State = saved, Info = info, Files = files };
+    }
+
+    // the VERA registers as the CPU sees them, plus the DCSEL=1 values, which aren't visible at the same time as DCSEL=0
+    private static SnapshotFileVera VeraInfo(SavedState saved)
+    {
+        var state = saved.State;
+        var ramIndex = Array.IndexOf(saved.BufferNames, "ram");
+        var io = ramIndex >= 0 ? saved.Buffers[ramIndex].AsSpan(0x9f20, 0x20).ToArray() : [];
+
+        return new SnapshotFileVera
+        {
+            Io = Convert.ToHexString(io),
+            DcSel = state.DcSel,
+            DcHStart = state.Dc_HStart,
+            DcHStop = state.Dc_HStop,
+            DcVStart = state.Dc_VStart,
+            DcVStop = state.Dc_VStop
+        };
+    }
+
+    private static void Add(ZipArchive zip, string name, byte[] data)
+    {
+        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+        using var s = entry.Open();
+        s.Write(data);
+    }
+
+    private static byte[] ReadEntry(ZipArchive zip, string name) =>
+        ReadEntry(zip.GetEntry(name) ?? throw new InvalidDataException($"The snapshot is missing {name}."));
+
+    private static byte[] ReadEntry(ZipArchiveEntry entry)
+    {
+        using var s = entry.Open();
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+}
+
+/// <summary>
+/// snapshot.json in a snapshot file.
+/// </summary>
+public class SnapshotFileInfo
+{
+    public string Format { get; set; } = "";
+    public int Version { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime Created { get; set; }
+    public uint Frame { get; set; }
+    public ulong Clock { get; set; }
+    public ushort Pc { get; set; }
+    public int BeamX { get; set; }
+    public int BeamY { get; set; }
+
+    /// <summary>
+    /// SHA-256 of the ROM it was taken with, see Emulator.RomHash.
+    /// </summary>
+    public string? RomSha256 { get; set; }
+
+    public int CpuStateSize { get; set; }
+    public List<SnapshotFileBuffer> Buffers { get; set; } = new();
+    public SnapshotFileVera Vera { get; set; } = new();
+
+    /// <summary>
+    /// The extra files in the zip.
+    /// </summary>
+    public List<string> Files { get; set; } = new();
+}
+
+public class SnapshotFileBuffer
+{
+    public string Name { get; set; } = "";
+    public string File { get; set; } = "";
+    public int Size { get; set; }
+}
+
+public class SnapshotFileVera
+{
+    /// <summary>
+    /// $9F20-$9F3F as the CPU would read them, as hex. $9F29-$9F2C depend on DcSel.
+    /// </summary>
+    public string Io { get; set; } = "";
+
+    public byte DcSel { get; set; }
+
+    // DCSEL=1, in pixels and lines rather than the register values (HSTART/HSTOP are /4, VSTART/VSTOP /2)
+    public ushort DcHStart { get; set; }
+    public ushort DcHStop { get; set; }
+    public ushort DcVStart { get; set; }
+    public ushort DcVStop { get; set; }
+}
+
+public class SnapshotFileContents
+{
+    public SavedState State { get; init; } = null!;
+    public SnapshotFileInfo Info { get; init; } = null!;
+    public Dictionary<string, byte[]> Files { get; init; } = new();
+}

@@ -1,4 +1,5 @@
 
+using BitMagic.Common;
 using BitMagic.Compiler;
 using BitMagic.Decompiler;
 using BitMagic.X16Emulator;
@@ -8,6 +9,7 @@ using CommandLine;
 using System.Diagnostics;
 using System.Text;
 using Thread = System.Threading.Thread;
+using Timer = System.Threading.Timer;
 
 namespace X16E;
 
@@ -102,6 +104,15 @@ static class Program
 
         [Option("hotkeys", Required = false, HelpText = "Let the window use Ctrl+Menu key combinations: Ctrl+Menu+S saves a dump, Ctrl+Menu+N presses the NMI button. Off by default, so every key goes to the X16.")]
         public bool HotKeys { get; set; } = false;
+
+        [Option("snapshot-on-stp", Required = false, HelpText = "Run without a window as fast as possible, and save a snapshot (.x16snap) each time the CPU hits a STP, carrying on after each one. Give one file per STP; it exits after the last. Each snapshot has a screen.png of a whole frame drawn from VERA as it was at the STP.")]
+        public IEnumerable<string> SnapshotOnStp { get; set; } = [];
+
+        [Option("snapshot-history", Required = false, HelpText = "Include the instruction history in the snapshots saved by --snapshot-on-stp.")]
+        public bool SnapshotHistory { get; set; } = false;
+
+        [Option("timeout", Required = false, HelpText = "With --snapshot-on-stp, give up after this many seconds if the snapshots haven't all been saved. Default 60.")]
+        public int Timeout { get; set; } = 60;
 
         //[Option('m', "autorun", Required = false, HelpText = "Automatically run at startup. Ignored if address is specified. NOT YET IMPLEMENTED")]
         public bool AutoRun { get; set; } = false;
@@ -389,6 +400,9 @@ static class Program
             }
         }
 
+        if (options.SnapshotOnStp.Any())
+            return RunToSnapshots(emulator, options);
+
         Thread? syncThread = null;
         if (options.SdCardSyncFrom)
         {
@@ -495,6 +509,63 @@ static class Program
         Console.WriteLine($"Dump saved to {filename}");
 
         ContinueEvent.Set(); // tell main thread to continue
+    }
+
+    // runs without a window until each STP, saving a snapshot at each. Returns the process exit code.
+    private static int RunToSnapshots(Emulator emulator, CommandLineOptions options)
+    {
+        var files = options.SnapshotOnStp.ToList();
+        var timedOut = false;
+
+        emulator.FrameControl = FrameControl.Run;
+        emulator.Control = Control.Run;
+
+        using var timeout = new Timer(_ =>
+        {
+            timedOut = true;
+            emulator.Control = Control.Stop;
+        }, null, TimeSpan.FromSeconds(options.Timeout), Timeout.InfiniteTimeSpan);
+
+        for (var i = 0; i < files.Count;)
+        {
+            var result = emulator.Emulate();
+
+            if (timedOut)
+            {
+                Console.WriteLine($"Timed out after {options.Timeout} seconds with {files.Count - i} STP{(files.Count - i == 1 ? "" : "s")} still to come.");
+                return 3;
+            }
+
+            if (result != Emulator.EmulatorResult.DebugOpCode)
+            {
+                Console.WriteLine($"Stopped with {result} at ${emulator.Pc:X4} before the STP for {files[i]}.");
+                return 3;
+            }
+
+            var saved = emulator.SaveState();
+            var screen = ScreenImage.RenderFromState(emulator);
+            var info = new SnapshotFileInfo
+            {
+                Name = $"STP {i + 1} at ${emulator.Pc:X4}",
+                Created = DateTime.Now,
+                BeamX = emulator.Vera.Beam_X,
+                BeamY = emulator.Vera.Beam_Y,
+                RomSha256 = emulator.RomHash()
+            };
+
+            var fullPath = Path.GetFullPath(files[i]);
+            var folder = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+
+            using (var stream = File.Create(fullPath))
+                SavedStateFile.Write(stream, saved, info, [("screen.png", ImageFile.ToPng(screen))], options.SnapshotHistory);
+
+            Console.WriteLine($"STP at ${emulator.Pc:X4}, frame {emulator.Vera.Frame_Count}: saved {fullPath}");
+            i++;
+        }
+
+        return 0;
     }
 
     public static class EmulatorWork

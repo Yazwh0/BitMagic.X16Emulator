@@ -25,6 +25,7 @@ include Banking.asm
 include I2c.asm
 include Smc.asm
 include Spi.asm
+include VeraFlash.asm
 include Rtc.asm
 include Joypad.asm
 include Ym.asm

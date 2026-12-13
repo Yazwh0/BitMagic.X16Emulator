@@ -607,6 +607,7 @@ public class Emulator : IDisposable
         public ulong SpiInboundBufferPtr = 0;
         public ulong SpiOutboundBufferPtr = 0;
         public ulong SdCardPtr = 0;
+        public ulong VeraFlashPtr = 0;
         public ulong BreadkpointPtr = 0;
         public ulong StackInfoPtr = 0;
         public ulong StackBreakpointPtr = 0;
@@ -732,6 +733,12 @@ public class Emulator : IDisposable
         public uint SpiWriteBlock = 0;
         public uint SpiSdCardSize = 0;
         public uint SpiSectorRead = 0;
+        public uint VeraFlashJp1 = 0;
+        public uint VeraFlashCommand = 0;
+        public uint VeraFlashCount = 0;
+        public uint VeraFlashAddress = 0;
+        public uint VeraFlashWel = 0;
+        public uint VeraFlashWritten = 0;
         //public uint SpiDeplyReady = 0;
 
         public uint JoypadCount = 0;
@@ -1263,6 +1270,7 @@ public class Emulator : IDisposable
     private readonly ulong _smcKeyboard_ptr;
     private readonly ulong _smcMouse_ptr;
     private readonly ulong _spiHistory_ptr;
+    private readonly ulong _veraFlash_ptr;
     private readonly ulong _spiInboundBufferPtr;
     private readonly ulong _spiOutboundBufferPtr;
     private readonly ulong _breakpoint_Ptr;
@@ -1289,6 +1297,7 @@ public class Emulator : IDisposable
     public const int SmcKeyboardBufferSize = 16;
     public const int SmcMouseBufferSize = 16;   // the same as the smc, Smc.asm masks with this
     public const int SpiHistoryPtrSize = 1024 * 2;
+    public const int VeraFlashSize = 2 * 1024 * 1024; // a W25Q16, see VeraFlash.asm
     public const int SpiInboundBufferPtrSize = 1024; // 512 + 4;
     public const int SpiOutboundBufferPtrSize = 1024; // 512 + 4;
     public const int BreakpointSize = 0x10000 + 0x2000 * 256 + 0x4000 * 256; // base ram, rambanks, rombanks. 256 rom banks for carts.
@@ -1326,6 +1335,56 @@ public class Emulator : IDisposable
 
     // The same as MuteAudio, but for the debugger to change while running, eg while scrubbing through a frame. On top of MuteAudio.
     public bool DebuggerMute { get; set; }
+
+    /// <summary>
+    /// VERA's SPI flash, which holds its bitstreams. Erased (all $ff) to start with.
+    /// </summary>
+    public unsafe Span<byte> VeraFlash => new Span<byte>((void*)_veraFlash_ptr, VeraFlashSize);
+
+    /// <summary>
+    /// VERA's JP1 jumper. Closed sends VERA's SPI chip select to its flash rather than the SD card, as when updating
+    /// VERA from the X16. Changing it ends any command the flash was part way through.
+    /// </summary>
+    public bool VeraFlashJp1
+    {
+        get => _state.VeraFlashJp1 != 0;
+        set
+        {
+            _state.VeraFlashJp1 = value ? 1u : 0u;
+            _state.VeraFlashCommand = 0;
+            _state.VeraFlashCount = 0;
+        }
+    }
+
+    /// <summary>
+    /// True once something has erased or programmed VERA's flash.
+    /// </summary>
+    public bool VeraFlashWritten => _state.VeraFlashWritten != 0;
+
+    /// <summary>
+    /// Puts a file into VERA's flash, from the start. Anything past the end of the file is left erased.
+    /// </summary>
+    public void LoadVeraFlash(string filename)
+    {
+        var data = File.ReadAllBytes(filename);
+        if (data.Length > VeraFlashSize)
+            throw new InvalidDataException($"'{filename}' is {data.Length} bytes, more than VERA's flash holds ({VeraFlashSize}).");
+
+        VeraFlash.Fill(0xff);
+        data.CopyTo(VeraFlash);
+        _state.VeraFlashWritten = 0;
+    }
+
+    /// <summary>
+    /// Writes all of VERA's flash to a file.
+    /// </summary>
+    public void SaveVeraFlash(string filename)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(filename));
+        if (!string.IsNullOrEmpty(folder))
+            Directory.CreateDirectory(folder);
+        File.WriteAllBytes(filename, VeraFlash.ToArray());
+    }
 
     public void LoadSdCard(SdCard sdCard)
     {
@@ -1381,6 +1440,8 @@ public class Emulator : IDisposable
         _breakpoint_ptr_rounded = RoundMemoryPtr(_breakpoint_Ptr);
 
         _spiHistory_ptr = (ulong)NativeMemory.Alloc(SpiHistoryPtrSize);
+        _veraFlash_ptr = (ulong)NativeMemory.Alloc(VeraFlashSize);
+        VeraFlash.Fill(0xff); // erased
         _spiInboundBufferPtr = (ulong)NativeMemory.Alloc(SpiInboundBufferPtrSize);
         _spiOutboundBufferPtr = (ulong)NativeMemory.Alloc(SpiOutboundBufferPtrSize);
         _stackInfo_Ptr = (ulong)NativeMemory.Alloc(StackInfoSize);
@@ -1636,6 +1697,7 @@ public class Emulator : IDisposable
         // the live SdCard here too, the same as every other pointer, so SetState() (used to
         // restore a deserialized CpuState) can't leave it pointing at another process's memory.
         _state.SdCardPtr = SdCard?.MemoryPtr ?? 0;
+        _state.VeraFlashPtr = _veraFlash_ptr;
     }
 
     public ulong DisplayPtr => _display_ptr;
@@ -1857,6 +1919,7 @@ public class Emulator : IDisposable
         ("smc_keyboard", _smcKeyboard_ptr, SmcKeyboardBufferSize),
         ("smc_mouse", _smcMouse_ptr, SmcMouseBufferSize),
         ("spi_history", _spiHistory_ptr, SpiHistoryPtrSize),
+        ("vera_flash", _veraFlash_ptr, VeraFlashSize),
         ("spi_inbound", _spiInboundBufferPtr, SpiInboundBufferPtrSize),
         ("spi_outbound", _spiOutboundBufferPtr, SpiOutboundBufferPtrSize),
         ("rtc_nvram", _rtcNvram_Ptr, RtcNvramSize),
@@ -2106,6 +2169,7 @@ public class Emulator : IDisposable
         NativeMemory.Free((void*)_smcMouse_ptr);
         NativeMemory.Free((void*)_smcKeyboard_ptr);
         NativeMemory.Free((void*)_spiHistory_ptr);
+        NativeMemory.Free((void*)_veraFlash_ptr);
         NativeMemory.Free((void*)_spiInboundBufferPtr);
         NativeMemory.Free((void*)_spiOutboundBufferPtr);
         NativeMemory.Free((void*)_breakpoint_Ptr);

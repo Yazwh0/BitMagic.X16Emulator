@@ -41,6 +41,11 @@ endm
 vera_update_spi_data proc
 	movzx r13, byte ptr [rsi+SPI_DATA]
 
+	; with JP1 closed the chip select goes to VERA's flash, not the SD card
+	mov eax, dword ptr [rdx].state.vera_flash_jp1
+	test eax, eax
+	jnz vera_flash_data
+
 	; Logging
 	;mov eax, dword ptr [rdx].state.spi_position
 	;mov rbx, qword ptr [rdx].state.spi_history_ptr
@@ -151,6 +156,20 @@ writing_block:
 vera_update_spi_data endp
 
 vera_afterread_spidata proc
+	mov eax, dword ptr [rdx].state.vera_flash_jp1
+	test eax, eax
+	jz not_flash
+
+	; auto tx: reading starts the next transfer, sending $ff
+	mov eax, dword ptr [rdx].state.spi_autotx
+	test eax, eax
+	jz flash_no_autotx
+	mov r13d, 0ffh
+	jmp vera_flash_data
+flash_no_autotx:
+	ret
+
+not_flash:
 
 	mov eax, dword ptr [rdx].state.spi_autotx
 	test eax, eax
@@ -757,6 +776,14 @@ vera_update_spi_ctrl proc
 	mov dword ptr [rdx].state.spi_chipselect, r13d			; chip select is always set
 	xor ebx, r13d
 	jz no_change											; we only reset receive count on a change
+
+	mov eax, dword ptr [rdx].state.vera_flash_jp1
+	test eax, eax
+	jz not_flash
+	push r13
+	call vera_flash_select									; with JP1 closed, the flash sees the change
+	pop r13
+not_flash:
 
 	mov ebx, dword ptr [rdx].state.spi_receivecount
 	xor rax, rax

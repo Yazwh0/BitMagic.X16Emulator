@@ -63,6 +63,7 @@ state struct
 	spi_inbound_buffer_ptr	qword ?
 	spi_outbound_buffer_ptr	qword ?
 	sdcard_ptr				qword ?
+	vera_flash_ptr			qword ?	; VERA's 2MB SPI flash, see VeraFlash.asm
 	breakpoint_ptr			qword ?
 	stackinfo_ptr			qword ?
 	stackbreakpoint_ptr		qword ?
@@ -193,6 +194,13 @@ state struct
 	spi_writeblock			dword ?
 	spi_sdcardsize			dword ?
 	spi_sectorread			dword ?
+	; VERA's SPI flash. JP1 closed sends the SPI chip select to it rather than the SD card
+	vera_flash_jp1			dword ?
+	vera_flash_command		dword ?
+	vera_flash_count		dword ?	; bytes since the chip was selected, the command included
+	vera_flash_address		dword ?
+	vera_flash_wel			dword ?	; write enable latch
+	vera_flash_written		dword ?	; set when an erase or a program changes it
 	;spi_replyready			dword ?
 
 	joypad_count			dword ?

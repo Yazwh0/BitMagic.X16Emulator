@@ -93,6 +93,15 @@ static class Program
         [Option("fxfixed", Required = false, HelpText = "Make VERA FX behave like the official emulator where it differs from the hardware.")]
         public bool FxFixed { get; set; } = false;
 
+        [Option("veraflash", Required = false, HelpText = "VERA's SPI flash (2MB, holding its bitstreams) at the start, from a file. Only read: use --veraflash-write to keep what the X16 writes. Without it the flash starts erased.")]
+        public string? VeraFlash { get; set; }
+
+        [Option("veraflash-write", Required = false, HelpText = "Where to write VERA's SPI flash, all 2MB, when emulation finishes.")]
+        public string? VeraFlashWrite { get; set; }
+
+        [Option("jp1", Required = false, HelpText = "Close VERA's JP1 jumper, which sends VERA's SPI chip select to its flash rather than the SD card.")]
+        public bool Jp1 { get; set; } = false;
+
         [Option("rtc", Required = false, HelpText = "What the RTC starts at: host (the default), stopped, or a date and time, eg 2026-01-01T12:00:00.")]
         public string Rtc { get; set; } = "host";
 
@@ -338,6 +347,9 @@ static class Program
         emulator.Brk_Causes_Stop = false;
         emulator.EnableWifi = options.Wifi;
         emulator.FxFixed = options.FxFixed;
+        emulator.VeraFlashJp1 = options.Jp1;
+        if (!string.IsNullOrWhiteSpace(options.VeraFlash))
+            emulator.LoadVeraFlash(options.VeraFlash);
         emulator.StartRtc(options.Rtc);
         emulator.WindowScale = options.Scale;
         emulator.MuteAudio = options.Mute;
@@ -438,6 +450,8 @@ static class Program
         // once emulation is over write sdcard if requested
         if (!string.IsNullOrWhiteSpace(options.SdCardWrite))
             emulator.SdCard!.Save(options.SdCardWrite, options.SdCardOverrwrite);
+
+        SaveVeraFlash(emulator, options);
 
         return 0;
     }
@@ -565,7 +579,18 @@ static class Program
             i++;
         }
 
+        SaveVeraFlash(emulator, options);
+
         return 0;
+    }
+
+    private static void SaveVeraFlash(Emulator emulator, CommandLineOptions options)
+    {
+        if (string.IsNullOrWhiteSpace(options.VeraFlashWrite))
+            return;
+
+        emulator.SaveVeraFlash(options.VeraFlashWrite);
+        Console.WriteLine($"Wrote VERA's flash to {Path.GetFullPath(options.VeraFlashWrite)}.");
     }
 
     public static class EmulatorWork

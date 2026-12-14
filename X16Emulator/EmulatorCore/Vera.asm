@@ -73,6 +73,9 @@ vera_update_nibble_step macro port
     test dword ptr [rdx].state.fx_4bit_mode, 1
     jz done
     mov eax, port_nibble_incr
+    cmp eax, 2								; 2 is DECR kept for reading back, not a nibble increment
+    jne done
+    xor eax, eax
 done:
     mov port_nibble_step, eax
 endm
@@ -492,11 +495,12 @@ endm
 ; After a DCSEL 4 position write: in polygon mode ADDR1 = ADDR0 + X1, in affine mode ADDR1 is the pixel's address.
 ; Uses eax, ecx, r12, r13, rdi, and rbx, rsi when ADDRSEL is 1.
 vera_fx_position_written macro
-    local affine, set_addr1, done
+    local affine, set_addr1, not_now, done
 
     mov eax, [rdx].state.fx_addr_mode
     cmp eax, 2
-    jb done
+    jb not_now
+    mov word ptr [rdx].state.fx_addr1_pending, 0
     ja affine
     vera_fx_poly_addr1
     jmp set_addr1
@@ -509,12 +513,16 @@ set_addr1:
     cmp byte ptr [rdx].state.addrsel, 1
     jne done
     vera_setaddress 1
+    jmp done
+not_now:
+    ; VERA keeps a flag, and works ADDR1 out when FX_CTRL next selects polygon or affine mode
+    mov word ptr [rdx].state.fx_addr1_pending, 1
 done:
 endm
 
 ; Sets ADDRx_L/M/H for a port, eg when ADDRSEL changes.
 vera_setaddress macro port
-    local search_loop, match, not_negative, no_nibble_incr
+    local search_loop, match, not_negative, no_nibble_incr, nibble_forwards, decr_only
     vera_port_fields port
 
     xor r12, r12						; use r12 to store if decr should be set
@@ -555,8 +563,15 @@ match:
     mov eax, port_nibble_incr			; nibble increment, a step of 0 can't carry DECR so it comes from here too
     test eax, eax
     jz no_nibble_incr
+    cmp eax, 2							; DECR with an increment of 0 and no nibble increment
+    je decr_only
+    test eax, eax
+    jns nibble_forwards
+    or dil, 1000b
+nibble_forwards:
     or dil, 0100b
-    jns no_nibble_incr
+    jmp no_nibble_incr
+decr_only:
     or dil, 1000b
 no_nibble_incr:
     mov [rsi+ADDRx_H], dil
@@ -2020,6 +2035,9 @@ vera_update_addrh_port macro port
     jz no_decr
     neg r12
     neg eax
+    test r13d, 11110100b								; DECR with an increment of 0 and no nibble increment: there's
+    jnz no_decr											; nothing to negate, so it's kept as 2 to read back
+    mov eax, 2
 no_decr:
     mov qword ptr port_step, r12
     mov port_nibble_incr, eax
@@ -2408,6 +2426,14 @@ dc_sel2:
     vera_update_nibble_step 0
     vera_update_nibble_step 1
     vera_update_fx_flags
+
+    ; a position written before polygon or affine mode was selected sets ADDR1 now
+    cmp word ptr [rdx].state.fx_addr1_pending, 0
+    je dc_sel2_no_pending
+    cmp dword ptr [rdx].state.fx_addr_mode, 2
+    jb dc_sel2_no_pending
+    vera_fx_position_written
+dc_sel2_no_pending:
     mov eax, [rdx].state.fx_4bit_mode
 
     ; set cache index if based on 4bit mode

@@ -10,6 +10,15 @@ emulator core is wrong, against the official emulator (X16Community/x16-emulator
 | The core is wrong, the test is right | 15 | Fixed (sprite layers, AFLOW, and 2 sprites a line out with a display start) |
 | Both wrong | 11 | Fixed in the core and the tests |
 
+## 2026-12-14: none failing
+
+A full run on 2026-12-14 (2,512 tests) had no failures, after the VERA rendering fixes checked against VERA's own Verilog
+(palette offsets, 8bpp tiles, scaling past line 480 and x 640, ADDRx_H read back, the FX position flag). 28 reference
+images had been captured with the old behaviour and were replaced: the 16 `Tiles_8bpp` ones and the two 8bpp bitmap
+palette offset ones differ only on colours 16 and up, which VERA doesn't offset; the 10 scaled bitmap and tile ones only
+from the screen line whose scaled line passes 480, where VERA stops fetching. `Vstart` and `Normal_VideoStart`, below,
+pass now too.
+
 ## Running just these
 
 Build with MSBuild, then run the project (not the dll, see CLAUDE.md), with a filter rather than the full suite.

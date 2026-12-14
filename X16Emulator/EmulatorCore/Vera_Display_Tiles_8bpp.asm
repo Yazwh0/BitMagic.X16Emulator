@@ -13,6 +13,7 @@
 ;    You should have received a copy of the GNU General Public License
 ;    along with this program.  If not, see https://www.gnu.org/licenses/.
 
+
 writepixel_8bpp_normal macro bitmask, bitshift, outputoffset, pixeloffset, width
 local zero_pallette
 	pixel_&pixeloffset&_&width&:
@@ -23,7 +24,7 @@ local zero_pallette
 	endif
 	lea r11, [r13-1]	; 0-16 -> -1-15 for pallette check
 	lea r8, [r13 + rax]	; load r8 with the pallette if we apply offset
-	cmp r11, 16			; check if offset is to be applied
+	cmp r11, 15			; check if offset is to be applied: colours 1 to 15
 	cmovb r13, r8
 
 	mov byte ptr [rsi + r15 + outputoffset], r13b
@@ -44,6 +45,7 @@ layer0_8bpp_til_x_render proc
 	jne flipped
 
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 0, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8
@@ -70,6 +72,7 @@ pixel_jump_8:
 ; ----------------------------------------------------------------------------------
 flipped:
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 0, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8_f
@@ -110,6 +113,7 @@ layer1_8bpp_til_x_render proc
 	jne flipped
 
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 1, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8
@@ -136,6 +140,7 @@ pixel_jump_8:
 ; ----------------------------------------------------------------------------------
 flipped:
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 1, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8_f

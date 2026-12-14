@@ -150,7 +150,7 @@ get_tile_data macro tile_height, tile_width, colour_depth
 				xor r11d, 01000b							; flip bit to invert, its masked later
 			endif
 			if tile_width eq 0 and colour_depth eq 3
-				xor r11d, 01100b							; flip bit to invert, its masked later
+				xor r11d, 0100b							; flip bit to invert: an 8 pixel wide tile is two dwords
 			endif
 			if tile_width eq 1 and colour_depth eq 3
 				xor r11d, 011100b						; flip bit to invert, its masked later
@@ -167,7 +167,7 @@ get_tile_data macro tile_height, tile_width, colour_depth
 	endif
 
 	if tile_width eq 0 and colour_depth eq 3
-		and r11d, 01100b							; mask x position
+		and r11d, 0100b							; mask x position: bit 3 is the next tile
 		add ebx, r11d
 	endif
 

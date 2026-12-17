@@ -989,6 +989,10 @@ public class Emulator : IDisposable
         public byte Via_Timer2_Running = 0;
         public byte Smc_Mouse_Id = 4;   // what the smc sets a wheel mouse to
 
+        // host hook the core calls at the end of every frame, 0 for none (FrameDone). Keep it last: snapshots from
+        // before it was added are this many bytes shorter and are padded on load (SavedStateFile.Read).
+        public ulong FrameDone = 0;     // function
+
         public CpuState()
         {
         }
@@ -1698,6 +1702,40 @@ public class Emulator : IDisposable
         // restore a deserialized CpuState) can't leave it pointing at another process's memory.
         _state.SdCardPtr = SdCard?.MemoryPtr ?? 0;
         _state.VeraFlashPtr = _veraFlash_ptr;
+
+        // always set, so it never changes under a running core: OnFrameDone does nothing when there's no handler
+        unsafe { _state.FrameDone = (ulong)(delegate* unmanaged<void>)&OnFrameDone; }
+    }
+
+    // the emulator running on this thread, for OnFrameDone, which the core calls with no arguments
+    [ThreadStatic]
+    private static Emulator? _running;
+
+    /// <summary>
+    /// Raised at the end of every frame, on the emulator's thread while the core is running, with the frame complete in
+    /// Display and AudioWrite where the audio is up to. Handlers must be quick, as the emulator waits for them, and
+    /// mustn't call back into the emulator's run control. Exceptions are kept in FrameDoneError rather than thrown, as
+    /// they can't go through the native core.
+    /// </summary>
+    public event Action<Emulator>? FrameDone;
+
+    public Exception? FrameDoneError { get; private set; }
+
+    [UnmanagedCallersOnly]
+    private static void OnFrameDone()
+    {
+        var emulator = _running;
+        if (emulator == null)
+            return;
+
+        try
+        {
+            emulator.FrameDone?.Invoke(emulator);
+        }
+        catch (Exception e)
+        {
+            emulator.FrameDoneError = e;
+        }
     }
 
     public ulong DisplayPtr => _display_ptr;
@@ -1885,7 +1923,17 @@ public class Emulator : IDisposable
 
 
         System.Threading.Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Highest;
-        var r = fnEmulatorCode(ref _state);
+        var previous = _running;
+        _running = this;
+        int r;
+        try
+        {
+            r = fnEmulatorCode(ref _state);
+        }
+        finally
+        {
+            _running = previous;
+        }
         Result = (EmulatorResult)r;
         System.Threading.Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Normal;
 

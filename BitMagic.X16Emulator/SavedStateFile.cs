@@ -23,7 +23,11 @@ namespace BitMagic.X16Emulator;
 public static class SavedStateFile
 {
     public const string Format = "bitmagic-snapshot";
-    public const int Version = 1;
+    // 2: CpuState gained FrameDone at the end, version 1 files are padded on read
+    public const int Version = 2;
+
+    // bytes added to the end of CpuState since version 1, all host owned so zeros are fine
+    private const int StateAddedSinceVersion1 = sizeof(ulong); // FrameDone
     public const string Extension = ".x16snap";
 
     private const string InfoFile = "snapshot.json";
@@ -96,7 +100,17 @@ public static class SavedStateFile
             throw new InvalidDataException($"This snapshot is version {info.Version}, this emulator reads up to version {Version}. It needs a newer BitMagic.");
 
         var stateBytes = ReadEntry(zip, StateFile);
-        if (stateBytes.Length != Unsafe.SizeOf<Emulator.CpuState>() || info.CpuStateSize != stateBytes.Length)
+        var stateSize = Unsafe.SizeOf<Emulator.CpuState>();
+
+        if (info.Version == 1 && stateBytes.Length == stateSize - StateAddedSinceVersion1 && info.CpuStateSize == stateBytes.Length)
+        {
+            var padded = new byte[stateSize];
+            stateBytes.CopyTo(padded, 0);
+            stateBytes = padded;
+            info.CpuStateSize = stateSize;
+        }
+
+        if (stateBytes.Length != stateSize || info.CpuStateSize != stateBytes.Length)
             throw new InvalidDataException("This snapshot was taken with a different version of the emulator, so it can't be restored.");
 
         var saved = new SavedState

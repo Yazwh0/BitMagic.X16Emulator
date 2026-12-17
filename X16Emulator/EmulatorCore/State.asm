@@ -467,6 +467,9 @@ state struct
 
 	smc_mouse_id			byte ?	; ps/2 mouse id: 0 plain, 3 wheel, 4 wheel and buttons 4 and 5. Sets the packet size.
 
+	; host hook called at the end of every frame, 0 for none. Last, so older snapshots still load (SavedStateFile)
+	frame_done				qword ?
+
 	; I2c
 	;i2c_address				word ?  ; 7 bit address of destination
 	;i2c_state				byte ?  ; enum of where we are in the message

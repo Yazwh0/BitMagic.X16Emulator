@@ -756,6 +756,53 @@ vera_render_done:
     or [rdx].state.breakpoint_source, BREAKPOINT_VSYNC
 vsync_no_breakpoint:
 
+    ; frame_done: the host's per frame hook (eg video recording), called with the frame complete in the display.
+    ; The host might be managed code on either the Windows or SysV ABI, so save every register, align the stack
+    ; and give it shadow space.
+    mov rax, qword ptr [rdx].state.frame_done
+    test rax, rax
+    jz vsync_no_frame_done
+
+    pushfq
+    push rbx
+    push rcx
+    push rdx
+    push rsi
+    push rdi
+    push rbp
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+
+    mov rbp, rsp
+    and rsp, -16
+    sub rsp, 32
+    call rax
+    mov rsp, rbp
+
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rbp
+    pop rdi
+    pop rsi
+    pop rdx
+    pop rcx
+    pop rbx
+    popfq
+
+vsync_no_frame_done:
+
     ;add dword ptr [rdx].state.frame_count, 1
 
     mov eax, dword ptr [rdx].state.frame_control	; 0 for no control, 1 for wait every frame -- same as control

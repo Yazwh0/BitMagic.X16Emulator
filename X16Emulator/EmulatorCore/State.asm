@@ -427,7 +427,8 @@ state struct
 
 	
 
-	unused_layer0_next_render		word ?
+	fx_addr1_pending		word ?		; a DCSEL 4 position was written outside polygon and affine mode: ADDR1 is
+										; worked out when FX_CTRL next selects one of them, as VERA does
 	layer0_tile_hshift		word ?
 	layer0_tile_vshift		word ?
 	layer0_map_hshift		word ?

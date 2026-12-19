@@ -128,19 +128,22 @@ public class Emulator : IDisposable
         public int Data1_Address { get => (int)_emulator._state.Data1_Address; set => _emulator._state.Data1_Address = (ulong)value; }
         public int Data0_Step { get => (int)_emulator._state.Data0_Step; set { _emulator._state.Data0_Step = (ulong)value; UpdateNibbleSteps(); } }
         public int Data1_Step { get => (int)_emulator._state.Data1_Step; set { _emulator._state.Data1_Step = (ulong)value; UpdateNibbleSteps(); } }
-        // 4 bit mode: the nibble address (0 is the high nibble) and ADDRx_H's nibble increment (1, -1 with DECR, or 0)
+        // 4 bit mode: the nibble address (0 is the high nibble) and ADDRx_H's nibble increment (1, -1 with DECR, or 0).
+        // The core keeps 2 there for DECR with an increment of 0 and no nibble increment, so ADDRx_H reads back as written
         public int Data0_Nibble { get => (int)_emulator._state.Data0_Nibble; set => _emulator._state.Data0_Nibble = (uint)value & 1; }
         public int Data1_Nibble { get => (int)_emulator._state.Data1_Nibble; set => _emulator._state.Data1_Nibble = (uint)value & 1; }
-        public int Data0_NibbleIncrement { get => _emulator._state.Data0_NibbleIncr; set { _emulator._state.Data0_NibbleIncr = Math.Sign(value); UpdateNibbleSteps(); } }
-        public int Data1_NibbleIncrement { get => _emulator._state.Data1_NibbleIncr; set { _emulator._state.Data1_NibbleIncr = Math.Sign(value); UpdateNibbleSteps(); } }
+        public int Data0_NibbleIncrement { get => NibbleIncrement(_emulator._state.Data0_NibbleIncr); set { _emulator._state.Data0_NibbleIncr = Math.Sign(value); UpdateNibbleSteps(); } }
+        public int Data1_NibbleIncrement { get => NibbleIncrement(_emulator._state.Data1_NibbleIncr); set { _emulator._state.Data1_NibbleIncr = Math.Sign(value); UpdateNibbleSteps(); } }
 
         // mirrors vera_update_nibble_step and vera_update_fx_flags in Vera.asm, the core only works these out when
         // ADDRx_H or FX_CTRL is written
+        private static int NibbleIncrement(int value) => value == 2 ? 0 : value;
+
         internal void UpdateNibbleSteps()
         {
             ref var s = ref _emulator._state;
-            s.Data0_NibbleStep = s.Fx4BitMode != 0 && s.Data0_Step == 0 ? s.Data0_NibbleIncr : 0;
-            s.Data1_NibbleStep = s.Fx4BitMode != 0 && s.Data1_Step == 0 ? s.Data1_NibbleIncr : 0;
+            s.Data0_NibbleStep = s.Fx4BitMode != 0 && s.Data0_Step == 0 ? NibbleIncrement(s.Data0_NibbleIncr) : 0;
+            s.Data1_NibbleStep = s.Fx4BitMode != 0 && s.Data1_Step == 0 ? NibbleIncrement(s.Data1_NibbleIncr) : 0;
             s.FxWriteSpecial = s.FxOneByteCycling | s.FxTransparancy | s.Fx4BitMode;
             s.FxHopActive = s.Fx16BitHop != 0 && (s.Data1_Step == 4 || s.Data1_Step == 320) ? 1u : 0u;
         }
@@ -961,7 +964,7 @@ public class Emulator : IDisposable
         public uint Sprite_Depth = 0;
         public uint Sprite_CollisionMask = 0;
 
-        public ushort Unused_Layer0_next_render = 0;
+        public ushort Fx_Addr1_Pending = 0;
         public ushort Layer0_Tile_HShift = 0;
         public ushort Layer0_Tile_VShift = 0;
         public ushort Layer0_Map_HShift = 0;

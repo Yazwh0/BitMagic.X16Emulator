@@ -13,6 +13,7 @@
 ;    You should have received a copy of the GNU General Public License
 ;    along with this program.  If not, see https://www.gnu.org/licenses/.
 
+
 writepixel_4bpp_bitmap macro pixeloutput, outputoffset
 	xor r12, r12
 	mov r13, rbx
@@ -29,6 +30,7 @@ layer0_4bpp_bmp_render proc
 	; r15 is the buffer position
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L0_HSCROLL_H]		; get offset
+	t256c_offset 0, r11
 	shl r11, 4
 
 	mov rsi, [rdx].state.display_buffer_ptr
@@ -56,6 +58,7 @@ layer1_4bpp_bmp_render proc
 	; r15 is the buffer position
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L1_HSCROLL_H]		; get offset
+	t256c_offset 1, r11
 	shl r11, 4
 
 	mov rsi, [rdx].state.display_buffer_ptr

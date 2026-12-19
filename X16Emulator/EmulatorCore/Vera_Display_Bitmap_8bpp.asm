@@ -13,13 +13,17 @@
 ;    You should have received a copy of the GNU General Public License
 ;    along with this program.  If not, see https://www.gnu.org/licenses/.
 
+
 writepixel_8bpp_bitmap macro pixeloutput, outputoffset
 	local skip
-	xor r12, r12
+	local no_offset
 	movzx r13, bl
+	test r13, r13		; colours 1 to 15 get the offset: 0 stays transparent
+	jz no_offset
 	cmp r13, 15
-	cmovg r12, r11		; clear offsett if >15
-	add r13, r12		; add offset
+	ja no_offset
+	add r13, r11
+	no_offset:
 
 	cmp r13b, 12
 	jne skip
@@ -35,6 +39,7 @@ layer0_8bpp_bmp_render proc
 	; r15 is the buffer position
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L0_HSCROLL_H]		; get offset
+	t256c_offset 0, r11
 	shl r11, 4
 
 	mov rsi, [rdx].state.display_buffer_ptr
@@ -55,6 +60,7 @@ layer1_8bpp_bmp_render proc
 	; r15 is the buffer position
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L1_HSCROLL_H]		; get offset
+	t256c_offset 1, r11
 	shl r11, 4
 
 	mov rsi, [rdx].state.display_buffer_ptr

@@ -13,6 +13,7 @@
 ;    You should have received a copy of the GNU General Public License
 ;    along with this program.  If not, see https://www.gnu.org/licenses/.
 
+
 writepixel_4bpp_normal macro bitmask, bitshift, outputoffset, pixeloffset, width
 local zero_pallette
 	pixel_&pixeloffset&_&width&:
@@ -42,6 +43,7 @@ layer0_4bpp_til_x_render proc
 	jne flipped
 
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 0, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8
@@ -76,6 +78,7 @@ pixel_jump_8:
 ; ----------------------------------------------------------------------------------
 flipped:
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 0, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8_f
@@ -124,6 +127,7 @@ layer1_4bpp_til_x_render proc
 	jne flipped
 
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 1, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8
@@ -158,6 +162,7 @@ pixel_jump_8:
 ; ----------------------------------------------------------------------------------
 flipped:
 	shr rax, 12		; rax is now pallette offset
+	t256c_offset 1, rax
 	shl rax, 4		; * 16
 
 	lea r13, pixel_jump_8_f

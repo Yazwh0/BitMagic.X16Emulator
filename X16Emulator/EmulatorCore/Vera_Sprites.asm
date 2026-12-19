@@ -344,8 +344,8 @@ render_pixel_data macro mask, shift, pixeladd
 	;jnz sprite_collision
 
 	lea eax, [r14 + r10] ; colour if we apply palette shift
-	lea ebx, [r14 - 1]	 ; 0-16 -> -1-15, so we can test on 0-15.
-	cmp ebx, 16
+	lea ebx, [r14 - 1]	 ; colours 1-15 get the offset: 0-14 after the -1
+	cmp ebx, 15
 	cmovb r14d, eax
 
 	mov byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_VALUE], r14b
@@ -485,6 +485,7 @@ render_sprite macro bpp, inp_height, inp_width, vflip, hflip
 	endif
 
 	add r12d, r13d		; add on vram start
+	and r12d, 1ffffh	; VRAM is 128K: sprite data past the end wraps round to the start, as on VERA
 
 	; set r13 to the output x
 	movsxd r13, dword ptr [rdx].state.sprite_x

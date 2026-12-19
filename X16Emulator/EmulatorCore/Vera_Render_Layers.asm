@@ -21,9 +21,19 @@ render_layers_to_buffer proc
 ; Needs act x, scaled y + 1 line from VIDEO
 ;
 
-	; set r12 to scaled y 
+	; set r12 to scaled y
 	mov r12d, dword ptr [rdx].state.scale_y
 	shr r12, 16							; adjust to actual value
+
+	; the pixel renderers draw one pixel of their word a clock
+	cmp word ptr [rdx].state.layer0_busy, 0
+	je layer0_not_busy
+	dec word ptr [rdx].state.layer0_busy
+layer0_not_busy:
+	cmp word ptr [rdx].state.layer1_busy, 0
+	je layer1_not_busy
+	dec word ptr [rdx].state.layer1_busy
+layer1_not_busy:
 
 	;
 	; Render next lines
@@ -46,6 +56,12 @@ render_layers_to_buffer proc
 
 	and r15d, 800h ;01000 0000 0000b			; set r15\buffer position to be just the offset
 	or r15d, r11d
+
+	; after a line VERA carried a word into, it fetches that far left of where it draws
+	movzx eax, word ptr [rdx].state.layer0_carry
+	and eax, LAYER_CARRY_MASK
+	sub r11d, eax
+	and r11d, 0ffffh
 	
 	; check render state
 	mov eax, dword ptr [rdx].state.layer0_state
@@ -55,22 +71,36 @@ render_layers_to_buffer proc
 
 state0_jump_table:
 	qword handle0_wait - state0_jump_table	; skip is simply no longer rendering as the line is complete
+	qword handle0_fetch_map_start - state0_jump_table	; VERA asks for the bus the clock after
 	qword handle0_fetch_map - state0_jump_table
-	qword handle0_fetch_map_wait - state0_jump_table
+	qword handle0_fetch_tile_start - state0_jump_table
 	qword handle0_fetch_tile - state0_jump_table
-	qword handle0_fetch_tile_wait - state0_jump_table
 	qword handle0_render_tile - state0_jump_table
+	qword handle0_fetch_bitmap_start - state0_jump_table
 	qword handle0_fetch_bitmap - state0_jump_table
-	qword handle0_fetch_bitmap_wait - state0_jump_table
 	qword handle0_render_bitmap - state0_jump_table
 
 handle0_wait:
+	jmp layer0_complete
+
+; VERA's fetch states ask for the bus the clock after they're entered (layer_renderer.v: FETCH_*, then WAIT_FETCH_*
+; with the strobe), so a fetch starts here and the bus is taken in the _WAIT state, which runs the fetch below
+handle0_fetch_map_start:
+	mov [rdx].state.layer0_state, STATE_FETCH_MAP_WAIT
+	jmp layer0_complete
+handle0_fetch_tile_start:
+	mov [rdx].state.layer0_state, STATE_FETCH_TILE_WAIT
+	jmp layer0_complete
+handle0_fetch_bitmap_start:
+	mov [rdx].state.layer0_state, STATE_FETCH_BITMAP_WAIT
 	jmp layer0_complete
 
 handle0_fetch_map:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
+	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer0_complete
 
 	add r12w, word ptr [rdx].state.layer0_vscroll
 	add r11w, word ptr [rdx].state.layer0_hscroll
@@ -78,8 +108,7 @@ handle0_fetch_map:
 	call [rdx].state.layer0_fetchmap
 	mov [rdx].state.layer0_mapdata, eax
 	mov [rdx].state.layer0_tilecount, ebx
-	mov [rdx].state.layer0_state, STATE_FETCH_MAP_WAIT
-	jmp layer0_complete
+	jmp handle0_fetch_map_wait
 
 handle0_fetch_map_wait: ; todo: move reads to here
 	mov [rdx].state.layer0_state, STATE_FETCH_TILE
@@ -90,6 +119,8 @@ handle0_fetch_tile:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
+	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer0_complete
 
 	mov eax, [rdx].state.layer0_mapdata
 	add r12w, word ptr [rdx].state.layer0_vscroll
@@ -101,8 +132,7 @@ handle0_fetch_tile:
 	mov [rdx].state.layer0_tilepos, r10d
 	mov [rdx].state.layer0_width, r13d
 	mov [rdx].state.layer0_mask, r14d
-	mov [rdx].state.layer0_state, STATE_FETCH_TILE_WAIT
-	jmp layer0_complete
+	jmp handle0_fetch_tile_wait
 
 handle0_fetch_tile_wait: ; todo: move reads to here
 	mov r15d, STATE_RENDER_TILE
@@ -116,15 +146,19 @@ handle0_fetch_tile_wait: ; todo: move reads to here
 	jmp layer0_complete
 
 handle0_render_tile:
+	cmp word ptr [rdx].state.layer0_busy, 0	; VERA's pixel renderer is still drawing the last word
+	jne layer0_complete
 	mov eax, [rdx].state.layer0_mapdata
 	and eax, 0ffffh
 	mov ebx, [rdx].state.layer0_tiledata
 	mov r10d, [rdx].state.layer0_tilepos
 	mov r13d, [rdx].state.layer0_width
 	mov r14d, [rdx].state.layer0_mask
-	call [rdx].state.layer0_renderer
+	layer_render_call 0
 
 	add dword ptr [rdx].state.layer0_x, eax
+	layer_set_busy 0
+	layer_add_first_skip 0
 
 	; check if any more px are left
 	cmp [rdx].state.layer0_tiledone, -1
@@ -162,13 +196,14 @@ handle0_fetch_bitmap:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
+	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer0_complete
 
 	mov eax, [rdx].state.layer0_mapdata
 	mov r14d, dword ptr [rdx].state.layer0_tileAddress
 	call [rdx].state.layer0_fetchtile
 	mov [rdx].state.layer0_tiledata, ebx
-	mov [rdx].state.layer0_state, STATE_FETCH_BITMAP_WAIT
-	jmp layer0_complete
+	jmp handle0_fetch_bitmap_wait
 
 handle0_fetch_bitmap_wait:
 	mov [rdx].state.layer0_state, STATE_RENDER_BITMAP
@@ -176,6 +211,8 @@ handle0_fetch_bitmap_wait:
 	jmp layer0_complete
 
 handle0_render_bitmap:
+	cmp word ptr [rdx].state.layer0_busy, 0	; VERA's pixel renderer is still drawing the last word
+	jne layer0_complete
 	;mov ebx, [rdx].state.layer0_tiledata
 
 	mov eax, [rdx].state.layer0_mapdata
@@ -185,9 +222,11 @@ handle0_render_bitmap:
 	mov r13d, [rdx].state.layer0_width
 	mov r14d, [rdx].state.layer0_mask
 
-	call [rdx].state.layer0_renderer
+	layer_render_call 0
 
 	add dword ptr [rdx].state.layer0_x, eax
+	layer_set_busy 0
+	layer_add_first_skip 0
 
 	mov r15d, STATE_FETCH_MAP
 	mov r12d, STATE_FETCH_BITMAP
@@ -229,6 +268,12 @@ layer0_done:
 	and r15d, 800h		; set r15\buffer position to be just the offset
 	or r15d, r11d
 
+	; after a line VERA carried a word into, it fetches that far left of where it draws
+	movzx eax, word ptr [rdx].state.layer1_carry
+	and eax, LAYER_CARRY_MASK
+	sub r11d, eax
+	and r11d, 0ffffh
+
 	; check render state
 	mov eax, dword ptr [rdx].state.layer1_state
 	lea rbx, state1_jump_table
@@ -237,21 +282,35 @@ layer0_done:
 
 state1_jump_table:
 	qword handle1_wait - state1_jump_table	; skip is simply no longer rendering as the line is complete
+	qword handle1_fetch_map_start - state1_jump_table	; VERA asks for the bus the clock after
 	qword handle1_fetch_map - state1_jump_table
-	qword handle1_fetch_map_wait - state1_jump_table
+	qword handle1_fetch_tile_start - state1_jump_table
 	qword handle1_fetch_tile - state1_jump_table
-	qword handle1_fetch_tile_wait - state1_jump_table
 	qword handle1_render_tile - state1_jump_table
+	qword handle1_fetch_bitmap_start - state1_jump_table
 	qword handle1_fetch_bitmap - state1_jump_table
-	qword handle1_fetch_bitmap_wait - state1_jump_table
 	qword handle1_render_bitmap - state1_jump_table
 handle1_wait:
+	jmp layer1_complete
+
+; VERA's fetch states ask for the bus the clock after they're entered (layer_renderer.v: FETCH_*, then WAIT_FETCH_*
+; with the strobe), so a fetch starts here and the bus is taken in the _WAIT state, which runs the fetch below
+handle1_fetch_map_start:
+	mov [rdx].state.layer1_state, STATE_FETCH_MAP_WAIT
+	jmp layer1_complete
+handle1_fetch_tile_start:
+	mov [rdx].state.layer1_state, STATE_FETCH_TILE_WAIT
+	jmp layer1_complete
+handle1_fetch_bitmap_start:
+	mov [rdx].state.layer1_state, STATE_FETCH_BITMAP_WAIT
 	jmp layer1_complete
 
 handle1_fetch_map:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
+	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer1_complete
 
 	add r12w, word ptr [rdx].state.layer1_vscroll
 	add r11w, word ptr [rdx].state.layer1_hscroll
@@ -259,8 +318,7 @@ handle1_fetch_map:
 	call [rdx].state.layer1_fetchmap
 	mov [rdx].state.layer1_mapdata, eax
 	mov [rdx].state.layer1_tilecount, ebx
-	mov [rdx].state.layer1_state, STATE_FETCH_MAP_WAIT
-	jmp layer1_complete
+	jmp handle1_fetch_map_wait
 
 handle1_fetch_map_wait: ; todo: move reads to here
 	mov [rdx].state.layer1_wait, 1
@@ -271,6 +329,8 @@ handle1_fetch_tile:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
+	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer1_complete
 
 	mov eax, [rdx].state.layer1_mapdata
 	add r12w, word ptr [rdx].state.layer1_vscroll
@@ -282,8 +342,7 @@ handle1_fetch_tile:
 	mov [rdx].state.layer1_tilepos, r10d
 	mov [rdx].state.layer1_width, r13d
 	mov [rdx].state.layer1_mask, r14d
-	mov [rdx].state.layer1_state, STATE_FETCH_TILE_WAIT
-	jmp layer1_complete
+	jmp handle1_fetch_tile_wait
 
 handle1_fetch_tile_wait: ; todo: move reads to here
 	mov r15d, STATE_RENDER_TILE
@@ -297,14 +356,18 @@ handle1_fetch_tile_wait: ; todo: move reads to here
 	jmp layer1_complete
 
 handle1_render_tile:
+	cmp word ptr [rdx].state.layer1_busy, 0	; VERA's pixel renderer is still drawing the last word
+	jne layer1_complete
 	mov eax, [rdx].state.layer1_mapdata
 	and eax, 0ffffh
 	mov ebx, [rdx].state.layer1_tiledata
 	mov r10d, [rdx].state.layer1_tilepos
 	mov r13d, [rdx].state.layer1_width
 	mov r14d, [rdx].state.layer1_mask
-	call [rdx].state.layer1_renderer
+	layer_render_call 1
 	add dword ptr [rdx].state.layer1_x, eax
+	layer_set_busy 1
+	layer_add_first_skip 1
 
 	; check if any more px are left
 	cmp [rdx].state.layer1_tiledone, -1
@@ -342,13 +405,14 @@ handle1_fetch_bitmap:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
+	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	je layer1_complete
 
 	mov eax, [rdx].state.layer1_mapdata
 	mov r14d, dword ptr [rdx].state.layer1_tileAddress
 	call [rdx].state.layer1_fetchtile
 	mov [rdx].state.layer1_tiledata, ebx
-	mov [rdx].state.layer1_state, STATE_FETCH_BITMAP_WAIT
-	jmp layer1_complete
+	jmp handle1_fetch_bitmap_wait
 
 handle1_fetch_bitmap_wait:
 	mov [rdx].state.layer1_state, STATE_RENDER_BITMAP
@@ -356,6 +420,8 @@ handle1_fetch_bitmap_wait:
 	jmp layer1_complete
 
 handle1_render_bitmap:
+	cmp word ptr [rdx].state.layer1_busy, 0	; VERA's pixel renderer is still drawing the last word
+	jne layer1_complete
 	;mov ebx, [rdx].state.layer1_tiledata
 
 	mov eax, [rdx].state.layer1_mapdata
@@ -365,9 +431,11 @@ handle1_render_bitmap:
 	mov r13d, [rdx].state.layer1_width
 	mov r14d, [rdx].state.layer1_mask
 
-	call [rdx].state.layer1_renderer
+	layer_render_call 1
 
 	add dword ptr [rdx].state.layer1_x, eax
+	layer_set_busy 1
+	layer_add_first_skip 1
 
 	mov r15d, STATE_FETCH_MAP
 	mov r12d, STATE_FETCH_BITMAP

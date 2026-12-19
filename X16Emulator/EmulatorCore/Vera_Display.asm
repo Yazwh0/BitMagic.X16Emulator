@@ -72,6 +72,194 @@ STATE_RENDER_TILE		equ 5
 STATE_FETCH_BITMAP		equ 6
 STATE_FETCH_BITMAP_WAIT equ 7
 STATE_RENDER_BITMAP		equ 8
+; How many pixels VERA draws from one fetched word, at one a clock: 32 bits over the colour depth, and in tile modes
+; no more than a tile is wide. Bitmaps by colour depth, then tiles by colour depth and tile width (8, 16).
+layer_word_pixels_bitmap:
+	db 32, 16, 8, 4
+layer_word_pixels_tile:
+	db 8, 16,  8, 16,  8, 8,  4, 4
+
+; Sets layer N busy for the pixels of the word just drawn. The emulator draws the whole word at once, VERA a pixel a
+; clock, so the next word can't start until they're done. Uses r8 and r10.
+layer_set_busy macro n
+	local tile, done
+	movzx r8, byte ptr [rdx].state.layer&n&_colourDepth
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	je tile
+	lea r10, layer_word_pixels_bitmap
+	movzx r8, byte ptr [r10 + r8]
+	jmp done
+tile:
+	shl r8, 1
+	movzx r10, byte ptr [rdx].state.layer&n&_tileWidth
+	add r8, r10
+	lea r10, layer_word_pixels_tile
+	movzx r8, byte ptr [r10 + r8]
+done:
+	mov word ptr [rdx].state.layer&n&_busy, r8w
+endm
+
+LAYER_CARRY_MASK		equ 7fffh		; layerN_carry: pixels VERA carried in from the line before
+LAYER_CARRY_FIRST		equ 8000h		; and the line's first word is still to be drawn
+
+; r10 = the pixels VERA starts layer N's line left of the screen: the scroll's position through the tile, 0 for a bitmap
+layer_subtile macro n
+	local w8, done
+	xor r10d, r10d
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne done
+	movzx r10d, word ptr [rdx].state.layer&n&_hscroll
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	and r10d, 15
+	jmp done
+w8:
+	and r10d, 7
+done:
+endm
+
+; After drawing the first word of a line: VERA fetches and draws the words left of the screen too, where the emulator
+; starts at the first word on screen, so the first word keeps it busy for those as well. With a carried word they start
+; that much further right, so there are fewer of them. Uses r8 and r10.
+layer_add_first_skip macro n
+	local done
+	test word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_FIRST
+	jz done
+	and word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_MASK
+	layer_subtile n
+	movzx r8d, word ptr [rdx].state.layer&n&_carry
+	sub r10d, r8d								; left of the screen, after the carried word
+	jle done
+	movzx r8d, word ptr [rdx].state.layer&n&_busy	; the word's pixels, a power of two
+	neg r8d
+	and r10d, r8d								; whole words
+	add word ptr [rdx].state.layer&n&_busy, r10w
+done:
+endm
+
+; The line's own pixels start a carried word to the right of VERA's start, so the first on screen is at the carried
+; word less the pixels left of the screen, if that's past 0. Marks the first word. After layer N's x is reset.
+layer_line_start macro n
+	local done
+	layer_subtile n
+	movzx eax, word ptr [rdx].state.layer&n&_carry
+	sub eax, r10d
+	jle done
+	mov dword ptr [rdx].state.layer&n&_x, eax
+done:
+	or word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_FIRST
+endm
+
+LAYER_SWAP_PIXEL		equ 795			; a pixel of a word on dot d + its position lands in the next line's buffer from here,
+LAYER_LAST_PIXEL		equ 797			; as VERA swaps line buffers first, and isn't drawn at all from here, as the next
+										; line's start resets VERA's pixel renderer (both tuned against the RTL)
+
+; Calls layer N's renderer for the word. VERA draws a pixel a clock, so near the end of the line the last pixels of a
+; word go into the next line's buffer, or aren't drawn at all. The emulator draws the word at once, so those are moved
+; or put back as they were. eax returns the pixels drawn.
+layer_render_call macro n
+	local full, each, next, skip, put_back, done, finished
+	movzx r8d, word ptr [rdx].state.beam_x
+	cmp r8d, LAYER_SWAP_PIXEL - 32
+	jl full
+
+	mov r8, [rdx].state.display_buffer_ptr	; not r10, it's the renderer's position through the tile
+	lea r8, [r8 + r15 + BUFFER_LAYER&n&]
+	sub rsp, 48
+	vmovdqu ymm0, ymmword ptr [r8]
+	vmovdqu ymmword ptr [rsp], ymm0
+	mov [rsp + 32], r8
+	call [rdx].state.layer&n&_renderer
+	mov r10, [rsp + 32]
+
+	mov r11, 0800h							; the other half of the line buffer is the next line's
+	test r15d, 0800h
+	jz each
+	neg r11
+each:
+	add r11, r10							; where the word starts in the next line's buffer
+	movzx r8d, word ptr [rdx].state.beam_x
+	xor r13d, r13d
+next:
+	cmp r13d, eax
+	jge done
+	lea r14d, [r8d + r13d]					; when VERA draws this pixel
+	cmp r14d, LAYER_SWAP_PIXEL
+	jl skip
+	cmp r14d, LAYER_LAST_PIXEL
+	jge put_back
+	mov r14b, byte ptr [r10 + r13]			; into the next line's buffer
+	mov byte ptr [r11 + r13], r14b
+put_back:
+	mov r14b, byte ptr [rsp + r13]
+	mov byte ptr [r10 + r13], r14b
+skip:
+	inc r13d
+	jmp next
+
+full:
+	call [rdx].state.layer&n&_renderer
+	jmp finished
+done:
+	add rsp, 48
+finished:
+endm
+
+; A line starts. A layer that ran out of time on the line before still holds a word it fetched but didn't draw.
+; VERA's line start resets the pixel renderer, but the fetch state machine is still in RENDER and sees it free on the
+; same clock, so it draws that word first, from the line's scroll start, and the line's own words follow a word later
+; (layer_renderer.v, line_render_start). r15 is the new line's buffer, layer N's x not yet reset.
+layer_line_carry macro n
+	local check, done
+	mov word ptr [rdx].state.layer&n&_carry, 0
+	mov word ptr [rdx].state.layer&n&_busy, 0
+
+	mov r8d, [rdx].state.layer&n&_state
+	cmp r8d, STATE_RENDER_TILE
+	je check
+	cmp r8d, STATE_RENDER_BITMAP
+	jne done
+check:
+	mov eax, dword ptr [rdx].state.layer&n&_x
+	cmp eax, 640
+	jge done								; it finished the line, so VERA has stopped (WAIT_START)
+
+	layer_set_busy n						; r8 is the word's pixels, and VERA draws them over the next clocks
+	mov word ptr [rdx].state.layer&n&_carry, r8w
+
+	layer_subtile n							; VERA starts the line this far left of the screen
+	cmp r10d, r8d
+	jge done								; the whole word is left of the screen
+
+	; the renderers take the position through the tile: the word's start, then the part on screen
+	mov eax, dword ptr [rdx].state.layer&n&_tilepos
+	neg r8d
+	and eax, r8d							; down to the start of the word (its pixels are a power of two)
+	add r10d, eax
+
+	push rcx
+	push rsi
+	push rdi
+	push r9
+	push r11
+	push r12
+	push r15
+	mov eax, [rdx].state.layer&n&_mapdata
+	and eax, 0ffffh
+	mov ebx, [rdx].state.layer&n&_tiledata
+	mov r13d, [rdx].state.layer&n&_width
+	mov r14d, [rdx].state.layer&n&_mask
+	call [rdx].state.layer&n&_renderer
+	pop r15
+	pop r12
+	pop r11
+	pop r9
+	pop rdi
+	pop rsi
+	pop rcx
+done:
+endm
+
 
 include Vera_Get_Map.asm
 include Vera_Get_Tile.asm
@@ -102,6 +290,45 @@ vera_render_display endp
 ; Render the display up to where a write in the cycle r14 shows, before the write changes anything. rbx is the
 ; address being written.
 ;
+; Before a CPU write to VERA is applied: VERA gives the CPU the VRAM bus ahead of the layers and sprites (vram_if.v),
+; so they lose those clocks. A data port write is the write then a fetch ahead from the new address, on the next
+; clock, an address write just the fetch ahead (addr_data.v). VERA's bus clock is the first whole dot 42 eighths after
+; the write cycle starts, as for the palette, but the emulator's layers and sprites run 2 dots (16 eighths) ahead of
+; VERA's clock, so the display is rendered to there, the clocks taken, then the write's own render goes on as usual.
+; Measured against the RTL (BitMagic.VeraTest, timing_cpu_vram_starved). rbx is the address written.
+CPU_BUS_DATA			equ 33 + 8 * 2 - 16
+CPU_BUS_ADDRESS			equ CPU_BUS_DATA + 8
+vera_cpu_vram_access proc
+	cmp rbx, DATA0
+	jb not_data
+	cmp rbx, DATA1
+	ja not_data
+	push rax
+	mov eax, CPU_BUS_DATA
+	call vera_render_display_at
+	pop rax
+	add dword ptr [rdx].state.vram_wait, 2
+	ret
+not_data:
+	cmp rbx, ADDRx_L
+	jb done
+	cmp rbx, ADDRx_H
+	ja done
+	push rax
+	mov eax, CPU_BUS_ADDRESS
+	call vera_render_display_at
+	pop rax
+	add dword ptr [rdx].state.vram_wait, 1
+done:
+	ret
+vera_cpu_vram_access endp
+
+; Render the display up to eax eighths of a dot past r14.
+vera_render_display_at proc
+	push rax
+	jmp vera_render_display_to
+vera_render_display_at endp
+
 vera_render_display_write proc
 	push rax
 	mov eax, WRITE_LATENCY_REGISTER
@@ -374,6 +601,10 @@ renderstep_next_line proc
 	; next line, reset counters
 	xor r15, 0100000000000b	; flip top bit
 	and r15, 0100000000000b	; and clear count
+
+	; a layer that ran out of time draws its leftover word first, VERA resets the pixel renderers
+	layer_line_carry 0
+	layer_line_carry 1
 	
 	xor r11, r11
 	mov word ptr [rdx].state.beam_x, r11w	; zero
@@ -383,6 +614,10 @@ renderstep_next_line proc
 	mov dword ptr [rdx].state.layer1_tilecount, r11d
 	mov dword ptr [rdx].state.layer0_tiledone, -1
 	mov dword ptr [rdx].state.layer1_tiledone, -1
+
+	; and where each layer's own pixels start, after a word VERA carried in
+	layer_line_start 0
+	layer_line_start 1
 
 	; scale_x needs to have the high bit set as it is used to read out of the buffer
 	mov r11, r15
@@ -476,6 +711,14 @@ renderstep_next_frame proc
 	mov dword ptr [rdx].state.layer0_tiledone, -1
 	mov dword ptr [rdx].state.layer1_tiledone, -1
 
+	; nothing carries over a frame's blank lines: VERA has long finished the layers by now
+	mov word ptr [rdx].state.layer0_carry, 0
+	mov word ptr [rdx].state.layer1_carry, 0
+	mov word ptr [rdx].state.layer0_busy, 0
+	mov word ptr [rdx].state.layer1_busy, 0
+	layer_line_start 0
+	layer_line_start 1
+
 	; Add line to scaled y, but only if line 0 is in the active area, as renderstep_next_line does.
 	; Otherwise the first active line would show line 1 rather than 0.
 	movzx rax, word ptr [rdx].state.dc_vstart
@@ -551,6 +794,14 @@ renderstep_reset_buffer proc
 	mov dword ptr [rdx].state.layer1_tilecount, r11d
 	mov dword ptr [rdx].state.layer0_tiledone, -1
 	mov dword ptr [rdx].state.layer1_tiledone, -1
+
+	; nothing carries over a frame's blank lines: VERA has long finished the layers by now
+	mov word ptr [rdx].state.layer0_carry, 0
+	mov word ptr [rdx].state.layer1_carry, 0
+	mov word ptr [rdx].state.layer0_busy, 0
+	mov word ptr [rdx].state.layer1_busy, 0
+	layer_line_start 0
+	layer_line_start 1
 
 	xor r12, r12
 	mov dword ptr [rdx].state.scale_y, r12d				; reset scaled value 

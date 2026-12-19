@@ -951,7 +951,7 @@ public class Emulator : IDisposable
         public byte DisplayDirty = 2;           // always draw the first render
         public byte RenderReady = 0;            // used to signal to GL to redaw
 
-        public ushort _Padding = 0;
+        public ushort Layer0_Busy = 0;
 
         // Sprites
         public uint Sprite_Wait = 0;            // delay until sprite rendering continues
@@ -970,7 +970,9 @@ public class Emulator : IDisposable
         public ushort Layer0_Map_HShift = 0;
         public ushort Layer0_Map_VShift = 0;
 
-        public ushort Unused_Layer1_next_render = 0;
+        public ushort Layer1_Busy = 0;
+        public ushort Layer0_Carry = 0;
+        public ushort Layer1_Carry = 0;
         public ushort Layer1_Tile_HShift = 0;
         public ushort Layer1_Tile_VShift = 0;
         public ushort Layer1_Map_HShift = 0;

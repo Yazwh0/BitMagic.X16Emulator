@@ -20,6 +20,7 @@ SPRITE_RENDERING equ 1
 SPRITE_DONE equ 2
 
 SPRITE_COUNT equ 128
+SPRITE_LAST_PIXEL equ 795	; a sprite pixel fetched on dot d at position p is drawn if d + p is up to this (tuned against the RTL)
 
 sprite struct
 	address dword ?
@@ -122,6 +123,40 @@ all_done:
 	mov dword ptr [rdx].state.sprite_wait, 0ffffh				; enough to get to the end of the line
 	ret
 sprites_render_find endp
+
+; A sprite has just been drawn. VERA's finder runs alongside the drawing, a sprite a clock (sprite_renderer.v), so the
+; sprites not on the line it got through cost nothing. r13d: the clocks the sprite took. Stops at the next sprite on
+; the line, which sprites_render_find then finds as usual. Uses rax, rbx, r8, r10, r13, r14.
+sprites_skip_offline proc
+	mov r14d, dword ptr [rdx].state.scale_y		; the line, as render_sprites_to_buffer works it out
+	shr r14d, 16
+	mov r10, [rdx].state.sprite_ptr
+	mov eax, dword ptr [rdx].state.sprite_position
+next:
+	test r13d, r13d
+	jz done
+	lea ebx, [eax + 1]
+	cmp ebx, SPRITE_COUNT
+	jae done									; sprites_render_find finishes the line
+
+	mov r8d, ebx
+	shl r8, 6
+	cmp dword ptr [r10 + r8].sprite.depth, 0		; disabled
+	je offline
+	cmp r14d, dword ptr [r10 + r8].sprite.y
+	jl offline
+	mov ebx, dword ptr [r10 + r8].sprite.y
+	add ebx, dword ptr [r10 + r8].sprite.height
+	cmp r14d, ebx
+	jl done										; on the line: stop before it
+offline:
+	add eax, 1
+	sub r13d, 1
+	jmp next
+done:
+	mov dword ptr [rdx].state.sprite_position, eax
+	ret
+sprites_skip_offline endp
 
 ; Inputs:
 ; r13b value
@@ -307,6 +342,15 @@ sprite_update_registers endp
 ; r13 : output x
 render_pixel_data macro mask, shift, pixeladd
 	local dont_draw, no_value, sprite_collision
+	; VERA draws a sprite's pixels one a clock, left to right, after the fetch: past its budget it doesn't draw the rest,
+	; or count their collisions
+	movzx eax, word ptr [rdx].state.beam_x
+	if pixeladd ne 0
+		add eax, pixeladd
+	endif
+	cmp eax, SPRITE_LAST_PIXEL
+	jg dont_draw
+
 	mov r14d, r12d
 	and r14d, mask
 
@@ -572,6 +616,15 @@ render_sprite macro bpp, inp_height, inp_width, vflip, hflip
 sprite_finished:
 	mov dword ptr [rdx].state.sprite_render_mode, 0 ; back to seaching
 	mov dword ptr [rdx].state.sprite_width, 0
+
+	; VERA's finder checked a sprite a clock while this one was drawn: 2 clocks a fetch and a pixel a clock
+	if bpp eq 0
+		mov r13d, (sprite_width_px / 8) * (8 + 2)
+	endif
+	if bpp eq 1
+		mov r13d, (sprite_width_px / 4) * (4 + 2)
+	endif
+	call sprites_skip_offline
 	ret
 exit:
 	mov dword ptr [rdx].state.sprite_width, ebx

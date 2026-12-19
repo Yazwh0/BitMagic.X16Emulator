@@ -77,50 +77,104 @@ include Vera_Get_Map.asm
 include Vera_Get_Tile.asm
 include Vera_Get_Bitmap.asm
 
+; A CPU write to VERA shows on the screen this many eighths of a dot after the start of the write cycle (the
+; instruction's last). VERA takes the write on the first of its clocks after phi2 falls at the end of that cycle, which
+; is 3.125 dots after it starts, and it shows 1 clock later, or 2 for the palette as that goes through the palette RAM.
+; In eighths that's 33 + 8 x the clocks: the first dot after 25 eighths, then the clocks. Measured against VERA's
+; Verilog (BitMagic.VeraTest, tests timing_write_cycle and timing_write_cycle_border).
+WRITE_LATENCY_REGISTER	equ 33 + 8 * 1
+WRITE_LATENCY_PALETTE	equ 33 + 8 * 2
+
 ;
-; Render the rest of the display, only gets called on vsync
+; Render the display up to the clock in r14.
+;
+; The display is drawn in dots, 3.125 a cpu cycle, so display_carry keeps the eighths of a dot that haven't been drawn
+; yet. After a write it's negative: the display has been drawn a few dots past r14 (see vera_render_display_write).
+; rcx is 0 on return, as callers going on to an io handler have always had it.
 ;
 vera_render_display proc
-	; update display
-	mov byte ptr cl, [rdx].state.headless
-	test cl, cl
-	jz not_headless
-	ret
-not_headless:
-
 	push rax
-	mov rax, [rdx].state.vera_clock
-	mov [rdx].state.vera_clock, r14				; store vera clock
-	mov rcx, r14								; Cpu Clock ticks
-	sub rcx, rax								; Take off vera ticks for the number of cpu ticks we need to process
+	xor eax, eax								; no eighths past r14
+	jmp vera_render_display_to
+vera_render_display endp
 
-	jnz change									; if nothing to do, leave
+;
+; Render the display up to where a write in the cycle r14 shows, before the write changes anything. rbx is the
+; address being written.
+;
+vera_render_display_write proc
+	push rax
+	mov eax, WRITE_LATENCY_REGISTER
+
+	; the palette, through DATA0 or DATA1 with its address in $1FA00-$1FBFF
+	cmp rbx, DATA0
+	je palette_data0
+	cmp rbx, DATA1
+	jne vera_render_display_to
+	mov rcx, [rdx].state.data1_address
+	jmp palette_check
+palette_data0:
+	mov rcx, [rdx].state.data0_address
+palette_check:
+	sub rcx, 1fa00h
+	cmp rcx, 200h
+	jae vera_render_display_to
+	mov eax, WRITE_LATENCY_PALETTE
+	jmp vera_render_display_to
+vera_render_display_write endp
+
+; rax pushed, eax the eighths of a dot past r14 to draw to
+vera_render_display_to proc
+	cmp byte ptr [rdx].state.headless, 0
+	jne nothing_to_do
+
+	mov rcx, r14								; Cpu Clock ticks
+	sub rcx, [rdx].state.vera_clock				; Take off vera ticks for the number of cpu ticks we need to process
+
+	; VERA is ahead of r14 when an io write rendered up to its write cycle and the instruction was then abandoned
+	; (a VRAM breakpoint), so leave everything as it is
+	jl nothing_to_do
+
+	lea rcx, [rcx+rcx*4]						; * 5
+	lea rcx, [rcx+rcx*4]						; * 5 = *25
+
+	push r8
+	movsx r8, byte ptr [rdx].state.display_carry	; Get carry, and add it on, it can be negative
+	add rcx, r8
+	add rcx, rax								; and the eighths past r14
+	mov [rdx].state.vera_clock, r14				; store vera clock
+
+	cmp rcx, 8
+	jge change
+
+	; not a whole dot to draw, keep it all for next time
+	sub rcx, rax
+	mov byte ptr [rdx].state.display_carry, cl
+	pop r8
+nothing_to_do:
+	xor ecx, ecx
 	pop rax
 	ret
 
 change:
+	mov r8, rcx									; Store to trim
+	and r8, 111b
+	sub r8, rax									; the eighths past r14 aren't owed to the next render
+	mov byte ptr [rdx].state.display_carry, r8b	; save carry
+	pop r8
+	shr rcx, 3									; /8 (round), rcx now contains the steps
+
 	push rsi
 	push rdi
 	push r8
 	push r9
 	push r10
-	push rbx 
+	push rbx
 	push r11
 	push r12
 	push r13
 	push r14
 	push r15
-
-	lea rcx, [rcx+rcx*4]						; * 5
-	lea rcx, [rcx+rcx*4]						; * 5 = *25
-
-	movzx rax, [rdx].state.display_carry		; Get carry, and add it on
-	add rcx, rax
-
-	mov rax, rcx								; Store to trim
-	and al, 111b
-	mov byte ptr [rdx].state.display_carry, al	; save carry
-	shr rcx, 3									; /8 (round), rcx now contains the steps
 
 	mov rsi, [rdx].state.display_buffer_ptr
 	mov rdi, [rdx].state.display_ptr
@@ -193,7 +247,7 @@ done:
 	pop rax
 	ret
 
-vera_render_display endp
+vera_render_display_to endp
 
 
 vera_initialise_palette proc	

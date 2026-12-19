@@ -120,6 +120,9 @@ static class Program
         [Option("snapshot-history", Required = false, HelpText = "Include the instruction history in the snapshots saved by --snapshot-on-stp.")]
         public bool SnapshotHistory { get; set; } = false;
 
+        [Option("snapshot-screen-drawn", Required = false, HelpText = "With --snapshot-on-stp, make each snapshot's screen.png the display as the emulator drew it, rather than a whole frame drawn from VERA at the STP. Changes made while the frame was drawn show, and it's torn if the STP is mid-frame.")]
+        public bool SnapshotScreenDrawn { get; set; } = false;
+
         [Option("timeout", Required = false, HelpText = "With --snapshot-on-stp, give up after this many seconds if the snapshots haven't all been saved. Default 60.")]
         public int Timeout { get; set; } = 60;
 
@@ -557,7 +560,7 @@ static class Program
             }
 
             var saved = emulator.SaveState();
-            var screen = ScreenImage.RenderFromState(emulator);
+            var screen = options.SnapshotScreenDrawn ? ScreenImage.Render(emulator) : ScreenImage.RenderFromState(emulator);
             var info = new SnapshotFileInfo
             {
                 Name = $"STP {i + 1} at ${emulator.Pc:X4}",

@@ -90,7 +90,7 @@ static class Program
         [Option("wifi", Required = false, HelpText = "Enable the wifi card at $9fe0.")]
         public bool Wifi { get; set; } = false;
 
-        [Option("fxfixed", Required = false, HelpText = "Make VERA FX behave like the official emulator where it differs from the hardware.")]
+        [Option("fxfixed", Required = false, HelpText = "Make VERA behave like the official emulator where it differs from the hardware: VERA FX, and the palette offset in 1bpp bitmaps.")]
         public bool FxFixed { get; set; } = false;
 
         [Option("veraflash", Required = false, HelpText = "VERA's SPI flash (2MB, holding its bitstreams) at the start, from a file. Only read: use --veraflash-write to keep what the X16 writes. Without it the flash starts erased.")]

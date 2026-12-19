@@ -134,10 +134,14 @@ public class Bitmap_1Bpp
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_normal.png");
     }
 
-    [TestMethod]
-    public async Task Box_Normal_PaletteOffset_Layer0()
+    // VERA (R48 and earlier) ignores the palette offset for 1bpp bitmaps, so it's the same as no offset; FxFixed applies it.
+    [DataTestMethod]
+    [DataRow(false, "bitmap_1bpp_l0_box_normal.png")]
+    [DataRow(true, "bitmap_1bpp_l0_box_paletteoffset_normal.png")]
+    public async Task Box_Normal_PaletteOffset_Layer0(bool fxFixed, string image)
     {
         using var emulator = new Emulator();
+        emulator.FxFixed = fxFixed;
 
         await X16TestHelper.Emulate(@$"
                     .machine CommanderX16R40
@@ -263,7 +267,7 @@ public class Bitmap_1Bpp
                 emulator);
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_paletteoffset_normal.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_paletteoffset_normal.png");
+        emulator.CompareImage($@"Vera\Images\{image}");
     }
 
     [TestMethod]
@@ -1045,10 +1049,14 @@ public class Bitmap_1Bpp
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_normal.png");
     }
 
-    [TestMethod]
-    public async Task Box_Normal_PaletteOffset_Layer1()
+    // VERA (R48 and earlier) ignores the palette offset for 1bpp bitmaps, so it's the same as no offset; FxFixed applies it.
+    [DataTestMethod]
+    [DataRow(false, "bitmap_1bpp_l1_box_normal.png")]
+    [DataRow(true, "bitmap_1bpp_l1_box_paletteoffset_normal.png")]
+    public async Task Box_Normal_PaletteOffset_Layer1(bool fxFixed, string image)
     {
         using var emulator = new Emulator();
+        emulator.FxFixed = fxFixed;
 
         await X16TestHelper.Emulate(@$"
                     .machine CommanderX16R40
@@ -1174,7 +1182,7 @@ public class Bitmap_1Bpp
                 emulator);
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_paletteoffset_normal.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_paletteoffset_normal.png");
+        emulator.CompareImage($@"Vera\Images\{image}");
     }
 
     [TestMethod]

@@ -1112,25 +1112,28 @@ if checkvera eq 1
 endif	
 endm
 
-step_io_readwrite macro checkvera
+; clock is the instruction's clock. pre_write_check moved r14 on to the write cycle for an io write, so take it back off.
+step_io_readwrite macro checkvera, clock
     local skip
 if checkvera eq 1
     test r13, r13
     jz skip
 ;	call vera_afterreadwrite
     call io_afterreadwrite
+    sub r14, clock - 1
 
     skip:
 endif
     check_bank_switch
 endm
 
-step_io_write macro checkvera
+step_io_write macro checkvera, clock
     local skip
 if checkvera eq 1
     test r13, r13
     jz skip
     call io_afterwrite
+    sub r14, clock - 1
 
     skip:
 endif
@@ -1141,18 +1144,27 @@ endm
 ; Read Only Memory / Vera Update
 ; -----------------------------
 ; PC should be correct, generally opcode timing -1
+;
+; An io write moves r14 on to the cycle the write happens on, the instruction's last, so VERA renders up to where that
+; write shows (a few dots on, see vera_render_display_write) before it changes anything, and the io handler sees that
+; clock too. step_io_write\step_io_readwrite takes it
+; back off, so the body still adds its full clock. Other writes don't touch r14 here. If a handler abandons the
+; instruction (a VRAM breakpoint) it puts r14 back to the instruction's start.
 
-pre_write_check macro checkreadonly
+pre_write_check macro checkreadonly, clock
     local no_vera_change
 if checkreadonly eq 1
     cmp rbx, readonly_memory
     jg skip
+    test r13, r13
+    jz no_vera_change
+    add r14, clock - 1				; io write, move to the write cycle
     ; check vera write
     cmp r13, 21
     jl no_vera_change
-    ; if vera changes, then update the display first
+    ; if vera changes, then update the display first, up to where VERA shows the write
     mov byte ptr [rdx].state.display_dirty, 2 ; always draw two frames
-    call vera_render_display
+    call vera_render_display_write
 no_vera_change:
     mov r12b, byte ptr [rsi+rbx]	 ; store old value
 endif
@@ -1548,11 +1560,11 @@ xBC_ldy_absx endp
 
 sta_body macro checkvera, checkreadonly, clock, pc
 
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     mov [rdx].state.memory_write, ebx
     mov byte ptr [rsi + rbx], r8b
-    step_io_write checkvera
+    step_io_write checkvera, clock
 
 skip:
     add r14, clock
@@ -1587,12 +1599,12 @@ x9D_sta_absx proc
 x9D_sta_absx endp
 
 x9D_sta_absx_read_write proc
-    pre_write_check 1
+    pre_write_check 1, 5
 
     mov byte ptr [rsi+rbx], r8b
     mov [rdx].state.memory_write, ebx
 
-    step_io_readwrite 1
+    step_io_readwrite 1, 5
 
 skip:
     add r14, 5
@@ -1612,12 +1624,12 @@ x99_sta_absy proc
 x99_sta_absy endp
 
 x99_sta_absy_read_write proc
-    pre_write_check 1
+    pre_write_check 1, 5
 
     mov byte ptr [rsi+rbx], r8b
     mov [rdx].state.memory_write, ebx
 
-    step_io_readwrite 1
+    step_io_readwrite 1, 5
 
 skip:
     add r14, 5
@@ -1646,12 +1658,12 @@ x92_sta_indzp endp
 ;
 
 stx_body macro checkvera, checkreadonly, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     mov [rdx].state.memory_write, ebx
     mov byte ptr [rsi+rbx], r9b
 
-    step_io_write checkvera
+    step_io_write checkvera, clock
 
     
 skip:
@@ -1681,12 +1693,12 @@ x8E_stx_abs endp
 ;
 
 sty_body macro checkvera, checkreadonly, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     mov [rdx].state.memory_write, ebx
     mov byte ptr [rsi+rbx], r10b
 
-    step_io_write checkvera
+    step_io_write checkvera, clock
     
 skip:
     add r14, clock
@@ -1715,12 +1727,12 @@ x8C_sty_abs endp
 ;
 
 stz_body macro checkvera, checkreadonly, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     mov [rdx].state.memory_write, ebx
     mov byte ptr [rsi+rbx], 0
 
-    step_io_write checkvera
+    step_io_write checkvera, clock
 
 skip:
     add r14, clock
@@ -1752,12 +1764,12 @@ x9E_stz_absx proc
 x9E_stz_absx endp
 
 x9E_stz_absx_read_write proc
-    pre_write_check 1
+    pre_write_check 1, 5
 
     mov byte ptr [rsi+rbx], 0
     mov [rdx].state.memory_write, ebx
 
-    step_io_readwrite 1
+    step_io_readwrite 1, 5
 
 skip:
     add r14, 5
@@ -1777,7 +1789,7 @@ inc_body macro checkvera, checkreadonly, clock, pc, saveecx
         endif
     endif
 
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     clc
     inc byte ptr [rsi+rbx]
@@ -1796,7 +1808,7 @@ inc_body macro checkvera, checkreadonly, clock, pc, saveecx
         endif
     endif
 
-    step_io_readwrite checkvera ; also does bank switching
+    step_io_readwrite checkvera, clock ; also does bank switching
 
     add r14, clock
     add r11w, pc			; add on PC
@@ -1826,7 +1838,7 @@ dec_body macro checkvera, checkreadonly, clock, pc, saveecx
         endif
     endif
     
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     clc
     dec byte ptr [rsi+rbx]
@@ -1845,7 +1857,7 @@ dec_body macro checkvera, checkreadonly, clock, pc, saveecx
         endif
 
     endif
-    step_io_readwrite checkvera ; also does bank switching
+    step_io_readwrite checkvera, clock ; also does bank switching
 
     add r14, clock
     add r11w, pc			; add on PC
@@ -2024,7 +2036,7 @@ x98_tya endp
 ;
 
 asl_body macro checkreadonly, checkvera, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     read_flags_rax
     sal byte ptr [rsi+rbx],1		; shift
@@ -2037,7 +2049,7 @@ asl_body macro checkreadonly, checkvera, clock, pc
     if checkvera eq 1
         mov ecx, 1
 
-        step_io_readwrite 1
+        step_io_readwrite 1, clock
     else
         check_bank_switch			; zero page, so $00 and $01
     endif
@@ -2099,7 +2111,7 @@ x16_asl_zpx endp
 ;
 
 lsr_body macro checkreadonly, checkvera, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
 
     movzx r12, byte ptr [rsi+rbx]
     shr r12b,1	; shift
@@ -2113,7 +2125,7 @@ lsr_body macro checkreadonly, checkvera, clock, pc
     if checkvera eq 1
         mov ecx, 1
 
-        step_io_readwrite 1
+        step_io_readwrite 1, clock
     else
         check_bank_switch			; zero page, so $00 and $01
     endif
@@ -2174,7 +2186,7 @@ x56_lsr_zpx endp
 ;
 
 rol_body macro checkreadonly, checkvera, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
     if checkvera eq 1
         push r13        ; need r13 as it indicates a io area write
     endif
@@ -2202,7 +2214,7 @@ rol_body macro checkreadonly, checkvera, clock, pc
         pop r13
         mov ecx, 1
 
-        step_io_readwrite 1
+        step_io_readwrite 1, clock
     else
         check_bank_switch			; zero page, so $00 and $01
     endif
@@ -2279,7 +2291,7 @@ x36_rol_zpx endp
 ;
 
 ror_body macro checkreadonly, checkvera, clock, pc
-    pre_write_check checkreadonly
+    pre_write_check checkreadonly, clock
     if checkvera eq 1
         push r13                    ; need r13 as it indicates a io area write
     endif
@@ -2310,7 +2322,7 @@ ror_body macro checkreadonly, checkvera, clock, pc
         pop r13
         mov ecx, 1
 
-        step_io_readwrite 1
+        step_io_readwrite 1, clock
     else
         check_bank_switch			; zero page, so $00 and $01
     endif
@@ -4013,7 +4025,7 @@ endm
 ; the abs versions are read, read, write, so a data port steps twice before the write
 tsb_trb_abs macro operation
     read_abs_rbx 0
-    pre_write_check 1
+    pre_write_check 1, 6
 
     tsb_trb_set_zero
     operation
@@ -4022,7 +4034,7 @@ tsb_trb_abs macro operation
     mov [rdx].state.memory_write, ebx
 
     mov ecx, 1
-    step_io_readwrite 1
+    step_io_readwrite 1, 6
 
     add r14, 6
     add r11w, 2

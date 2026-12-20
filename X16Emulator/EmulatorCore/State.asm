@@ -412,7 +412,7 @@ state struct
 	display_dirty			byte ?
 	render_ready			byte ?
 	
-	_padding				word ?
+	layer0_busy			word ?		; pixels of the word being drawn still to come, VERA draws one a clock
 
 	; Sprites
 	sprite_wait				dword ?
@@ -435,7 +435,9 @@ state struct
 	layer0_map_vshift		word ?
 	
 	; Layer 1
-	unused_layer1_next_render		word ?
+	layer1_busy			word ?		; as layer0_busy
+	layer0_carry			word ?		; how far right of where it fetches the layer draws this line: a word after a line it ran out
+	layer1_carry			word ?		; of time on, as VERA draws that line's leftover word first (layer_line_carry)
 	layer1_tile_hshift		word ?
 	layer1_tile_vshift		word ?
 	layer1_map_hshift		word ?

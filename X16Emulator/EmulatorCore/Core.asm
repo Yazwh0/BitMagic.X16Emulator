@@ -1169,6 +1169,7 @@ if checkreadonly eq 1
     jl no_vera_change
     ; if vera changes, then update the display first, up to where VERA shows the write
     mov byte ptr [rdx].state.display_dirty, 2 ; always draw two frames
+    call vera_cpu_vram_access          ; the bus clocks a VRAM access takes from the display
     call vera_render_display_write
 no_vera_change:
     mov r12b, byte ptr [rsi+rbx]	 ; store old value

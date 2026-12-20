@@ -1084,8 +1084,10 @@ public class Emulator : IDisposable
     public bool EnableWifi { get => _state.EnableWifi != 0; set => _state.EnableWifi = value ? 1u : 0u; }
 
     /// <summary>
-    /// Make VERA FX behave like the official emulator where it differs from the hardware (the VERA Verilog):
+    /// Make VERA behave like the official emulator, and the X16 docs, where they differ from the hardware (the VERA
+    /// Verilog, R48):
     /// <list type="bullet">
+    /// <item>1bpp bitmaps use the palette offset (and T256C), like the other bitmap modes. VERA ignores both.</item>
     /// <item>Line draw: ADDR0's nibble increment steps ADDR1's nibble, so steep 4bpp lines draw properly.</item>
     /// <item>Accumulating with the multiplier off adds the product, rather than loading the cache.</item>
     /// <item>Polygon DATA0 reads with one-byte cycling move the cache on a byte, ignoring two-byte mode.</item>

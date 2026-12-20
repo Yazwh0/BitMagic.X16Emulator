@@ -25,11 +25,17 @@ endm
 layer0_1bpp_bmp_render proc
 	; ebx contains the pixel data - 32bits worth
 	; r15 is the buffer position
+	; VERA (R48 and earlier) ignores the palette offset and T256C for 1bpp bitmaps, so a set pixel is colour 1.
+	; fx_fixed applies the offset, as the X16 docs say and the official emulator does.
+	mov r11d, 1
+	cmp dword ptr [rdx].state.fx_fixed, 0
+	je layer0_no_offset
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L0_HSCROLL_H]		; get offset
 	t256c_offset 0, r11
 	shl r11, 4
 	add r11, 1
+layer0_no_offset:
 
 	mov rsi, [rdx].state.display_buffer_ptr
 
@@ -78,11 +84,16 @@ layer0_1bpp_bmp_render endp
 layer1_1bpp_bmp_render proc
 	; ebx contains the pixel data - 32bits worth
 	; r15 is the buffer position
+	; as layer 0: no palette offset for 1bpp bitmaps unless fx_fixed
+	mov r11d, 1
+	cmp dword ptr [rdx].state.fx_fixed, 0
+	je layer1_no_offset
 	mov rsi, [rdx].state.memory_ptr
 	movzx r11, byte ptr [rsi + L1_HSCROLL_H]		; get offset
 	t256c_offset 1, r11
 	shl r11, 4
 	add r11, 1
+layer1_no_offset:
 
 	mov rsi, [rdx].state.display_buffer_ptr
 

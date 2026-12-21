@@ -30,6 +30,20 @@ done:
 	add r11w, r10w
 endm
 
+; r10d = 1 if layer N's tile column at x r11 (with the scroll added) is odd: VERA counts tiles from the scrolled start
+; and its map word holds two entries, so the column's bottom bit picks the entry, and after an odd one the next fetch is
+; a new map word (layer_renderer.v, scrolled_htile_cnt). Uses r10.
+layer_column_odd macro n
+	local w8
+	mov r10d, r11d
+	shr r10d, 3
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	shr r10d, 1
+w8:
+	and r10d, 1
+endm
+
 render_layers_to_buffer proc
 ;
 ; RENDERING TO BUFFER
@@ -138,9 +152,16 @@ handle0_fetch_tile:
 	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
 	je layer0_complete
 
-	mov eax, [rdx].state.layer0_mapdata
 	add r12w, word ptr [rdx].state.layer0_vscroll
 	add_hscroll 0
+	mov eax, [rdx].state.layer0_mapdata
+	layer_column_odd 0
+	test r10d, r10d
+	jz entry0_low
+	shr eax, 16							; an odd column: the word's upper entry
+entry0_low:
+	and eax, 0ffffh
+	mov [rdx].state.layer0_mapentry, eax
 	mov r14d, dword ptr [rdx].state.layer0_tileAddress
 	call [rdx].state.layer0_fetchtile
 	mov [rdx].state.layer0_tiledata, ebx
@@ -164,8 +185,12 @@ handle0_fetch_tile_wait: ; todo: move reads to here
 handle0_render_tile:
 	cmp word ptr [rdx].state.layer0_busy, 0	; VERA's pixel renderer is still drawing the last word
 	jne layer0_complete
-	mov eax, [rdx].state.layer0_mapdata
-	and eax, 0ffffh
+	push r11
+	add_hscroll 0
+	layer_column_odd 0
+	mov [rdx].state.layer0_column_odd, r10d
+	pop r11
+	mov eax, [rdx].state.layer0_mapentry
 	mov ebx, [rdx].state.layer0_tiledata
 	mov r10d, [rdx].state.layer0_tilepos
 	mov r13d, [rdx].state.layer0_width
@@ -185,13 +210,9 @@ handle0_render_tile:
 
 handle0_render_tilecomplete:
 
-	mov eax, [rdx].state.layer0_tilecount
-	test eax, eax
-	jz handle0_postrender_set_fetchmap
-
-	; in tile mode, the read of the tile data is 32bits, so is two tiles per vram read
-	shr [rdx].state.layer0_mapdata, 16
-	mov [rdx].state.layer0_tilecount, 0
+	; VERA's map word holds two entries: after an odd column the next fetch is a new map word, else the next entry
+	cmp [rdx].state.layer0_column_odd, 0
+	jne handle0_postrender_set_fetchmap
 
 	mov [rdx].state.layer0_state, STATE_FETCH_TILE
 
@@ -348,9 +369,16 @@ handle1_fetch_tile:
 	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
 	je layer1_complete
 
-	mov eax, [rdx].state.layer1_mapdata
 	add r12w, word ptr [rdx].state.layer1_vscroll
 	add_hscroll 1
+	mov eax, [rdx].state.layer1_mapdata
+	layer_column_odd 1
+	test r10d, r10d
+	jz entry1_low
+	shr eax, 16							; an odd column: the word's upper entry
+entry1_low:
+	and eax, 0ffffh
+	mov [rdx].state.layer1_mapentry, eax
 	mov r14d, dword ptr [rdx].state.layer1_tileAddress
 	call [rdx].state.layer1_fetchtile
 	mov [rdx].state.layer1_tiledata, ebx
@@ -374,8 +402,12 @@ handle1_fetch_tile_wait: ; todo: move reads to here
 handle1_render_tile:
 	cmp word ptr [rdx].state.layer1_busy, 0	; VERA's pixel renderer is still drawing the last word
 	jne layer1_complete
-	mov eax, [rdx].state.layer1_mapdata
-	and eax, 0ffffh
+	push r11
+	add_hscroll 1
+	layer_column_odd 1
+	mov [rdx].state.layer1_column_odd, r10d
+	pop r11
+	mov eax, [rdx].state.layer1_mapentry
 	mov ebx, [rdx].state.layer1_tiledata
 	mov r10d, [rdx].state.layer1_tilepos
 	mov r13d, [rdx].state.layer1_width
@@ -394,13 +426,9 @@ handle1_render_tile:
 
 handle1_render_tilecomplete:
 
-	mov eax, [rdx].state.layer1_tilecount
-	test eax, eax
-	jz handle1_postrender_set_fetchmap
-
-	; in tile mode, the read of the tile data is 32bits, so is two tiles per vram read
-	shr [rdx].state.layer1_mapdata, 16
-	mov [rdx].state.layer1_tilecount, 0
+	; VERA's map word holds two entries: after an odd column the next fetch is a new map word, else the next entry
+	cmp [rdx].state.layer1_column_odd, 0
+	jne handle1_postrender_set_fetchmap
 
 	mov [rdx].state.layer1_state, STATE_FETCH_TILE
 	

@@ -3179,6 +3179,8 @@ vera_update_l0mapbase proc
 vera_update_l0mapbase endp
 
 vera_update_l0tilebase proc
+    push rcx
+    movzx ecx, byte ptr [rdx].state.layer0_tileWidth   ; to see if the tile width changes
     movzx r13, byte ptr [rsi+rbx]
     lea rbx, vera_tile_shift_table
 
@@ -3202,8 +3204,15 @@ vera_update_l0tilebase proc
     mov dword ptr [rdx].state.layer0_tileAddress, r13d
 
     set_layer0_jump
-    restart_layer_fetch 0
 
+    ; VERA carries on, and uses the new base and size from its next fetch (BitMagic.VeraTest,
+    ; timing_write_tilebase_sweep). Only a change of tile width needs the fetch started again here, as what was
+    ; fetched for the old width can't be drawn by the new width's renderer
+    cmp cl, byte ptr [rdx].state.layer0_tileWidth
+    je no_restart
+    restart_layer_fetch 0
+no_restart:
+    pop rcx
     ret
 vera_update_l0tilebase endp
 
@@ -3298,6 +3307,8 @@ vera_update_l1mapbase proc
 vera_update_l1mapbase endp
 
 vera_update_l1tilebase proc
+    push rcx
+    movzx ecx, byte ptr [rdx].state.layer1_tileWidth   ; to see if the tile width changes
     movzx r13, byte ptr [rsi+rbx]
     lea rbx, vera_tile_shift_table
 
@@ -3323,8 +3334,15 @@ vera_update_l1tilebase proc
     mov dword ptr [rdx].state.layer1_tileAddress, r13d
 
     set_layer1_jump
-    restart_layer_fetch 1
 
+    ; VERA carries on, and uses the new base and size from its next fetch (BitMagic.VeraTest,
+    ; timing_write_tilebase_sweep). Only a change of tile width needs the fetch started again here, as what was
+    ; fetched for the old width can't be drawn by the new width's renderer
+    cmp cl, byte ptr [rdx].state.layer1_tileWidth
+    je no_restart
+    restart_layer_fetch 1
+no_restart:
+    pop rcx
     ret
 vera_update_l1tilebase endp
 

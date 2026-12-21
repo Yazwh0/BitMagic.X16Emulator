@@ -451,6 +451,17 @@ state struct
 	sprite_address			dword ?
 	sprite_palette_offset	dword ?
 
+	; the map entry a layer's tile fetch chose from the map word, and whether its tile column was odd when the word was
+	; drawn (then the next fetch is a new map word), as VERA picks both by the scrolled tile count (layer_renderer.v)
+	layer0_mapentry			dword ?
+	layer1_mapentry			dword ?
+	layer0_column_odd		dword ?
+	layer1_column_odd		dword ?
+
+	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
+	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
+	trace_line				dword ?		; the line traced, the last time it's drawn
+
 
 
 	fx_addr1_pending		word ?		; a DCSEL 4 position was written outside polygon and affine mode: ADDR1 is

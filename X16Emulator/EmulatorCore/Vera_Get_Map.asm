@@ -66,9 +66,8 @@ get_map_data macro map_height, map_width, tile_height, tile_width
 	and ebx, m_width_px - 1			; constrain to map
 	add eax, ebx
 
-	mov ebx, eax					; return alignment
-	and ebx, 1
-	xor ebx, 1						; invert, so 0 is only one entry, 1 so we can use upper 16bits
+	mov ebx, 1						; the tile fetch picks the entry (layer_select_entry)
+	and eax, 0fffffffeh				; the 32-bit word holding this entry and its neighbour, as VERA reads it
 
 	lea rax, [r13 + rax * 2]		; VRAM Address + position * 2
 

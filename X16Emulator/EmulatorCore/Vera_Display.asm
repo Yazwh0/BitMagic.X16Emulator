@@ -257,8 +257,7 @@ check:
 	push r11
 	push r12
 	push r15
-	mov eax, [rdx].state.layer&n&_mapdata
-	and eax, 0ffffh
+	mov eax, [rdx].state.layer&n&_mapentry
 	mov ebx, [rdx].state.layer&n&_tiledata
 	mov r13d, [rdx].state.layer&n&_width
 	mov r14d, [rdx].state.layer&n&_mask
@@ -345,6 +344,7 @@ vera_render_display_at endp
 vera_render_display_write proc
 	push rax
 	mov eax, WRITE_LATENCY_REGISTER
+
 
 	; DC_HSCALE and DC_VSCALE (DCSEL 0) and DC_HSTART to DC_VSTOP (DCSEL 1) go through another register in the composer,
 	; so they show a clock later, as the palette does (BitMagic.VeraTest, timing_write_hstop, timing_write_hscale,
@@ -477,6 +477,10 @@ render_procs:
 	qword renderstep_sprite_stop - render_procs
 
 renders_end::
+	cmp qword ptr [rdx].state.trace_ptr, 0
+	je no_trace
+	call trace_dot
+no_trace:
 	;
 	; VRAM Counter
 	;
@@ -512,6 +516,63 @@ done:
 
 vera_render_display_to endp
 
+
+; A record of the renderers for the dot just done (r9 - 1), if it's on the traced line: each layer's state, x, busy and
+; wait, VRAM's wait and the sprites' wait and pending pixels. X16E --trace-line writes them out.
+TRACE_RECORD equ 40
+trace_dot proc
+	push rax
+	push rbx
+	push rcx
+	push rdx
+	push r8
+	mov rax, r9
+	sub rax, 1
+	js done_pop
+	mov rbx, rdx							; the state, while div has rdx
+	xor edx, edx
+	mov ecx, 800
+	div rcx									; rax: line, rdx: dot
+	mov r8, rdx
+	mov rdx, rbx
+	cmp eax, dword ptr [rdx].state.trace_line
+	jne done_pop
+	imul r8, r8, TRACE_RECORD
+	add r8, qword ptr [rdx].state.trace_ptr
+	mov eax, dword ptr [rdx].state.layer0_state
+	mov dword ptr [r8], eax
+	mov eax, dword ptr [rdx].state.layer0_x
+	mov dword ptr [r8 + 4], eax
+	movzx eax, word ptr [rdx].state.layer0_busy
+	shl eax, 16
+	mov ax, word ptr [rdx].state.layer0_wait
+	mov dword ptr [r8 + 8], eax
+	mov eax, dword ptr [rdx].state.layer1_state
+	mov dword ptr [r8 + 12], eax
+	mov eax, dword ptr [rdx].state.layer1_x
+	mov dword ptr [r8 + 16], eax
+	movzx eax, word ptr [rdx].state.layer1_busy
+	shl eax, 16
+	mov ax, word ptr [rdx].state.layer1_wait
+	mov dword ptr [r8 + 20], eax
+	mov eax, dword ptr [rdx].state.vram_wait
+	mov dword ptr [r8 + 24], eax
+	mov eax, dword ptr [rdx].state.sprite_wait
+	shl eax, 8
+	or eax, dword ptr [rdx].state.sprite_pending_count
+	mov dword ptr [r8 + 28], eax
+	mov eax, dword ptr [rdx].state.layer0_tileAddress
+	mov dword ptr [r8 + 32], eax
+	movzx eax, word ptr [rdx].state.layer0_hscroll
+	mov dword ptr [r8 + 36], eax
+done_pop:
+	pop r8
+	pop rdx
+	pop rcx
+	pop rbx
+	pop rax
+	ret
+trace_dot endp
 
 vera_initialise_palette proc	
 	xor rax, rax

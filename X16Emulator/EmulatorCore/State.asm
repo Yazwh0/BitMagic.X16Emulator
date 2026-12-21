@@ -440,6 +440,13 @@ state struct
 										; index, as it reads a clock ahead and the RAMs swap over. -1 otherwise
 	sprite_swap_read_x		dword ?		; the composer's index at the end of the line (scaled x, held at 640)
 
+	; what VERA's layer renderers take once, when they start a line (layer_renderer.v): the fine horizontal scroll
+	; (lb_wridx_start) and a bitmap's address (bitmap_line_addr). The rest they read as they go
+	layer0_line_fine		word ?
+	layer1_line_fine		word ?
+	layer0_line_bitmap		dword ?
+	layer1_line_bitmap		dword ?
+
 
 
 	fx_addr1_pending		word ?		; a DCSEL 4 position was written outside polygon and affine mode: ADDR1 is

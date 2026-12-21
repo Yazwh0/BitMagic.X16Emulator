@@ -102,19 +102,32 @@ endm
 LAYER_CARRY_MASK		equ 7fffh		; layerN_carry: pixels VERA carried in from the line before
 LAYER_CARRY_FIRST		equ 8000h		; and the line's first word is still to be drawn
 
-; r10 = the pixels VERA starts layer N's line left of the screen: the scroll's position through the tile, 0 for a bitmap
-layer_subtile macro n
+; A line starts: what VERA's layer renderer takes now and keeps for the line. The fine horizontal scroll, its position
+; through a tile, sets where in the line buffer it starts (lb_wridx_start); a bitmap's line address is worked out from
+; its base (bitmap_line_addr). Everything else, the coarse scroll included, it reads at each fetch. Uses eax.
+layer_latch_line macro n
 	local w8, done
+	movzx eax, word ptr [rdx].state.layer&n&_hscroll
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	and eax, 15
+	jmp done
+w8:
+	and eax, 7
+done:
+	mov word ptr [rdx].state.layer&n&_line_fine, ax
+	mov eax, dword ptr [rdx].state.layer&n&_tileAddress
+	mov dword ptr [rdx].state.layer&n&_line_bitmap, eax
+endm
+
+; r10 = the pixels VERA starts layer N's line left of the screen: the fine scroll it took at the line start, 0 for a
+; bitmap
+layer_subtile macro n
+	local done
 	xor r10d, r10d
 	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
 	jne done
-	movzx r10d, word ptr [rdx].state.layer&n&_hscroll
-	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
-	je w8
-	and r10d, 15
-	jmp done
-w8:
-	and r10d, 7
+	movzx r10d, word ptr [rdx].state.layer&n&_line_fine
 done:
 endm
 
@@ -640,6 +653,9 @@ renderstep_next_line proc
 	xor r15, 0100000000000b	; flip top bit
 	and r15, 0100000000000b	; and clear count
 
+	layer_latch_line 0
+	layer_latch_line 1
+
 	; a layer that ran out of time draws its leftover word first, VERA resets the pixel renderers
 	layer_line_carry 0
 	layer_line_carry 1
@@ -757,6 +773,8 @@ renderstep_next_frame proc
 	mov word ptr [rdx].state.layer1_carry, 0
 	mov word ptr [rdx].state.layer0_busy, 0
 	mov word ptr [rdx].state.layer1_busy, 0
+	layer_latch_line 0
+	layer_latch_line 1
 	layer_line_start 0
 	layer_line_start 1
 
@@ -844,6 +862,8 @@ renderstep_reset_buffer proc
 	mov word ptr [rdx].state.layer1_carry, 0
 	mov word ptr [rdx].state.layer0_busy, 0
 	mov word ptr [rdx].state.layer1_busy, 0
+	layer_latch_line 0
+	layer_latch_line 1
 	layer_line_start 0
 	layer_line_start 1
 

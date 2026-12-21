@@ -14,6 +14,22 @@
 ;    along with this program.  If not, see https://www.gnu.org/licenses/.
 
 
+; r11 += layer N's horizontal scroll as VERA uses it for a fetch: the coarse part (which tile) as it is now, and the
+; fine part as it was when the line started (layer_latch_line). Uses r10.
+add_hscroll macro n
+	local w8, done
+	movzx r10d, word ptr [rdx].state.layer&n&_hscroll
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	and r10d, 0fff0h
+	jmp done
+w8:
+	and r10d, 0fff8h
+done:
+	or r10w, word ptr [rdx].state.layer&n&_line_fine
+	add r11w, r10w
+endm
+
 render_layers_to_buffer proc
 ;
 ; RENDERING TO BUFFER
@@ -103,7 +119,7 @@ handle0_fetch_map:
 	je layer0_complete
 
 	add r12w, word ptr [rdx].state.layer0_vscroll
-	add r11w, word ptr [rdx].state.layer0_hscroll
+	add_hscroll 0
 	mov r13d, dword ptr [rdx].state.layer0_mapAddress
 	call [rdx].state.layer0_fetchmap
 	mov [rdx].state.layer0_mapdata, eax
@@ -124,7 +140,7 @@ handle0_fetch_tile:
 
 	mov eax, [rdx].state.layer0_mapdata
 	add r12w, word ptr [rdx].state.layer0_vscroll
-	add r11w, word ptr [rdx].state.layer0_hscroll
+	add_hscroll 0
 	mov r14d, dword ptr [rdx].state.layer0_tileAddress
 	call [rdx].state.layer0_fetchtile
 	mov [rdx].state.layer0_tiledata, ebx
@@ -200,7 +216,7 @@ handle0_fetch_bitmap:
 	je layer0_complete
 
 	mov eax, [rdx].state.layer0_mapdata
-	mov r14d, dword ptr [rdx].state.layer0_tileAddress
+	mov r14d, dword ptr [rdx].state.layer0_line_bitmap	; the address VERA took at the line start
 	call [rdx].state.layer0_fetchtile
 	mov [rdx].state.layer0_tiledata, ebx
 	jmp handle0_fetch_bitmap_wait
@@ -313,7 +329,7 @@ handle1_fetch_map:
 	je layer1_complete
 
 	add r12w, word ptr [rdx].state.layer1_vscroll
-	add r11w, word ptr [rdx].state.layer1_hscroll
+	add_hscroll 1
 	mov r13d, dword ptr [rdx].state.layer1_mapAddress
 	call [rdx].state.layer1_fetchmap
 	mov [rdx].state.layer1_mapdata, eax
@@ -334,7 +350,7 @@ handle1_fetch_tile:
 
 	mov eax, [rdx].state.layer1_mapdata
 	add r12w, word ptr [rdx].state.layer1_vscroll
-	add r11w, word ptr [rdx].state.layer1_hscroll
+	add_hscroll 1
 	mov r14d, dword ptr [rdx].state.layer1_tileAddress
 	call [rdx].state.layer1_fetchtile
 	mov [rdx].state.layer1_tiledata, ebx
@@ -409,7 +425,7 @@ handle1_fetch_bitmap:
 	je layer1_complete
 
 	mov eax, [rdx].state.layer1_mapdata
-	mov r14d, dword ptr [rdx].state.layer1_tileAddress
+	mov r14d, dword ptr [rdx].state.layer1_line_bitmap	; the address VERA took at the line start
 	call [rdx].state.layer1_fetchtile
 	mov [rdx].state.layer1_tiledata, ebx
 	jmp handle1_fetch_bitmap_wait

@@ -516,6 +516,15 @@ state struct
 	layer0_first_off		dword ?
 	layer1_first_off		dword ?
 
+	; set on the last visible line: no line start follows it, so the layers aren't cut off at the line end but carry on
+	; drawing into the next buffer until they finish their line (composer.v, line_render_start)
+	layers_run_on			dword ?
+	; VERA swaps its line buffers every line, blank ones too, and a frame is 525 lines: so the buffer a layer runs on
+	; into after line 479 is the other one each frame
+	run_on_buffer			dword ?
+	; set for a line VERA doesn't start drawing (composer.v: only active lines under 480 do): the layers carry on
+	line_no_start			dword ?
+
 	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
 	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
 	trace_line				dword ?		; the line traced, the last time it's drawn

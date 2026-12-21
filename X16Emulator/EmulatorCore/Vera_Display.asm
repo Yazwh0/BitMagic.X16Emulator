@@ -422,7 +422,7 @@ LAYER_LAST_PIXEL		equ 797			; as VERA swaps line buffers first, and isn't drawn 
 ; word go into the next line's buffer, or aren't drawn at all. The emulator draws the word at once, so those are moved
 ; or put back as they were. eax returns the pixels drawn.
 layer_render_call macro n
-	local full, each, next, skip, put_back, done, finished
+	local full, each, next, skip, move, put_back, done, finished
 	movzx r8d, word ptr [rdx].state.beam_x
 	cmp r8d, LAYER_SWAP_PIXEL - 32
 	jl full
@@ -450,8 +450,11 @@ next:
 	lea r14d, [r8d + r13d]					; when VERA draws this pixel
 	cmp r14d, LAYER_SWAP_PIXEL
 	jl skip
+	cmp dword ptr [rdx].state.layers_run_on, 0
+	jne move								; no line start follows: VERA draws on into the next line's buffer
 	cmp r14d, LAYER_LAST_PIXEL
 	jge put_back
+move:
 	mov r14b, byte ptr [r10 + r13]			; into the next line's buffer
 	mov byte ptr [r11 + r13], r14b
 put_back:
@@ -726,6 +729,9 @@ render_procs:
 	qword renderstep_sprite_clear - render_procs
 	qword renderstep_sprite_swap - render_procs
 	qword renderstep_sprite_stop - render_procs
+	qword renderstep_layers_read - render_procs
+	qword renderstep_layers_to_buffer - render_procs
+	qword renderstep_line_runs_on - render_procs
 
 renders_end::
 	cmp qword ptr [rdx].state.trace_ptr, 0
@@ -932,6 +938,47 @@ renderstep_all_to_buffer proc
 	jmp renders_end
 renderstep_all_to_buffer endp
 
+; The last visible line (479): VERA starts drawing a line on it as on the others, so the layers draw while the display
+; reads from the buffer. The sprites aren't drawn, as before. No line start follows this line, so the layers carry on.
+renderstep_layers_read proc
+	mov dword ptr [rdx].state.layers_run_on, 1
+	call render_layers_to_buffer
+	call render_from_buffer
+
+	add r15, 1
+	inc word ptr [rdx].state.beam_x
+	add r9, 1
+	jmp renders_end
+renderstep_layers_read endp
+
+; The layers only, nothing on the display: the end of line 479 and line 480, where a layer that hasn't finished its
+; line carries on until it does.
+renderstep_layers_to_buffer proc
+	call render_layers_to_buffer
+
+	mov r11d, dword ptr [rdx].state.scale_x
+	mov eax, [rdx].state.dc_hscale
+	add r11, rax
+	mov dword ptr [rdx].state.scale_x, r11d
+
+	add r15, 1
+	inc word ptr [rdx].state.beam_x
+	add r9, 1
+	jmp renders_end
+renderstep_layers_to_buffer endp
+
+; The end of line 479: the line buffers swap, but no line start follows, so the layers aren't reset or cut off: what
+; they draw now goes into the other buffer, at the same x (line 480 writes x 638 and 639 of a starved line there).
+renderstep_line_runs_on proc
+	xor dword ptr [rdx].state.run_on_buffer, 0100000000000b
+	xor r15, 0100000000000b	; flip top bit
+	xor r15d, dword ptr [rdx].state.run_on_buffer	; and every other frame, back: the other buffer
+	and r15, 0100000000000b	; and clear count
+	mov word ptr [rdx].state.beam_x, 0
+	add r9, 1
+	jmp renders_end
+renderstep_line_runs_on endp
+
 renderstep_sprites_to_buffer proc
 	call render_sprites_to_buffer
 
@@ -985,6 +1032,29 @@ renderstep_next_line proc
 	xor r15, 0100000000000b	; flip top bit
 	and r15, 0100000000000b	; and clear count
 
+	; VERA only starts drawing a line (line_render_start) for the display's active lines while the scaled line is under
+	; 480; the emulator draws a line ahead, so that's line y + 1 from VSTART (the first line drawn follows idle ones, so
+	; it carries no word over) to VSTOP. On other lines the layers aren't reset: they finish what they were drawing and
+	; then wait.
+	mov dword ptr [rdx].state.line_no_start, 0
+	movzx eax, word ptr [rdx].state.dc_vstart
+	lea ebx, [r12d + 1]
+	cmp ebx, eax
+	jb no_line_start						; the line ahead is above VSTART
+	movzx ebx, word ptr [rdx].state.dc_vstop
+	cmp r12d, ebx
+	jae no_line_start						; past VSTOP
+	cmp r12d, eax
+	jb line_starts							; the line before VSTART draws the first line
+	mov eax, dword ptr [rdx].state.scale_y
+	shr eax, 16
+	cmp eax, 480
+	jb line_starts
+no_line_start:
+	mov dword ptr [rdx].state.line_no_start, 1
+	jmp line_start_done
+line_starts:
+
 	layer_latch_line 0
 	layer_latch_line 1
 
@@ -1012,6 +1082,7 @@ renderstep_next_line proc
 	; and where each layer's own pixels start, after a word VERA carried in
 	layer_line_start 0
 	layer_line_start 1
+line_start_done:
 
 	; scale_x needs to have the high bit set as it is used to read out of the buffer
 	mov r11, r15
@@ -1063,6 +1134,27 @@ no_y_inc_vstart:
 
 	add r9, 1
 
+	; whether the next line starts: if it doesn't, this line's layers carry on into it rather than being cut off
+	mov dword ptr [rdx].state.layers_run_on, 0
+	movzx ebx, word ptr [rdx].state.beam_y
+	inc ebx
+	movzx eax, word ptr [rdx].state.dc_vstop
+	cmp ebx, eax
+	jae next_no_start
+	movzx eax, word ptr [rdx].state.dc_vstart
+	cmp ebx, eax
+	jb next_start_done
+	mov eax, dword ptr [rdx].state.scale_y
+	shr eax, 16
+	cmp eax, 480
+	jb next_start_done
+next_no_start:
+	mov dword ptr [rdx].state.layers_run_on, 1
+next_start_done:
+
+	cmp dword ptr [rdx].state.line_no_start, 0
+	jne layer_states_done					; no line start: the layers carry on as they are
+
 	; set correct mode for layer
 	mov r13d, STATE_FETCH_MAP
 	mov r14d, STATE_FETCH_BITMAP
@@ -1077,12 +1169,12 @@ no_y_inc_vstart:
 	test rax, rax
 	cmovnz r13d, r14d
 	mov [rdx].state.layer1_state, r13d
+layer_states_done:
 
-	; past line 480 VERA renders nothing: the line buffers keep the last two lines rendered
+	; past line 480 VERA starts no more lines: the line buffers keep the last two lines rendered (and what a layer that
+	; ran out of time finishes of its line)
 	cmp r12, -1
 	jne layers_render_line
-	mov [rdx].state.layer0_state, STATE_WAIT_START
-	mov [rdx].state.layer1_state, STATE_WAIT_START
 	mov dword ptr [rdx].state.sprite_render_mode, SPRITE_DONE	; and no sprites: their line buffer is cleared each line
 	mov dword ptr [rdx].state.sprite_wait, 0ffffh			; as sprites_render_find does when it's done
 layers_render_line:
@@ -1096,6 +1188,7 @@ renderstep_next_line endp
 ; add to scaled y as we're already rendering to the buffer
 ; reset scaled x as we're at the end of a line
 renderstep_next_frame proc
+	mov dword ptr [rdx].state.layers_run_on, 0
 	xor r12, r12
 	mov word ptr [rdx].state.beam_y, r12w
 
@@ -1183,11 +1276,19 @@ no_y_inc_frame:
 
 	xor r9, r9
 
+	; on line 0 only if VSTART is 0 or 1, else the layers wait for the line before VSTART
+	movzx eax, word ptr [rdx].state.dc_vstart
+	cmp eax, 1
+	jbe first_line_starts
+	mov [rdx].state.layer0_state, STATE_WAIT_START
+	mov [rdx].state.layer1_state, STATE_WAIT_START
+first_line_starts:
 	jmp renders_end
 renderstep_next_frame endp
 
 ; reset scale_y as this is whats used to write into the buffer
 renderstep_reset_buffer proc
+	mov dword ptr [rdx].state.layers_run_on, 0
 	add r9, 1
 
 	; Add 1 to act y
@@ -1268,6 +1369,13 @@ renderstep_reset_buffer proc
 	mov dword ptr [rdx].state.sprite_read_x, -1
 	call clear_sprite_buffer		; line 523 draws nothing, so there's no dot 640 to clear it
 
+	; VERA starts drawing a line on the line before VSTART: on line 524 only if VSTART is 0, else the layers wait
+	movzx eax, word ptr [rdx].state.dc_vstart
+	cmp eax, 0
+	jbe frame_line_starts
+	mov [rdx].state.layer0_state, STATE_WAIT_START
+	mov [rdx].state.layer1_state, STATE_WAIT_START
+frame_line_starts:
 	jmp renders_end
 renderstep_reset_buffer endp
 
@@ -2244,6 +2352,9 @@ should_display_table:
 ; 8 - clear the display's sprites, render to buffer
 ; 9 - the sprites' line buffer swap, render to buffer
 ; 10 - the sprite renderer stops, render to buffer
+; 11 - the layers render, pull from buffer (the last visible line)
+; 12 - the layers render to the buffer
+; 13 - line end, no line start: the buffers swap, the layers carry on
 
 REPT 479
 	REPT 640
@@ -2259,17 +2370,21 @@ REPT 479
 	db 5
 ENDM
 
-; last visible line, dont render to the buffer
+; last visible line: the layers render (VERA starts a line on it), the sprites don't
 REPT 640
-	db 1
+	db 11
 ENDM
-REPT 159
-	db 0
+REPT 158
+	db 12
 ENDM
-db 0
+db 0			; dot 798
+db 13			; dot 799: no line start follows
 
-; 480 lines done, end of visible area
-REPT 43
+; 480 lines done, end of visible area: on line 480 a layer that hadn't finished line 479's render carries on
+REPT 800
+	db 12
+ENDM
+REPT 42
 	REPT 800
 		db 0
 	ENDM

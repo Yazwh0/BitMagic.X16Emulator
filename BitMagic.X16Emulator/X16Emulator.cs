@@ -992,6 +992,53 @@ public class Emulator : IDisposable
         public uint Layer0_Column_Odd = 0;
         public uint Layer1_Column_Odd = 0;
 
+        // the word each layer is drawing, as VERA holds it, and where it went in the line buffer
+        public uint Layer0_Word_Data = 0;
+        public uint Layer1_Word_Data = 0;
+        public uint Layer0_Word_Map = 0;
+        public uint Layer1_Word_Map = 0;
+        public uint Layer0_Word_Buf = 0;
+        public uint Layer1_Word_Buf = 0;
+        public uint Layer0_Word_First = 0;
+        public uint Layer1_Word_First = 0;
+
+        // the word each layer's tile fetch read, its tile line and the mode it was fetched in
+        public uint Fetch_Word = 0;
+        public uint Layer0_Tile_Word = 0;
+        public uint Layer1_Tile_Word = 0;
+        public uint Layer0_Tile_Line = 0;
+        public uint Layer1_Tile_Line = 0;
+        public uint Layer0_Fetch_Key = 0;
+        public uint Layer1_Fetch_Key = 0;
+
+        // the word before
+        public uint Layer0_Prev_Data = 0;
+        public uint Layer1_Prev_Data = 0;
+        public uint Layer0_Prev_Map = 0;
+        public uint Layer1_Prev_Map = 0;
+        public uint Layer0_Prev_Buf = 0;
+        public uint Layer1_Prev_Buf = 0;
+        public uint Layer0_Prev_First = 0;
+        public uint Layer1_Prev_First = 0;
+
+        // VERA's tile and word counters for each layer's fetches
+        public uint Layer0_HTile = 0;
+        public uint Layer1_HTile = 0;
+        public uint Layer0_WordCnt = 0;
+        public uint Layer1_WordCnt = 0;
+        public uint Layer0_First = 0;
+        public uint Layer1_First = 0;
+        public uint Layer0_Ended = 0;
+        public uint Layer1_Ended = 0;
+        public uint Layer0_Step_HTile = 0;
+        public uint Layer1_Step_HTile = 0;
+        public uint Layer0_Step_WordCnt = 0;
+        public uint Layer1_Step_WordCnt = 0;
+        public uint Layer0_Joined = 0;
+        public uint Layer1_Joined = 0;
+        public uint Layer0_First_Off = 0;
+        public uint Layer1_First_Off = 0;
+
         // a per-dot trace of the renderers on one line (X16E --trace-line): 800 records, 0 for none
         public ulong Trace_Ptr = 0;
         public int Trace_Line = -1;

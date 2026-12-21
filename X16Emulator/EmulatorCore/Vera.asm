@@ -3118,11 +3118,362 @@ dc_sel_table:
 
 vera_update_9f2c endp
 
+; When a write changes a layer's mode while its pixel renderer is part way through a word, VERA draws the rest of that
+; word in the new mode from the data it already holds, picking each pixel as it goes, and the word ends when its pixel
+; count reaches the new mode's word end, wrapping round 32 if it is already past it (layer_renderer.v, pixel renderer).
+; The emulator drew the whole word when it started, so this draws the rest again.
+LAYER_REDRAW_SHIFT	equ -1
+
+
+; al = layer N's pixel at count r10d of the word it holds (or the word before), in its mode now. Uses rbx, rcx,
+; rdi, r15.
+layer_word_pixel macro n, w:=<word>
+	local flip, c1_attr, c1_bg, c2, c2_narrow, c4, c8, pal, finish
+	mov edi, dword ptr [rdx].state.layer&n&_&w&_data
+	mov r15d, dword ptr [rdx].state.layer&n&_&w&_map
+	mov ebx, r10d
+	and ebx, 31							; xcnt
+	mov ecx, ebx
+	test r15d, 4
+	jz flip
+	not ecx
+flip:
+	and ecx, 15							; hflipped_xcnt
+	movzx eax, byte ptr [rdx].state.layer&n&_colourDepth
+	cmp eax, 1
+	je c2
+	cmp eax, 2
+	je c4
+	cmp eax, 3
+	je c8
+
+	mov eax, ebx						; 1bpp: bit 7 first, xcnt not flipped
+	and eax, 11000b
+	mov ecx, ebx
+	and ecx, 7
+	xor ecx, 7
+	add ecx, eax
+	mov eax, edi
+	shr eax, cl
+	and eax, 1
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne finish
+	test dword ptr [rdx].state.layer&n&_t256c, 1
+	jnz c1_attr
+	test eax, eax
+	jz c1_bg
+	mov eax, r15d
+	and eax, 0fh
+	jmp finish
+c1_bg:
+	mov eax, r15d
+	shr eax, 4
+	jmp finish
+c1_attr:
+	test eax, eax
+	jz finish
+	mov eax, r15d
+	jmp finish
+
+c2:
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne c2_narrow
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	jne c2_narrow
+	and ecx, 7							; 8 wide 2bpp tiles: a word is two lines of one byte pair
+c2_narrow:
+	mov eax, ecx
+	and eax, 1100b
+	shl eax, 1							; the byte
+	and ecx, 3
+	add ecx, ecx
+	xor ecx, 6
+	add ecx, eax
+	mov eax, edi
+	shr eax, cl
+	and eax, 3
+	jmp pal
+
+c4:
+	and ecx, 7
+	mov eax, ecx
+	and eax, 110b
+	shl eax, 2							; the byte
+	and ecx, 1
+	xor ecx, 1
+	shl ecx, 2							; top nibble first
+	add ecx, eax
+	mov eax, edi
+	shr eax, cl
+	and eax, 0fh
+	jmp pal
+
+c8:
+	and ecx, 3
+	shl ecx, 3
+	mov eax, edi
+	shr eax, cl
+	and eax, 0ffh
+
+pal:
+	test eax, eax
+	jz finish
+	cmp eax, 16
+	jae finish
+	mov ecx, r15d
+	and ecx, 0f0h
+	or eax, ecx
+	test dword ptr [rdx].state.layer&n&_t256c, 1
+	jz finish
+	or eax, 80h
+finish:
+endm
+
+; r8 = the pixels in layer N's word in the mode before the write.
+layer_redraw_word_proc macro n
+	local done, drawing, at_start, not_last, prev_pixels, prev_next, prev_drawn, reselect, pixels, next
+layer&n&_redraw_word proc
+	push rbx
+	push rcx
+	push rsi
+	push rdi
+	push r9
+	push r10
+	push r11
+	push r12
+	push r13
+	push r14
+	push r15
+
+	movzx eax, word ptr [rdx].state.layer&n&_busy
+	test eax, eax
+	jnz drawing
+	cmp dword ptr [rdx].state.layer&n&_ended, 0
+	je done								; not drawing a word
+drawing:
+	cmp eax, r8d
+	ja done								; a word carried into a line: leave it
+	mov r9d, r8d
+	sub r9d, eax
+	add r9d, LAYER_REDRAW_SHIFT			; the pixel VERA is at
+	jns at_start
+	cmp r9d, -1
+	jne not_last
+	cmp dword ptr [rdx].state.layer&n&_joined, 0
+	je not_last							; VERA was waiting for this word, not drawing the one before
+	; VERA is on the last pixel of the word before: it draws it in the new mode, and goes on to the new mode's word end
+	push r8
+	layer_word_pixels n
+	mov r12d, r8d						; the new mode's word
+	pop r8
+	mov r10d, r8d
+	dec r10d							; that pixel's count
+	mov r13d, r12d
+	sub r13d, r8d
+	and r13d, 31
+	add r13d, r10d
+	inc r13d							; past the last pixel VERA draws of it
+prev_pixels:
+	cmp r10d, r13d
+	jge prev_drawn
+	movzx eax, word ptr [rdx].state.beam_x	; the dot VERA draws it on: after the swap it goes to the next line
+	add eax, r10d
+	sub eax, r8d
+	inc eax
+	cmp eax, LAYER_SWAP_PIXEL
+	jge prev_next
+	mov eax, r10d
+	sub eax, dword ptr [rdx].state.layer&n&_prev_first
+	js prev_next
+	mov r11d, dword ptr [rdx].state.layer&n&_prev_buf
+	mov ecx, r11d
+	and ecx, 7ffh
+	add ecx, eax
+	cmp ecx, 7ffh
+	ja prev_next
+	and r11d, 800h
+	or r11d, ecx
+	layer_word_pixel n, prev
+	mov rsi, [rdx].state.display_buffer_ptr
+	mov byte ptr [rsi + r11 + BUFFER_LAYER&n&], al
+prev_next:
+	inc r10d
+	jmp prev_pixels
+prev_drawn:
+	mov r14d, r12d						; the extra pixels push the word the emulator started along
+	sub r14d, r8d
+	and r14d, 31
+	add dword ptr [rdx].state.layer&n&_word_buf, r14d
+	add dword ptr [rdx].state.layer&n&_x, r14d
+	add word ptr [rdx].state.layer&n&_busy, r14w
+not_last:
+	xor r9d, r9d						; VERA hasn't started the word: it picks its line in the new mode
+	mov r15d, dword ptr [rdx].state.layer&n&_word_buf
+	mov r10d, dword ptr [rdx].state.layer&n&_word_first
+	mov eax, dword ptr [rdx].state.layer&n&_mapentry
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	je reselect
+	mov eax, dword ptr [rdx].state.layer&n&_mapdata
+reselect:
+	layer_word_store n, 0
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne at_start
+	push r8
+	layer_restep n
+	pop r8
+at_start:
+	cmp r9d, r8d
+	jge done
+
+	push r8
+	layer_word_pixels n
+	mov r12d, r8d						; the new mode's word
+	pop r8
+
+	mov r13d, r12d
+	dec r13d
+	sub r13d, r9d
+	and r13d, 31
+	inc r13d							; pixels VERA draws now
+	mov eax, r8d
+	sub eax, r9d						; what the emulator drew
+	mov r14d, r13d
+	sub r14d, eax
+	xor eax, eax						; a shorter word: the next can start left of the screen, where the
+	movsx ecx, word ptr [rdx].state.layer&n&_busy	; emulator starts at 0
+	add ecx, r14d
+	cmovs ecx, eax
+	mov word ptr [rdx].state.layer&n&_busy, cx
+	mov ecx, dword ptr [rdx].state.layer&n&_x
+	add ecx, r14d
+	cmovs ecx, eax
+	mov dword ptr [rdx].state.layer&n&_x, ecx
+
+	mov r10d, r9d
+	add r13d, r9d
+pixels:
+	cmp r10d, r13d
+	jge done
+	movzx eax, word ptr [rdx].state.beam_x	; the dot VERA draws it on: after the swap it goes to the next line
+	add eax, r10d
+	sub eax, r9d
+	cmp eax, LAYER_SWAP_PIXEL
+	jge next
+	mov eax, r10d
+	sub eax, dword ptr [rdx].state.layer&n&_word_first
+	js next								; left of the screen
+	mov r11d, dword ptr [rdx].state.layer&n&_word_buf
+	mov ecx, r11d
+	and ecx, 7ffh
+	add ecx, eax
+	cmp ecx, 7ffh
+	ja next
+	and r11d, 800h
+	or r11d, ecx
+	layer_word_pixel n
+	mov rsi, [rdx].state.display_buffer_ptr
+	mov byte ptr [rsi + r11 + BUFFER_LAYER&n&], al
+next:
+	inc r10d
+	jmp pixels
+
+done:
+	pop r15
+	pop r14
+	pop r13
+	pop r12
+	pop r11
+	pop r10
+	pop r9
+	pop rdi
+	pop rsi
+	pop rcx
+	pop rbx
+	ret
+layer&n&_redraw_word endp
+endm
+
+layer_redraw_word_proc 0
+layer_redraw_word_proc 1
+
+; Draws the word layer N holds (layer_word_store) a pixel at a time in its mode now, from its first drawn pixel to the
+; mode's word end: for a word fetched in another mode. eax = the pixels drawn, as a renderer returns.
+layer_draw_word_proc macro n
+	local pixels, next, done
+layer&n&_draw_word proc
+	push rbx
+	push rcx
+	push rsi
+	push rdi
+	push r8
+	push r9
+	push r10
+	push r11
+	push r12
+	push r13
+	push r15
+
+	layer_word_pixels n
+	mov r9d, dword ptr [rdx].state.layer&n&_word_first
+	mov r13d, r8d
+	dec r13d
+	sub r13d, r9d
+	and r13d, 31
+	inc r13d
+	mov r12d, r13d						; the pixels drawn
+	add r13d, r9d
+	mov r10d, r9d
+pixels:
+	cmp r10d, r13d
+	jge done
+	mov eax, r10d
+	sub eax, r9d
+	mov r11d, dword ptr [rdx].state.layer&n&_word_buf
+	mov ecx, r11d
+	and ecx, 7ffh
+	add ecx, eax
+	cmp ecx, 7ffh
+	ja next
+	and r11d, 800h
+	or r11d, ecx
+	layer_word_pixel n
+	mov rsi, [rdx].state.display_buffer_ptr
+	mov byte ptr [rsi + r11 + BUFFER_LAYER&n&], al
+next:
+	inc r10d
+	jmp pixels
+done:
+	mov eax, r12d
+	pop r15
+	pop r13
+	pop r12
+	pop r11
+	pop r10
+	pop r9
+	pop r8
+	pop rdi
+	pop rsi
+	pop rcx
+	pop rbx
+	ret
+layer&n&_draw_word endp
+endm
+
+layer_draw_word_proc 0
+layer_draw_word_proc 1
+
 ;
 ; Layer 0 Config
 ;
 
 vera_update_l0config proc
+    push r8
+    push r9
+    push r10
+    layer_word_pixels 0               ; the word's pixels and the mode before the write
+    layer_mode_key 0
+    mov r9d, eax
+
     movzx r13, byte ptr [rsi+rbx]
     lea rbx, vera_map_shift_table
 
@@ -3164,7 +3515,15 @@ vera_update_l0config proc
     ;mov word ptr [rdx].state.layer0_config, r13w
 
     set_layer0_jump
-    restart_layer_fetch 0
+    layer_mode_key 0
+    cmp eax, r9d
+    je l0config_same
+    call layer0_redraw_word
+l0config_same:
+    pop r10
+    pop r9
+    pop r8
+    ; VERA's fetch carries on: a word already fetched is drawn in the new mode (layer0_fetch_key)
 
     ret
 vera_update_l0config endp
@@ -3252,6 +3611,13 @@ vera_update_l0vscroll_h endp
 ;
 
 vera_update_l1config proc
+    push r8
+    push r9
+    push r10
+    layer_word_pixels 1               ; the word's pixels and the mode before the write
+    layer_mode_key 1
+    mov r9d, eax
+
     movzx r13, byte ptr [rsi+rbx]
     lea rbx, vera_map_shift_table
 
@@ -3292,8 +3658,16 @@ vera_update_l1config proc
     ;mov word ptr [rdx].state.layer1_config, r13w
 
     set_layer1_jump
-    restart_layer_fetch 1
-    
+    layer_mode_key 1
+    cmp eax, r9d
+    je l1config_same
+    call layer1_redraw_word
+l1config_same:
+    pop r10
+    pop r9
+    pop r8
+    ; VERA's fetch carries on: a word already fetched is drawn in the new mode (layer1_fetch_key)
+
     ret
 vera_update_l1config endp
 

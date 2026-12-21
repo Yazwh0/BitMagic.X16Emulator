@@ -458,6 +458,64 @@ state struct
 	layer0_column_odd		dword ?
 	layer1_column_odd		dword ?
 
+	; the word each layer's pixel renderer is drawing, as VERA holds it (render_data_r, render_mapdata_r), where its
+	; first drawn pixel went in the line buffer and which pixel of the word that was, so a change of mode can redraw it
+	layer0_word_data		dword ?
+	layer1_word_data		dword ?
+	layer0_word_map			dword ?
+	layer1_word_map			dword ?
+	layer0_word_buf			dword ?
+	layer1_word_buf			dword ?
+	layer0_word_first		dword ?
+	layer1_word_first		dword ?
+
+	; the 32-bit word VERA's tile fetch reads (tile_data_r), passed back by the fetch in fetch_word, the tile line it
+	; was for and the mode it was fetched in, so a word drawn in another mode can be picked from it as VERA does
+	fetch_word				dword ?
+	layer0_tile_word		dword ?
+	layer1_tile_word		dword ?
+	layer0_tile_line		dword ?
+	layer1_tile_line		dword ?
+	layer0_fetch_key		dword ?
+	layer1_fetch_key		dword ?
+
+	; the word before, as layer_word_store kept it: VERA is still on its last pixel as the emulator starts the next
+	layer0_prev_data		dword ?
+	layer1_prev_data		dword ?
+	layer0_prev_map			dword ?
+	layer1_prev_map			dword ?
+	layer0_prev_buf			dword ?
+	layer1_prev_buf			dword ?
+	layer0_prev_first		dword ?
+	layer1_prev_first		dword ?
+
+	; VERA's tile and word counters for each layer's fetches (htile_cnt_r, word_cnt_r), apart from where it draws, and
+	; whether the next word is the line's first
+	layer0_htile			dword ?
+	layer1_htile			dword ?
+	layer0_wordcnt			dword ?
+	layer1_wordcnt			dword ?
+	layer0_first			dword ?
+	layer1_first			dword ?
+
+	; set for the dot a layer's busy count reaches 0: VERA's pixel renderer is still on the word's last pixel
+	layer0_ended			dword ?
+	layer1_ended			dword ?
+
+	; each layer's counters before the last word's step, to step again if the mode changes before VERA gets there
+	layer0_step_htile		dword ?
+	layer1_step_htile		dword ?
+	layer0_step_wordcnt		dword ?
+	layer1_step_wordcnt		dword ?
+
+	; whether a layer started its word on the dot the word before ended, rather than after waiting for it
+	layer0_joined			dword ?
+	layer1_joined			dword ?
+
+	; where in its first tile a layer's own first word on screen is: the fine scroll less a word carried in
+	layer0_first_off		dword ?
+	layer1_first_off		dword ?
+
 	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
 	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
 	trace_line				dword ?		; the line traced, the last time it's drawn

@@ -57,12 +57,16 @@ render_layers_to_buffer proc
 
 	; the pixel renderers draw one pixel of their word a clock
 	cmp word ptr [rdx].state.layer0_busy, 0
+	mov dword ptr [rdx].state.layer0_ended, 0
 	je layer0_not_busy
 	dec word ptr [rdx].state.layer0_busy
+	setz byte ptr [rdx].state.layer0_ended
 layer0_not_busy:
+	mov dword ptr [rdx].state.layer1_ended, 0
 	cmp word ptr [rdx].state.layer1_busy, 0
 	je layer1_not_busy
 	dec word ptr [rdx].state.layer1_busy
+	setz byte ptr [rdx].state.layer1_ended
 layer1_not_busy:
 
 	;
@@ -91,6 +95,10 @@ layer1_not_busy:
 	movzx eax, word ptr [rdx].state.layer0_carry
 	and eax, LAYER_CARRY_MASK
 	sub r11d, eax
+	cmp byte ptr [rdx].state.layer0_bitmapMode, 0
+	jne layer0_fetch_pos_done
+	layer_fetch_pos 0					; tiles: where VERA's counters are, apart from where it draws
+layer0_fetch_pos_done:
 	and r11d, 0ffffh
 	
 	; check render state
@@ -153,6 +161,7 @@ handle0_fetch_tile:
 	je layer0_complete
 
 	add r12w, word ptr [rdx].state.layer0_vscroll
+	mov dword ptr [rdx].state.layer0_tile_line, r12d
 	add_hscroll 0
 	mov eax, [rdx].state.layer0_mapdata
 	layer_column_odd 0
@@ -169,6 +178,10 @@ entry0_low:
 	mov [rdx].state.layer0_tilepos, r10d
 	mov [rdx].state.layer0_width, r13d
 	mov [rdx].state.layer0_mask, r14d
+	mov r12d, [rdx].state.fetch_word
+	mov [rdx].state.layer0_tile_word, r12d
+	layer_mode_key 0
+	mov [rdx].state.layer0_fetch_key, eax
 	jmp handle0_fetch_tile_wait
 
 handle0_fetch_tile_wait: ; todo: move reads to here
@@ -190,23 +203,41 @@ handle0_render_tile:
 	layer_column_odd 0
 	mov [rdx].state.layer0_column_odd, r10d
 	pop r11
+	layer_mode_key 0
+	cmp eax, [rdx].state.layer0_fetch_key
+	jne render0_tile_slow				; the mode changed since the fetch
 	mov eax, [rdx].state.layer0_mapentry
 	mov ebx, [rdx].state.layer0_tiledata
 	mov r10d, [rdx].state.layer0_tilepos
 	mov r13d, [rdx].state.layer0_width
 	mov r14d, [rdx].state.layer0_mask
+	layer_word_store 0
 	layer_render_call 0
+render0_tile_drawn:
 
 	add dword ptr [rdx].state.layer0_x, eax
 	layer_set_busy 0
 	layer_add_first_skip 0
 
-	; check if any more px are left
-	cmp [rdx].state.layer0_tiledone, -1
-	je handle0_render_tilecomplete
+	layer_next_word 0, handle0_render_tilecomplete
 
 	mov [rdx].state.layer0_state, STATE_FETCH_TILE
 	jmp layer0_complete
+
+render0_tile_slow:
+	mov eax, [rdx].state.layer0_mapentry
+	mov r10d, [rdx].state.layer0_tilepos
+	layer_word_store 0
+	call layer0_draw_word
+	jmp render0_tile_drawn
+
+render0_bitmap_slow:
+	mov eax, [rdx].state.layer0_mapdata
+	and eax, 0ffffh
+	mov r10d, [rdx].state.layer0_tilepos
+	layer_word_store 0
+	call layer0_draw_word
+	jmp render0_bitmap_drawn
 
 handle0_render_tilecomplete:
 
@@ -240,6 +271,9 @@ handle0_fetch_bitmap:
 	mov r14d, dword ptr [rdx].state.layer0_line_bitmap	; the address VERA took at the line start
 	call [rdx].state.layer0_fetchtile
 	mov [rdx].state.layer0_tiledata, ebx
+	mov [rdx].state.layer0_tile_word, ebx
+	layer_mode_key 0
+	mov [rdx].state.layer0_fetch_key, eax
 	jmp handle0_fetch_bitmap_wait
 
 handle0_fetch_bitmap_wait:
@@ -252,14 +286,18 @@ handle0_render_bitmap:
 	jne layer0_complete
 	;mov ebx, [rdx].state.layer0_tiledata
 
+	layer_mode_key 0
+	cmp eax, [rdx].state.layer0_fetch_key
+	jne render0_bitmap_slow			; the mode changed since the fetch
 	mov eax, [rdx].state.layer0_mapdata
 	and eax, 0ffffh
 	mov ebx, [rdx].state.layer0_tiledata
 	mov r10d, [rdx].state.layer0_tilepos
 	mov r13d, [rdx].state.layer0_width
 	mov r14d, [rdx].state.layer0_mask
-
+	layer_word_store 0
 	layer_render_call 0
+render0_bitmap_drawn:
 
 	add dword ptr [rdx].state.layer0_x, eax
 	layer_set_busy 0
@@ -309,6 +347,10 @@ layer0_done:
 	movzx eax, word ptr [rdx].state.layer1_carry
 	and eax, LAYER_CARRY_MASK
 	sub r11d, eax
+	cmp byte ptr [rdx].state.layer1_bitmapMode, 0
+	jne layer1_fetch_pos_done
+	layer_fetch_pos 1					; tiles: where VERA's counters are, apart from where it draws
+layer1_fetch_pos_done:
 	and r11d, 0ffffh
 
 	; check render state
@@ -370,6 +412,7 @@ handle1_fetch_tile:
 	je layer1_complete
 
 	add r12w, word ptr [rdx].state.layer1_vscroll
+	mov dword ptr [rdx].state.layer1_tile_line, r12d
 	add_hscroll 1
 	mov eax, [rdx].state.layer1_mapdata
 	layer_column_odd 1
@@ -386,6 +429,10 @@ entry1_low:
 	mov [rdx].state.layer1_tilepos, r10d
 	mov [rdx].state.layer1_width, r13d
 	mov [rdx].state.layer1_mask, r14d
+	mov r12d, [rdx].state.fetch_word
+	mov [rdx].state.layer1_tile_word, r12d
+	layer_mode_key 1
+	mov [rdx].state.layer1_fetch_key, eax
 	jmp handle1_fetch_tile_wait
 
 handle1_fetch_tile_wait: ; todo: move reads to here
@@ -407,22 +454,40 @@ handle1_render_tile:
 	layer_column_odd 1
 	mov [rdx].state.layer1_column_odd, r10d
 	pop r11
+	layer_mode_key 1
+	cmp eax, [rdx].state.layer1_fetch_key
+	jne render1_tile_slow				; the mode changed since the fetch
 	mov eax, [rdx].state.layer1_mapentry
 	mov ebx, [rdx].state.layer1_tiledata
 	mov r10d, [rdx].state.layer1_tilepos
 	mov r13d, [rdx].state.layer1_width
 	mov r14d, [rdx].state.layer1_mask
+	layer_word_store 1
 	layer_render_call 1
+render1_tile_drawn:
 	add dword ptr [rdx].state.layer1_x, eax
 	layer_set_busy 1
 	layer_add_first_skip 1
 
-	; check if any more px are left
-	cmp [rdx].state.layer1_tiledone, -1
-	je handle1_render_tilecomplete
+	layer_next_word 1, handle1_render_tilecomplete
 
 	mov [rdx].state.layer1_state, STATE_FETCH_TILE
 	jmp layer1_complete
+
+render1_tile_slow:
+	mov eax, [rdx].state.layer1_mapentry
+	mov r10d, [rdx].state.layer1_tilepos
+	layer_word_store 1
+	call layer1_draw_word
+	jmp render1_tile_drawn
+
+render1_bitmap_slow:
+	mov eax, [rdx].state.layer1_mapdata
+	and eax, 0ffffh
+	mov r10d, [rdx].state.layer1_tilepos
+	layer_word_store 1
+	call layer1_draw_word
+	jmp render1_bitmap_drawn
 
 handle1_render_tilecomplete:
 
@@ -456,6 +521,9 @@ handle1_fetch_bitmap:
 	mov r14d, dword ptr [rdx].state.layer1_line_bitmap	; the address VERA took at the line start
 	call [rdx].state.layer1_fetchtile
 	mov [rdx].state.layer1_tiledata, ebx
+	mov [rdx].state.layer1_tile_word, ebx
+	layer_mode_key 1
+	mov [rdx].state.layer1_fetch_key, eax
 	jmp handle1_fetch_bitmap_wait
 
 handle1_fetch_bitmap_wait:
@@ -468,14 +536,18 @@ handle1_render_bitmap:
 	jne layer1_complete
 	;mov ebx, [rdx].state.layer1_tiledata
 
+	layer_mode_key 1
+	cmp eax, [rdx].state.layer1_fetch_key
+	jne render1_bitmap_slow			; the mode changed since the fetch
 	mov eax, [rdx].state.layer1_mapdata
 	and eax, 0ffffh
 	mov ebx, [rdx].state.layer1_tiledata
 	mov r10d, [rdx].state.layer1_tilepos
 	mov r13d, [rdx].state.layer1_width
 	mov r14d, [rdx].state.layer1_mask
-
+	layer_word_store 1
 	layer_render_call 1
+render1_bitmap_drawn:
 
 	add dword ptr [rdx].state.layer1_x, eax
 	layer_set_busy 1

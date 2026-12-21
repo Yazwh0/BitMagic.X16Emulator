@@ -79,6 +79,257 @@ layer_word_pixels_bitmap:
 layer_word_pixels_tile:
 	db 8, 16,  8, 16,  8, 8,  4, 4
 
+; r8 = the pixels in a word of layer N in its current mode (layer_renderer.v, pixels_per_word). Uses r10.
+layer_word_pixels macro n
+	local tile, done
+	movzx r8, byte ptr [rdx].state.layer&n&_colourDepth
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	je tile
+	lea r10, layer_word_pixels_bitmap
+	movzx r8, byte ptr [r10 + r8]
+	jmp done
+tile:
+	shl r8, 1
+	movzx r10, byte ptr [rdx].state.layer&n&_tileWidth
+	add r8, r10
+	lea r10, layer_word_pixels_tile
+	movzx r8, byte ptr [r10 + r8]
+done:
+endm
+
+; eax = layer N's colour depth, bitmap mode and T256C bit. Uses r10.
+layer_mode_key macro n
+	movzx eax, byte ptr [rdx].state.layer&n&_colourDepth
+	movzx r10d, byte ptr [rdx].state.layer&n&_bitmapMode
+	shl r10d, 2
+	or eax, r10d
+	mov r10d, dword ptr [rdx].state.layer&n&_t256c
+	and r10d, 1
+	shl r10d, 3
+	or eax, r10d
+endm
+
+; VERA steps its fetches through the line with a tile count and a word count in the tile (layer_renderer.v,
+; htile_cnt_r and word_cnt_r), apart from where it draws, so they part when a mode change makes a word longer or
+; shorter, or leaves the word count past the new mode's last word. The emulator starts at the first word on screen,
+; so the word count starts at the word its first pixel on screen is in: the fine scroll in, less any word carried in
+; from the line before, as that pushes the line's own words right. Uses rax, r8 and r10.
+layer_counters_start macro n
+	local done, off
+	mov dword ptr [rdx].state.layer&n&_htile, 0
+	mov dword ptr [rdx].state.layer&n&_wordcnt, 0
+	mov dword ptr [rdx].state.layer&n&_first, 1
+	mov dword ptr [rdx].state.layer&n&_first_off, 0
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne done
+	movzx eax, word ptr [rdx].state.layer&n&_line_fine
+	movzx r10d, word ptr [rdx].state.layer&n&_carry
+	and r10d, LAYER_CARRY_MASK
+	sub eax, r10d
+	jns off
+	xor eax, eax
+off:
+	mov dword ptr [rdx].state.layer&n&_first_off, eax
+	push rax
+	layer_word_pixels n
+	pop rax
+	xor r10d, r10d
+	dec r8d
+	bsr r10d, r8d
+	inc r10d							; log2 of the word's pixels
+	push rcx
+	mov ecx, r10d
+	shr eax, cl
+	pop rcx
+	and eax, 3
+	mov dword ptr [rdx].state.layer&n&_wordcnt, eax
+done:
+endm
+
+; r11d = layer N's fetch position from its counters, less the fine scroll add_hscroll puts back: the tile, the word in
+; it, and for the line's first word where the fine scroll is in that word. Uses rax, r8 and r10.
+layer_fetch_pos macro n
+	local w8, not_first
+	layer_word_pixels n
+	mov eax, dword ptr [rdx].state.layer&n&_wordcnt
+	imul eax, r8d
+	mov r11d, dword ptr [rdx].state.layer&n&_htile
+	shl r11d, 3
+	mov r10d, 7
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	shl r11d, 1
+	mov r10d, 15
+w8:
+	and eax, r10d						; the word in the tile, as hflipped_word_cnt picks it
+	add r11d, eax
+	cmp dword ptr [rdx].state.layer&n&_first, 0
+	je not_first
+	mov eax, dword ptr [rdx].state.layer&n&_first_off
+	dec r8d
+	and eax, r8d
+	add r11d, eax
+not_first:
+	movzx eax, word ptr [rdx].state.layer&n&_line_fine
+	sub r11d, eax
+endm
+
+; After a word is drawn: VERA moves to the next tile when the word count is at the mode's last word, else to the next
+; word of the same tile, whatever the mode was when it was fetched. Jumps to target for the next tile. Uses rax, r8.
+layer_next_word macro n, target
+	local tile8, w8, more
+	mov dword ptr [rdx].state.layer&n&_first, 0
+	mov eax, dword ptr [rdx].state.layer&n&_htile
+	mov dword ptr [rdx].state.layer&n&_step_htile, eax
+	mov eax, dword ptr [rdx].state.layer&n&_wordcnt
+	mov dword ptr [rdx].state.layer&n&_step_wordcnt, eax
+	layer_last_word n
+	mov eax, dword ptr [rdx].state.layer&n&_wordcnt
+	cmp eax, r8d
+	jne more
+	mov dword ptr [rdx].state.layer&n&_wordcnt, 0
+	inc dword ptr [rdx].state.layer&n&_htile
+	jmp target
+more:
+	inc eax
+	and eax, 3
+	mov dword ptr [rdx].state.layer&n&_wordcnt, eax
+endm
+
+; r8d = the count of layer N's last word in a tile line in its mode now (words_per_line_minus1).
+layer_last_word macro n
+	local tile8, w8
+	mov r8d, 1							; words_per_line: 1 and 2bpp, and 8 wide 4bpp
+	movzx eax, byte ptr [rdx].state.layer&n&_colourDepth
+	cmp eax, 2
+	jb tile8
+	je w8
+	mov r8d, 2							; 8bpp
+w8:
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je tile8
+	shl r8d, 1							; 16 wide
+tile8:
+	dec r8d
+endm
+
+; The mode changed before VERA's RENDER of the word the emulator has started: step layer N's counters again in the new
+; mode, and if the next fetch isn't made yet, set it from them. Uses rax, r8.
+layer_restep macro n
+	local more, set, apply, skip
+	mov eax, dword ptr [rdx].state.layer&n&_step_htile
+	mov dword ptr [rdx].state.layer&n&_htile, eax
+	mov eax, dword ptr [rdx].state.layer&n&_step_wordcnt
+	mov dword ptr [rdx].state.layer&n&_wordcnt, eax
+	layer_last_word n
+	mov eax, dword ptr [rdx].state.layer&n&_wordcnt
+	cmp eax, r8d
+	jne more
+	mov dword ptr [rdx].state.layer&n&_wordcnt, 0
+	inc dword ptr [rdx].state.layer&n&_htile
+	mov r8d, STATE_FETCH_TILE
+	cmp dword ptr [rdx].state.layer&n&_column_odd, 0
+	je set
+	mov r8d, STATE_FETCH_MAP
+	jmp set
+more:
+	inc eax
+	and eax, 3
+	mov dword ptr [rdx].state.layer&n&_wordcnt, eax
+	mov r8d, STATE_FETCH_TILE
+set:
+	cmp dword ptr [rdx].state.layer&n&_state, STATE_FETCH_TILE
+	je apply
+	cmp dword ptr [rdx].state.layer&n&_state, STATE_FETCH_MAP
+	jne skip
+apply:
+	mov dword ptr [rdx].state.layer&n&_state, r8d
+skip:
+endm
+
+; Keeps the word layer N is about to draw as VERA holds it: the fetched data less the other tile lines in it, chosen
+; by the mode now (lines_per_word), and the map entry's top byte, or a bitmap's palette offset. eax is the map entry,
+; ebx the data, r10 the word's first pixel drawn and r15 where it goes.
+layer_word_store macro n, prev:=<1>
+	local tile, no_flip, depth1, lines4, lines2, keep, narrow, half, store, done
+	push rcx
+	push r8
+	if prev
+	mov ecx, dword ptr [rdx].state.layer&n&_word_data
+	mov dword ptr [rdx].state.layer&n&_prev_data, ecx
+	mov ecx, dword ptr [rdx].state.layer&n&_word_map
+	mov dword ptr [rdx].state.layer&n&_prev_map, ecx
+	mov ecx, dword ptr [rdx].state.layer&n&_word_buf
+	mov dword ptr [rdx].state.layer&n&_prev_buf, ecx
+	mov ecx, dword ptr [rdx].state.layer&n&_word_first
+	mov dword ptr [rdx].state.layer&n&_prev_first, ecx
+	mov ecx, dword ptr [rdx].state.layer&n&_ended
+	mov dword ptr [rdx].state.layer&n&_joined, ecx
+	endif
+	mov dword ptr [rdx].state.layer&n&_word_buf, r15d
+	mov r8d, dword ptr [rdx].state.layer&n&_tile_word
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	je tile
+	mov dword ptr [rdx].state.layer&n&_word_data, r8d
+	mov dword ptr [rdx].state.layer&n&_word_first, 0
+	movzx ecx, word ptr [rdx].state.layer&n&_hscroll
+	shr ecx, 4
+	and ecx, 0f0h
+	mov dword ptr [rdx].state.layer&n&_word_map, ecx
+	jmp done
+tile:
+	mov dword ptr [rdx].state.layer&n&_word_first, r10d
+	mov ecx, dword ptr [rdx].state.layer&n&_tile_line	; vflipped_line_idx, in the mode now
+	cmp byte ptr [rdx].state.layer&n&_colourDepth, 0
+	je no_flip
+	test eax, 800h
+	jz no_flip
+	not ecx
+no_flip:
+	cmp byte ptr [rdx].state.layer&n&_colourDepth, 1	; lines_per_word, in the mode now
+	ja keep
+	je depth1
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je lines4
+	jmp lines2
+depth1:
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	jne keep
+lines2:
+	test ecx, 1
+	jz keep
+	shr r8d, 16								; the upper half; the and below keeps 16 bits either way
+	jmp keep
+lines4:
+	and ecx, 3
+	shl ecx, 3
+	shr r8d, cl
+	and r8d, 0ffh
+keep:
+	cmp byte ptr [rdx].state.layer&n&_colourDepth, 1
+	ja store
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je narrow
+	cmp byte ptr [rdx].state.layer&n&_colourDepth, 0
+	jne store
+narrow:
+	cmp byte ptr [rdx].state.layer&n&_colourDepth, 0
+	jne half
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je store								; already a byte
+half:
+	and r8d, 0ffffh
+store:
+	mov dword ptr [rdx].state.layer&n&_word_data, r8d
+	mov ecx, eax
+	shr ecx, 8
+	and ecx, 0ffh
+	mov dword ptr [rdx].state.layer&n&_word_map, ecx
+done:
+	pop r8
+	pop rcx
+endm
+
 ; Sets layer N busy for the pixels of the word just drawn. The emulator draws the whole word at once, VERA a pixel a
 ; clock, so the next word can't start until they're done. Uses r8 and r10.
 layer_set_busy macro n
@@ -749,6 +1000,14 @@ renderstep_next_line proc
 	mov dword ptr [rdx].state.layer1_tilecount, r11d
 	mov dword ptr [rdx].state.layer0_tiledone, -1
 	mov dword ptr [rdx].state.layer1_tiledone, -1
+	push rax
+	push r8
+	push r10
+	layer_counters_start 0
+	layer_counters_start 1
+	pop r10
+	pop r8
+	pop rax
 
 	; and where each layer's own pixels start, after a word VERA carried in
 	layer_line_start 0
@@ -856,6 +1115,14 @@ renderstep_next_frame proc
 	mov word ptr [rdx].state.layer1_busy, 0
 	layer_latch_line 0
 	layer_latch_line 1
+	push rax
+	push r8
+	push r10
+	layer_counters_start 0
+	layer_counters_start 1
+	pop r10
+	pop r8
+	pop rax
 	layer_line_start 0
 	layer_line_start 1
 
@@ -945,6 +1212,14 @@ renderstep_reset_buffer proc
 	mov word ptr [rdx].state.layer1_busy, 0
 	layer_latch_line 0
 	layer_latch_line 1
+	push rax
+	push r8
+	push r10
+	layer_counters_start 0
+	layer_counters_start 1
+	pop r10
+	pop r8
+	pop rax
 	layer_line_start 0
 	layer_line_start 1
 

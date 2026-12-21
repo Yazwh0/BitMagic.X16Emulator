@@ -131,6 +131,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -295,6 +296,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -464,6 +466,7 @@ public class Tiles_2Bpp
                     sta L0_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -633,6 +636,7 @@ public class Tiles_2Bpp
                     sta L1_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -832,6 +836,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -1036,6 +1041,7 @@ public class Tiles_2Bpp
                     sta L0_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -1235,6 +1241,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -1439,6 +1446,7 @@ public class Tiles_2Bpp
                     sta L1_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -1641,6 +1649,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -1843,6 +1852,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2050,6 +2060,7 @@ public class Tiles_2Bpp
                     sta L0_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2257,6 +2268,7 @@ public class Tiles_2Bpp
                     sta L1_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2396,6 +2408,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2553,6 +2566,7 @@ public class Tiles_2Bpp
                     stx DC_HSCALE
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2715,6 +2729,7 @@ public class Tiles_2Bpp
                     sta L0_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -2877,6 +2892,7 @@ public class Tiles_2Bpp
                     sta L1_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -3047,6 +3063,7 @@ public class Tiles_2Bpp
                     sta L0_VSCROLL_L
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame

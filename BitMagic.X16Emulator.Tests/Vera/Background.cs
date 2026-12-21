@@ -16,6 +16,7 @@ public class Background
                 .org $810
                 sei
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai            
                 stp",
@@ -40,6 +41,7 @@ public class Background
                     lda #$ab
                     sta DATA0
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
@@ -76,6 +78,7 @@ public class Background
                     sta DATA0
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
@@ -112,6 +115,7 @@ public class Background
                     sta DATA0
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
@@ -148,6 +152,7 @@ public class Background
                     sta DATA0
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
@@ -184,6 +189,7 @@ public class Background
                     sta DATA0
 
                     lda #01
+                    sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                     sta IEN
                     wai
                     sta ISR         ; clear interrupt and wait for second frame

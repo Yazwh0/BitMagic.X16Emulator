@@ -69,6 +69,7 @@ public class Sprites_8bpp_64x64
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -146,6 +147,7 @@ public class Sprites_8bpp_64x64
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -223,6 +225,7 @@ public class Sprites_8bpp_64x64
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -300,6 +303,7 @@ public class Sprites_8bpp_64x64
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -377,6 +381,7 @@ public class Sprites_8bpp_64x64
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -467,6 +472,7 @@ public class Sprites_8bpp_64x64
                 sta ISR     ; clear interrupt and wait for second frame
 
                 lda #01     ; vsync
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
 
@@ -555,6 +561,7 @@ public class Sprites_8bpp_64x64
                 sta ISR     ; clear interrupt and wait for second frame
 
                 lda #01     ; vsync
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
 

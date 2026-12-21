@@ -2378,6 +2378,18 @@ dc_sel0:
     mov byte ptr [rdx].state.sprite_enable, al 
 
     and r13, 0fh
+
+    ; the output turning off or on shows 2 dots sooner than the rest of the write (video_output_changed)
+    mov eax, dword ptr [rdx].state.video_output
+    test eax, 011b
+    setz al
+    test r13d, 011b
+    setz ah
+    cmp al, ah
+    je output_same
+    movzx eax, ah                          ; 1: now off
+    call video_output_changed
+output_same:
     mov dword ptr [rdx].state.video_output, r13d
 
     ret

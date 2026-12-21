@@ -447,6 +447,10 @@ state struct
 	layer0_line_bitmap		dword ?
 	layer1_line_bitmap		dword ?
 
+	; a sprite's attributes as VERA takes them when its finder reaches it (sprite_renderer.v, save_hi/save_lo)
+	sprite_address			dword ?
+	sprite_palette_offset	dword ?
+
 
 
 	fx_addr1_pending		word ?		; a DCSEL 4 position was written outside polygon and affine mode: ADDR1 is

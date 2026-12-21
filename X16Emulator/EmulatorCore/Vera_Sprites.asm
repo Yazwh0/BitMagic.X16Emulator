@@ -105,6 +105,12 @@ sprites_render_find proc
 	mov ebx, dword ptr [rsi + rax].sprite.y
 	mov dword ptr [rdx].state.sprite_y, ebx
 
+	mov ebx, dword ptr [rsi + rax].sprite.address
+	mov dword ptr [rdx].state.sprite_address, ebx
+
+	mov ebx, dword ptr [rsi + rax].sprite.palette_offset
+	mov dword ptr [rdx].state.sprite_palette_offset, ebx
+
 	mov ebx, dword ptr [rsi + rax].sprite.mode
 	
 	lea rax, sprite_definition_jump
@@ -444,12 +450,11 @@ render_sprite macro bpp, inp_height, inp_width, vflip, hflip
 
 	shl rax, 6
 
-	; fetch 32bits of data
-	mov rdi, qword ptr [rdx].state.sprite_ptr
-	mov r13d, dword ptr [rdi + rax].sprite.address	; get address
-	mov r10d, dword ptr [rdi + rax].sprite.palette_offset
+	; fetch 32bits of data, with the attributes VERA took when it found the sprite (sprites_render_find)
+	mov r13d, dword ptr [rdx].state.sprite_address
+	mov r10d, dword ptr [rdx].state.sprite_palette_offset
 	shl r10, 4	; todo: should be stored in this form.
-	mov edi, dword ptr [rdi + rax].sprite.collision_mask
+	mov edi, dword ptr [rdx].state.sprite_collision_mask
 
 	shr rax, 6	 ; we need it later
 

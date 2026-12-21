@@ -439,6 +439,9 @@ render_procs:
 	qword renderstep_next_line - render_procs
 	qword renderstep_next_frame - render_procs
 	qword renderstep_reset_buffer - render_procs
+	qword renderstep_sprite_clear - render_procs
+	qword renderstep_sprite_swap - render_procs
+	qword renderstep_sprite_stop - render_procs
 
 renders_end::
 	;
@@ -592,6 +595,41 @@ renderstep_sprites_to_buffer proc
 	jmp renders_end
 renderstep_sprites_to_buffer endp
 
+; Dot 640: the display is done with its half of the line buffer, so VERA erases its sprites (composer.v,
+; sprite_lb_erase_start), ready for the sprites drawn after the swap and the next line's
+renderstep_sprite_clear proc
+	push rsi
+	xor r15, 0100000000000b		; the display's half
+	call clear_sprite_buffer
+	xor r15, 0100000000000b
+	pop rsi
+	; and where the composer reads from now to the end of the line: the scaled x, held once it reaches 640
+	mov eax, dword ptr [rdx].state.scale_x
+	shr eax, 16
+	and eax, 07ffh
+	mov dword ptr [rdx].state.sprite_swap_read_x, eax
+	jmp renderstep_all_to_buffer
+renderstep_sprite_clear endp
+
+; VERA swaps line buffers (top.v, active_line_buf_r) while the sprite renderer is still drawing: the pixel it draws on
+; that clock lands in the other line's buffer, the one just erased, and what it's drawn over is what the composer read
+; from that buffer (sprite_read_x). The layers write a clock later, so their swap is handled in layer_render_call.
+renderstep_sprite_swap proc
+	xor dword ptr [rdx].state.sprite_half, 0100000000000b
+	mov eax, dword ptr [rdx].state.sprite_swap_read_x
+	mov dword ptr [rdx].state.sprite_read_x, eax
+	jmp renderstep_all_to_buffer
+renderstep_sprite_swap endp
+
+; The line starts (line_render_start): the sprite renderer stops, and what's left of its word isn't drawn
+renderstep_sprite_stop proc
+	mov dword ptr [rdx].state.sprite_pending_count, 0
+	mov dword ptr [rdx].state.sprite_read_x, -1
+	mov dword ptr [rdx].state.sprite_render_mode, SPRITE_DONE
+	mov dword ptr [rdx].state.sprite_wait, 0ffffh
+	jmp renderstep_all_to_buffer
+renderstep_sprite_stop endp
+
 renderstep_next_line proc	
 	; Add 1 to act y
 	movzx r12, word ptr [rdx].state.beam_y
@@ -660,9 +698,12 @@ no_y_inc_vstart:
 	mov dword ptr [rdx].state.sprite_wait, eax
 	mov dword ptr [rdx].state.vram_wait, eax
 	mov word ptr [rdx].state.beam_x, ax
-	; clear sprite buffer
-	
-	call clear_sprite_buffer
+	mov dword ptr [rdx].state.sprite_pending_count, 0
+	; the sprites draw into the new line's half, which the display cleared at dot 640 (renderstep_sprite_clear)
+	mov eax, r15d
+	and eax, 0100000000000b
+	mov dword ptr [rdx].state.sprite_half, eax
+	mov dword ptr [rdx].state.sprite_read_x, -1
 
 	add r9, 1
 
@@ -767,9 +808,12 @@ no_y_inc_frame:
 	cmovnz r13d, r14d
 	mov [rdx].state.layer1_state, r13d
 
-	; clear sprite buffer
-
-	call clear_sprite_buffer
+	mov dword ptr [rdx].state.sprite_pending_count, 0
+	; the sprites draw into the new line's half, which line 524 cleared at dot 640 (renderstep_sprite_clear)
+	mov eax, r15d
+	and eax, 0100000000000b
+	mov dword ptr [rdx].state.sprite_half, eax
+	mov dword ptr [rdx].state.sprite_read_x, -1
 
 	xor r9, r9
 
@@ -841,7 +885,12 @@ renderstep_reset_buffer proc
 	cmovnz r13d, r14d
 	mov [rdx].state.layer1_state, r13d
 
-	call clear_sprite_buffer
+	mov dword ptr [rdx].state.sprite_pending_count, 0
+	mov eax, r15d
+	and eax, 0100000000000b
+	mov dword ptr [rdx].state.sprite_half, eax
+	mov dword ptr [rdx].state.sprite_read_x, -1
+	call clear_sprite_buffer		; line 523 draws nothing, so there's no dot 640 to clear it
 
 	jmp renders_end
 renderstep_reset_buffer endp
@@ -1075,13 +1124,20 @@ render_sprites_to_buffer proc
 	pop r15
 	pop r12
 	pop rdi
-
-	ret
+	jmp draw
 
 sprite_waiting:
 	sub rax, 1
 	mov dword ptr [rdx].state.sprite_wait, eax
 
+draw:
+	; and a pixel of the word being drawn, as VERA draws one a clock
+	cmp dword ptr [rdx].state.sprite_pending_count, 0
+	je done
+	push rsi
+	call sprite_draw_pending
+	pop rsi
+done:
 	ret
 render_sprites_to_buffer endp
 
@@ -1722,14 +1778,20 @@ should_display_table:
 ; 5 - line reset
 ; 6 - screen reset
 ; 7 - scale reset
+; 8 - clear the display's sprites, render to buffer
+; 9 - the sprites' line buffer swap, render to buffer
+; 10 - the sprite renderer stops, render to buffer
 
 REPT 479
 	REPT 640
 		db 2
 	ENDM
-	REPT 158
+	db 8			; dot 640
+	REPT 155
 		db 3
 	ENDM
+	db 9			; dot 796
+	db 10			; dot 797
 	db 0
 	db 5
 ENDM
@@ -1761,9 +1823,12 @@ db 7	; scale reset + line end
 REPT 640
 	db 3
 ENDM
-REPT 158
+db 8			; dot 640
+REPT 155
 	db 3
 ENDM
+db 9			; dot 796
+db 10			; dot 797
 db 0
 db 6
 

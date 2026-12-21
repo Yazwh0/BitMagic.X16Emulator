@@ -20,7 +20,7 @@ SPRITE_RENDERING equ 1
 SPRITE_DONE equ 2
 
 SPRITE_COUNT equ 128
-SPRITE_LAST_PIXEL equ 795	; a sprite pixel fetched on dot d at position p is drawn if d + p is up to this (tuned against the RTL)
+SPRITE_SWAP_DOT equ 796		; the dot the sprites' line buffer swaps on (should_display_table's 9)
 
 sprite struct
 	address dword ?
@@ -335,81 +335,101 @@ exit:
 
 sprite_update_registers endp
 
-; r14 : pixel data
-; rdi : sprite collision_mask
-; rsi : display buffer
-; r8  : sprite depth
-; r13 : output x
-render_pixel_data macro mask, shift, pixeladd
-	local dont_draw, no_value, sprite_collision
-	; VERA draws a sprite's pixels one a clock, left to right, after the fetch: past its budget it doesn't draw the rest,
-	; or count their collisions
-	movzx eax, word ptr [rdx].state.beam_x
-	if pixeladd ne 0
-		add eax, pixeladd
-	endif
-	cmp eax, SPRITE_LAST_PIXEL
-	jg dont_draw
-
+; Pixel p of the fetched word, in r12d, into sprite_pending_pixels[p], in the order VERA draws them: colours 1-15 get the
+; palette offset (r10), 0 is transparent. Uses rax, rbx, r14.
+store_pixel_data macro mask, shift, pixeladd
 	mov r14d, r12d
 	and r14d, mask
-
 	if shift ne 0
 		shr r14d, shift
 	endif
-
-	; dont write blank pixels
-	jz dont_draw
-
-	; ensure output pixel is in visible bounds
-	; we do this in parts as r13 can be either extended to go into the buffer (opposite lines)
-	; or negative if off screen.
-	mov rax, r13
-	if pixeladd ne 0
-		add eax, pixeladd
-	endif
-
-	test eax, eax			 ; off the screen to the left?
-	js dont_draw
-
-	and eax, 0011111111111b  ; contrstain to a single line (as r13 the line buffer, which is double buffered)
-
-	cmp eax, VISIBLE_WIDTH-1 ; off the screen to the right or left?
-	ja dont_draw
-	
-	; can only write on pixels that are the same depth or lower
-	cmp r8b, byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_DEPTH]
-	jle sprite_collision
-
-	; the overwriting is handled by the equality in the jump above
-	; if there is something written, dont overwrite
-	;movzx eax, byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_VALUE]
-	;test eax, eax
-	;jnz sprite_collision
-
-	lea eax, [r14 + r10] ; colour if we apply palette shift
-	lea ebx, [r14 - 1]	 ; colours 1-15 get the offset: 0-14 after the -1
+	lea eax, [r14 + r10]	; colour if we apply palette shift
+	lea ebx, [r14 - 1]		; colours 1-15 get the offset: 0-14 after the -1
 	cmp ebx, 15
 	cmovb r14d, eax
+	mov byte ptr [rdx + pixeladd].state.sprite_pending_pixels, r14b
+endm
 
-	mov byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_VALUE], r14b
-	mov byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_DEPTH], r8b
+; Draws the next pixel of the word being drawn into the sprites' half of the line buffer: VERA draws one a clock, so
+; this runs once a dot, and the dot decides which line buffer it lands in (should_display_table). As sprite_renderer.v
+; does:
+;   - the line buffer index is 10 bits, so pixels off the screen are written too, at 640-1023, where nothing erases
+;     them. Only those under 640 count as collisions
+;   - the pixel underneath is read a clock ahead. On the swap dot the two RAMs have just swapped over, so it's what
+;     the composer read from the new line's buffer, at sprite_read_x
+;   - the pixel is drawn only over a transparent one or one of lower depth, with that one's collision mask ORed onto
+;     its own, and that mask ANDed with the sprite's is a collision whether it's drawn or not
+; Uses rax, rbx, r8, r10, r13, r14, rsi.
+sprite_draw_pending proc
+	mov r13d, dword ptr [rdx].state.sprite_pending_index
+	lea eax, [r13 + 1]
+	mov dword ptr [rdx].state.sprite_pending_index, eax
+	dec dword ptr [rdx].state.sprite_pending_count
 
-	sprite_collision:
-	; sprite collision
-	; or on the collision to the line buffer
-	movzx eax, byte ptr [rsi + r13 + pixeladd + BUFFER_SPRITE_COL]
+	movzx r14d, byte ptr [rdx + r13].state.sprite_pending_pixels
+	add r13d, dword ptr [rdx].state.sprite_pending_x
+	and r13d, 3ffh				; VERA's line buffer index
+	mov r8d, r13d				; where the pixel underneath is read
+	mov eax, dword ptr [rdx].state.sprite_read_x
+	test eax, eax
+	js read_here
+	mov r8d, eax
+	mov dword ptr [rdx].state.sprite_read_x, -1
+read_here:
+	mov eax, dword ptr [rdx].state.sprite_half
+	add r8d, eax
+	lea r10d, [r13 + rax]		; where it's written
+	mov rsi, [rdx].state.display_buffer_ptr
+
+	cmp r13d, VISIBLE_WIDTH
+	jae off_screen
+	mov eax, dword ptr [rdx].state.sprite_pending_id
+	mov byte ptr [rsi + r10 + BUFFER_SPRITE_DEBUG], al
+off_screen:
+
+	test r14d, r14d				; dont write blank pixels
+	jz done
+
+	movzx eax, byte ptr [rsi + r8 + BUFFER_SPRITE_COL]
+	cmp r13d, VISIBLE_WIDTH
+	jae no_collision
 	mov ebx, eax
-
-	; write the or'd value to the frame buffer
-	or eax, edi
-	mov byte ptr[rsi + r13 + pixeladd + BUFFER_SPRITE_COL], al
-
-	; to check for a collision that can fire IRQ we and with the sprite's mask and or that onto the frame collision value
-	and ebx, edi
+	and ebx, dword ptr [rdx].state.sprite_pending_mask
 	or dword ptr [rdx].state.frame_sprite_collision, ebx
+no_collision:
 
-	dont_draw:
+	cmp byte ptr [rsi + r8 + BUFFER_SPRITE_VALUE], 0
+	je draw
+	mov ebx, dword ptr [rdx].state.sprite_pending_depth
+	cmp bl, byte ptr [rsi + r8 + BUFFER_SPRITE_DEPTH]
+	jbe done
+draw:
+	or eax, dword ptr [rdx].state.sprite_pending_mask
+	mov byte ptr [rsi + r10 + BUFFER_SPRITE_COL], al
+	mov byte ptr [rsi + r10 + BUFFER_SPRITE_VALUE], r14b
+	mov ebx, dword ptr [rdx].state.sprite_pending_depth
+	mov byte ptr [rsi + r10 + BUFFER_SPRITE_DEPTH], bl
+done:
+	ret
+sprite_draw_pending endp
+
+; VERA draws the word a pixel a clock, and pixel p lands on dot d + p. Drawn early, nothing can tell, as the next fetch
+; waits for these pixels: so the word is drawn now unless it runs into the line buffer swap, when it's left for
+; render_sprites_to_buffer to draw a pixel a dot. Keeps rbx.
+draw_word_now macro pixels
+	local later, next
+	movzx eax, word ptr [rdx].state.beam_x
+	cmp eax, SPRITE_SWAP_DOT - pixels + 1
+	jae later
+	push rbx
+	push rsi
+next:
+	call sprite_draw_pending
+	cmp dword ptr [rdx].state.sprite_pending_count, 0
+	jne next
+	pop rsi
+	pop rbx
+later:
 endm
 
 ; render a sprite to the sprite display buffer
@@ -531,29 +551,15 @@ render_sprite macro bpp, inp_height, inp_width, vflip, hflip
 	add r12d, r13d		; add on vram start
 	and r12d, 1ffffh	; VRAM is 128K: sprite data past the end wraps round to the start, as on VERA
 
-	; set r13 to the output x
-	movsxd r13, dword ptr [rdx].state.sprite_x
-	add r13, rbx
-	add r13, r15		; add offset in buffer
-	
+	; the word VERA draws over the next 4 or 8 clocks: where, and as which sprite (sprite_draw_pending)
+	mov r13d, dword ptr [rdx].state.sprite_x
+	add r13d, ebx
+	mov dword ptr [rdx].state.sprite_pending_x, r13d
 	inc rax				; 1 based
-	; need to preseve the sprite index
-	if bpp eq 0		
-		mov byte ptr [rsi + r13 + 0 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 1 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 2 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 3 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 4 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 5 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 6 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 7 + BUFFER_SPRITE_DEBUG], al
-	endif
-	if bpp eq 1
-		mov byte ptr [rsi + r13 + 0 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 1 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 2 + BUFFER_SPRITE_DEBUG], al
-		mov byte ptr [rsi + r13 + 3 + BUFFER_SPRITE_DEBUG], al
-	endif
+	mov dword ptr [rdx].state.sprite_pending_id, eax
+	mov dword ptr [rdx].state.sprite_pending_depth, r8d
+	mov dword ptr [rdx].state.sprite_pending_mask, edi
+	mov dword ptr [rdx].state.sprite_pending_index, 0
 
 	push rdi
 	mov rdi, qword ptr [rdx].state.vram_ptr
@@ -564,50 +570,54 @@ render_sprite macro bpp, inp_height, inp_width, vflip, hflip
 	if bpp eq 0		
 		; display pixels
 		if hflip eq 0
-			render_pixel_data 0000000f0h, 04, 0
-			render_pixel_data 00000000fh, 00, 1
-			render_pixel_data 00000f000h, 12, 2
-			render_pixel_data 000000f00h, 08, 3
-			render_pixel_data 000f00000h, 20, 4
-			render_pixel_data 0000f0000h, 16, 5
-			render_pixel_data 0f0000000h, 28, 6
-			render_pixel_data 00f000000h, 24, 7
+			store_pixel_data 0000000f0h, 04, 0
+			store_pixel_data 00000000fh, 00, 1
+			store_pixel_data 00000f000h, 12, 2
+			store_pixel_data 000000f00h, 08, 3
+			store_pixel_data 000f00000h, 20, 4
+			store_pixel_data 0000f0000h, 16, 5
+			store_pixel_data 0f0000000h, 28, 6
+			store_pixel_data 00f000000h, 24, 7
 		endif
 
 		if hflip eq 1
-			render_pixel_data 00f000000h, 24, 0
-			render_pixel_data 0f0000000h, 28, 1
-			render_pixel_data 0000f0000h, 16, 2
-			render_pixel_data 000f00000h, 20, 3
-			render_pixel_data 000000f00h, 08, 4
-			render_pixel_data 00000f000h, 12, 5
-			render_pixel_data 00000000fh, 00, 6
-			render_pixel_data 0000000f0h, 04, 7
+			store_pixel_data 00f000000h, 24, 0
+			store_pixel_data 0f0000000h, 28, 1
+			store_pixel_data 0000f0000h, 16, 2
+			store_pixel_data 000f00000h, 20, 3
+			store_pixel_data 000000f00h, 08, 4
+			store_pixel_data 00000f000h, 12, 5
+			store_pixel_data 00000000fh, 00, 6
+			store_pixel_data 0000000f0h, 04, 7
 		endif
 
 		pop rbx
 		add rbx, 8
+		mov dword ptr [rdx].state.sprite_pending_count, 8
 		mov dword ptr [rdx].state.sprite_wait, 8+1 ; +1 for post vram read cycle
+		draw_word_now 8
 	endif
 	if bpp eq 1
 		; display pixels
 		if hflip eq 0
-			render_pixel_data 0000000ffh, 00, 0
-			render_pixel_data 00000ff00h, 08, 1
-			render_pixel_data 000ff0000h, 16, 2
-			render_pixel_data 0ff000000h, 24, 3
+			store_pixel_data 0000000ffh, 00, 0
+			store_pixel_data 00000ff00h, 08, 1
+			store_pixel_data 000ff0000h, 16, 2
+			store_pixel_data 0ff000000h, 24, 3
 		endif
 
 		if hflip eq 1
-			render_pixel_data 0ff000000h, 24, 0
-			render_pixel_data 000ff0000h, 16, 1
-			render_pixel_data 00000ff00h, 08, 2
-			render_pixel_data 0000000ffh, 00, 3
+			store_pixel_data 0ff000000h, 24, 0
+			store_pixel_data 000ff0000h, 16, 1
+			store_pixel_data 00000ff00h, 08, 2
+			store_pixel_data 0000000ffh, 00, 3
 		endif
 
 		pop rbx
 		add rbx, 4
+		mov dword ptr [rdx].state.sprite_pending_count, 4
 		mov dword ptr [rdx].state.sprite_wait, 4+1 ; +1 for post vram read cycle
+		draw_word_now 4
 	endif
 
 	cmp ebx, sprite_width_px

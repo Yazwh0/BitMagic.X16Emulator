@@ -964,6 +964,18 @@ public class Emulator : IDisposable
         public uint Sprite_Depth = 0;
         public uint Sprite_CollisionMask = 0;
 
+        // the sprite word being drawn, a pixel a dot as VERA does (State.asm)
+        public ulong Sprite_Pending_Pixels = 0;
+        public int Sprite_Pending_X = 0;
+        public uint Sprite_Pending_Index = 0;
+        public uint Sprite_Pending_Count = 0;
+        public uint Sprite_Pending_Depth = 0;
+        public uint Sprite_Pending_Mask = 0;
+        public uint Sprite_Pending_Id = 0;
+        public uint Sprite_Half = 0;
+        public int Sprite_Read_X = -1;
+        public uint Sprite_Swap_Read_X = 0;
+
         public ushort Fx_Addr1_Pending = 0;
         public ushort Layer0_Tile_HShift = 0;
         public ushort Layer0_Tile_VShift = 0;

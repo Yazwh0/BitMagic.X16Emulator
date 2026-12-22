@@ -706,7 +706,6 @@ restart_layer_fetch macro num
     je done                                         ; line already complete
 
     mov dword ptr [rdx].state.layer&num&_tiledone, -1
-    mov dword ptr [rdx].state.layer&num&_tilecount, 0
 
     layer_start_fetch num
 done:

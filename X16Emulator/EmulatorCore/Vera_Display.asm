@@ -806,7 +806,6 @@ layer_reset macro n
 	layer_latch_line n
 	layer_line_carry n
 	mov dword ptr [rdx].state.layer&n&_x, 0
-	mov dword ptr [rdx].state.layer&n&_tilecount, 0
 	mov dword ptr [rdx].state.layer&n&_tiledone, -1
 	layer_line_start n
 	layer_start_fetch n

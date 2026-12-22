@@ -940,8 +940,6 @@ public class Emulator : IDisposable
         public uint Layer1_Width = 0;
         public uint Layer0_Mask = 0;
         public uint Layer1_Mask = 0;
-        public uint Layer0_TileCount = 0;
-        public uint Layer1_TileCount = 0;
         public uint Layer0_Wait = 0;
         public uint Layer1_Wait = 0;
         public uint Layer0_TileDone = 0;

@@ -137,7 +137,6 @@ handle0_fetch_map:
 	mov r13d, dword ptr [rdx].state.layer0_mapAddress
 	call [rdx].state.layer0_fetchmap
 	mov [rdx].state.layer0_mapdata, eax
-	mov [rdx].state.layer0_tilecount, ebx
 	jmp handle0_fetch_map_wait
 
 handle0_fetch_map_wait: ; todo: move reads to here
@@ -354,7 +353,6 @@ handle1_fetch_map:
 	mov r13d, dword ptr [rdx].state.layer1_mapAddress
 	call [rdx].state.layer1_fetchmap
 	mov [rdx].state.layer1_mapdata, eax
-	mov [rdx].state.layer1_tilecount, ebx
 	jmp handle1_fetch_map_wait
 
 handle1_fetch_map_wait: ; todo: move reads to here

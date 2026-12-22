@@ -399,8 +399,6 @@ state struct
 	layer1_width			dword ?
 	layer0_mask				dword ?
 	layer1_mask				dword ?
-	layer0_tilecount		dword ?
-	layer1_tilecount		dword ?
 	layer0_wait				dword ?
 	layer1_wait				dword ?
 	layer0_tiledone			dword ?

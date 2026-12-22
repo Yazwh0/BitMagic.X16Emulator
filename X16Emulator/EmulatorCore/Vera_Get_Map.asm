@@ -20,8 +20,7 @@
 ; r11: x
 ; r12: y
 ; returns
-; eax: tile information
-; rbx: tile count, 1 if both should be used, 0 if only ax (for scrolling offset)
+; eax: tile information, for this tile and its neighbour: the tile fetch picks which
 
 get_map_data macro map_height, map_width, tile_height, tile_width
 	local m_height_px, m_width_px
@@ -66,7 +65,6 @@ get_map_data macro map_height, map_width, tile_height, tile_width
 	and ebx, m_width_px - 1			; constrain to map
 	add eax, ebx
 
-	mov ebx, 1						; the tile fetch picks the entry (layer_select_entry)
 	and eax, 0fffffffeh				; the 32-bit word holding this entry and its neighbour, as VERA reads it
 
 	lea rax, [r13 + rax * 2]		; VRAM Address + position * 2

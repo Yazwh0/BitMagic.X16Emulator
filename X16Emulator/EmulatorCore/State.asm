@@ -425,7 +425,22 @@ state struct
 	sprite_depth			dword ?
 	sprite_collision_mask	dword ?
 
-	
+	; VERA draws a sprite's fetched word a pixel a clock: the word's pixels still to draw, one a dot
+	sprite_pending_pixels	qword ?		; the colours in drawing order, palette offset applied, 0 transparent
+	sprite_pending_x		dword ?		; the screen x of the word's first pixel (signed)
+	sprite_pending_index	dword ?		; the next pixel to draw
+	sprite_pending_count	dword ?		; pixels still to draw
+	sprite_pending_depth	dword ?
+	sprite_pending_mask		dword ?		; collision mask
+	sprite_pending_id		dword ?		; the sprite's number + 1, for the debug view
+	sprite_half				dword ?		; the half of the line buffer the sprites draw into, 0 or 800h: swapped on
+										; dot 796, ahead of r15, as VERA's sprite renderer draws on the clock it
+										; swaps line buffers (renderstep_sprite_swap)
+	sprite_read_x			dword ?		; on the swap dot, where VERA reads the pixel underneath: the composer's
+										; index, as it reads a clock ahead and the RAMs swap over. -1 otherwise
+	sprite_swap_read_x		dword ?		; the composer's index at the end of the line (scaled x, held at 640)
+
+
 
 	fx_addr1_pending		word ?		; a DCSEL 4 position was written outside polygon and affine mode: ADDR1 is
 										; worked out when FX_CTRL next selects one of them, as VERA does

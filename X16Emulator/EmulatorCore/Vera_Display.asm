@@ -163,15 +163,21 @@ done:
 	or word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_FIRST
 endm
 
-LAYER_SWAP_PIXEL		equ 795			; a pixel of a word on dot d + its position lands in the next line's buffer from here,
-LAYER_LAST_PIXEL		equ 797			; as VERA swaps line buffers first, and isn't drawn at all from here, as the next
-										; line's start resets VERA's pixel renderer (both tuned against the RTL)
+LAYER_SWAP_PIXEL		equ 796			; a pixel of a word on dot d + its position lands in the next line's buffer from here,
+LAYER_LAST_PIXEL		equ 799			; as VERA swaps line buffers first, and isn't drawn at all from here, as the next
+										; line's start resets VERA's pixel renderer
 
 ; Calls layer N's renderer for the word. VERA draws a pixel a clock, so near the end of the line the last pixels of a
 ; word go into the next line's buffer, or aren't drawn at all. The emulator draws the word at once, so those are moved
 ; or put back as they were. eax returns the pixels drawn.
 layer_render_call macro n
-	local full, each, next, skip, move, put_back, done, finished
+	local on_screen, full, each, next, skip, move, put_back, done, finished
+	cmp dword ptr [rdx].state.layer&n&_x, 640
+	jl on_screen
+	layer_set_busy n						; the word after the line's last (layer_past_end): taken, but not drawn
+	mov eax, r8d
+	jmp finished
+on_screen:
 	movzx r8d, word ptr [rdx].state.beam_x
 	cmp r8d, LAYER_SWAP_PIXEL - 32
 	jl full
@@ -221,7 +227,8 @@ done:
 finished:
 endm
 
-; A line starts. A layer that ran out of time on the line before still holds a word it fetched but didn't draw.
+; A line starts. A layer can still hold a word it fetched but didn't draw: it ran out of time on the line before, or it
+; finished the line and the word is the next one along (layer_past_end).
 ; VERA's line start resets the pixel renderer, but the fetch state machine is still in RENDER and sees it free on the
 ; same clock, so it draws that word first, from the line's scroll start, and the line's own words follow a word later
 ; (layer_renderer.v, line_render_start). r15 is the new line's buffer, layer N's x not yet reset.
@@ -236,9 +243,8 @@ layer_line_carry macro n
 	cmp r8d, STATE_RENDER_BITMAP
 	jne done
 check:
-	mov eax, dword ptr [rdx].state.layer&n&_x
-	cmp eax, 640
-	jge done								; it finished the line, so VERA has stopped (WAIT_START)
+	cmp dword ptr [rdx].state.layer&n&_wait, 0
+	jne done								; the word's still on its way from VRAM, so it's lost
 
 	layer_set_busy n						; r8 is the word's pixels, and VERA draws them over the next clocks
 	mov word ptr [rdx].state.layer&n&_carry, r8w
@@ -1897,7 +1903,7 @@ REPT 479
 	ENDM
 	db 9			; dot 796
 	db 10			; dot 797
-	db 0
+	db 12			; dot 798
 	db 5
 ENDM
 
@@ -1908,7 +1914,7 @@ ENDM
 REPT 158
 	db 12
 ENDM
-db 0			; dot 798
+db 12			; dot 798
 db 13			; dot 799: no line start follows
 
 ; 480 lines done, end of visible area: on line 480 a layer that hadn't finished line 479's render carries on
@@ -1938,7 +1944,7 @@ REPT 155
 ENDM
 db 9			; dot 796
 db 10			; dot 797
-db 0
+db 12			; dot 798
 db 6
 
 .code

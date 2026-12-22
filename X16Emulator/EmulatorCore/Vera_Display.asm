@@ -897,10 +897,6 @@ renderstep_next_frame proc
 	mov word ptr [rdx].state.beam_y, r12w
 	xor r9, r9
 
-	; nothing carries over from line 0
-	mov dword ptr [rdx].state.layer0_state, STATE_WAIT_START
-	mov dword ptr [rdx].state.layer1_state, STATE_WAIT_START
-
 	xor r15, 0100000000000b	; flip top bit
 	and r15, 0100000000000b	; and clear count
 	start_line

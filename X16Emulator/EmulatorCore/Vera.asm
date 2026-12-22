@@ -1594,7 +1594,7 @@ endm
 ; rsi			pushed by the caller, popped here
 vera_port_access macro port, doublestep, write_value
     local no_read_breakpoint, no_write_breakpoint, breakpoint_step_loop, read_loop, read_loop_done, no_fx_step, not_fx, set_address
-    local poke_check, poke_done, line_draw, affine, not_poly, store_port
+    local poke_check, poke_done, line_draw, affine, not_poly, port_stored
 
     vera_port_fields port
 
@@ -1754,12 +1754,12 @@ vera_port_access macro port, doublestep, write_value
         vera_port_step port						; perform second step
     endif
 
-    store_port:
     mov port_address, rdi
 
     mov r13b, byte ptr [rax+rdi]
     mov [rsi+rbx], r13b							; store in ram
 
+    port_stored:
     xor r13, r13								; clear r13b, as we use this to detect if we need to call vera
 
     cmp [rdx].state.addrsel, port
@@ -1789,7 +1789,8 @@ set_address:
         jne poke_done
 
         ; write the value's bits 7:6 pick which 2 bits of the byte at ADDR1 get the cache byte's 2 bits. ADDR1 doesn't
-        ; move, and nibbles, transparency and cache writes don't apply.
+        ; move, and nibbles, transparency and cache writes don't apply. The byte is the one DATA1 already holds (r12b),
+        ; and as ADDR1 doesn't move VERA doesn't fetch it again, so DATA1 still reads as it was before the poke.
         mov dword ptr [rdx].state.fx_2bit_poke, 0
         movzx ecx, byte ptr [rsi+rbx]
         shr ecx, 6
@@ -1804,11 +1805,12 @@ set_address:
         and ecx, r13d
         not r13d
         mov rax, [rdx].state.vram_ptr
-        and r13b, byte ptr [rax + rdi]
+        and r13b, r12b
         or r13b, cl
         mov byte ptr [rax + rdi], r13b
+        mov byte ptr [rsi + rbx], r12b
         vera_dataupdate_stuctures
-        jmp store_port
+        jmp port_stored
     endif
 endm
 

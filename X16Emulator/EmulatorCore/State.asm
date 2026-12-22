@@ -486,6 +486,8 @@ state struct
 	layer1_carry			word ?		; of time on, as VERA draws that line's leftover word first (layer_line_carry)
 	layer0_skip				word ?		; words still to fetch that are all left of the screen (layer_line_start)
 	layer1_skip				word ?
+	layer0_fetch			word ?		; as layerN_enable, but for the layer's use of VRAM: a write to DC_VIDEO gets there a dot sooner
+	layer1_fetch			word ?
 	layer1_tile_hshift		word ?
 	layer1_tile_vshift		word ?
 	layer1_map_hshift		word ?

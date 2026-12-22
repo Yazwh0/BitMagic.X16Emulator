@@ -44,6 +44,38 @@ w8:
 	and r10d, 1
 endm
 
+; VERA's pixel renderer draws one pixel of layer N's word a clock. r8 = the pixels it had left before this one.
+layer_draw_pixel macro n
+	local idle
+	movzx r8d, word ptr [rdx].state.layer&n&_busy
+	test r8d, r8d
+	jz idle
+	dec word ptr [rdx].state.layer&n&_busy
+idle:
+endm
+
+; Layer N's last word on screen has been started: r11 is its x, 640 or more, and r8 is from layer_draw_pixel. VERA
+; finishes the line when the pixel at x 639 is drawn (line_done), and only stops once it has a word ready to draw, so
+; until then it carries on fetching. A word that's ready as the next line starts is carried into it (layer_line_carry).
+; Goes to done if there's nothing to do on this dot. Uses eax.
+layer_past_end macro n, done
+	local carry_on, ready
+	mov eax, [rdx].state.layer&n&_state
+	cmp eax, STATE_WAIT_START
+	je done
+	cmp eax, STATE_RENDER_TILE
+	je ready
+	cmp eax, STATE_RENDER_BITMAP
+	jne carry_on
+ready:
+	lea eax, [r11d - 640]					; the word's pixels off the screen
+	cmp r8d, eax
+	jg carry_on
+	mov [rdx].state.layer&n&_state, STATE_WAIT_START
+	jmp done
+carry_on:
+endm
+
 render_layers_to_buffer proc
 ;
 ; RENDERING TO BUFFER
@@ -55,16 +87,6 @@ render_layers_to_buffer proc
 	mov r12d, dword ptr [rdx].state.scale_y
 	shr r12, 16							; adjust to actual value
 
-	; the pixel renderers draw one pixel of their word a clock
-	cmp word ptr [rdx].state.layer0_busy, 0
-	je layer0_not_busy
-	dec word ptr [rdx].state.layer0_busy
-layer0_not_busy:
-	cmp word ptr [rdx].state.layer1_busy, 0
-	je layer1_not_busy
-	dec word ptr [rdx].state.layer1_busy
-layer1_not_busy:
-
 	;
 	; Render next lines
 	;
@@ -73,13 +95,16 @@ layer1_not_busy:
 	; Layer 0
 	;
 
+	layer_draw_pixel 0
 	mov eax, [rdx].state.layer0_wait
 	test eax, eax
 	jnz layer0_waiting
 
 	mov r11d, dword ptr [rdx].state.layer0_x
-	cmp r11d, 640			; optimised check, todo: actual limit is in renderer from buffer
-	jge layer0_done
+	cmp r11d, 640
+	jl layer0_on_screen
+	layer_past_end 0, layer0_done
+layer0_on_screen:
 	
 	push r12
 	push r15
@@ -290,13 +315,16 @@ layer0_done:
 	;
 	; Layer 1
 	;
+	layer_draw_pixel 1
 	mov eax, [rdx].state.layer1_wait
 	test eax, eax
 	jnz layer1_waiting
 		
 	mov r11d, dword ptr [rdx].state.layer1_x
 	cmp r11d, 640
-	jge layer1_done
+	jl layer1_on_screen
+	layer_past_end 1, layer1_done
+layer1_on_screen:
 
 	push r12
 	push r15

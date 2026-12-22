@@ -464,7 +464,8 @@ state struct
 	video_off_dot			qword 2 dup (?)
 	video_off_planes		dword 12 dup (?)
 
-	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
+	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot, in a core
+	; built with /p:VeraTrace=true
 	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
 	trace_line				dword ?		; the line traced, the last time it's drawn
 

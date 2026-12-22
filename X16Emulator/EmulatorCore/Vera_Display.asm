@@ -483,10 +483,12 @@ render_procs:
 	qword renderstep_line_runs_on - render_procs
 
 renders_end::
+ifdef VERA_TRACE
 	cmp qword ptr [rdx].state.trace_ptr, 0
 	je no_trace
 	call trace_dot
 no_trace:
+endif
 	;
 	; VRAM Counter
 	;
@@ -524,7 +526,9 @@ vera_render_display_to endp
 
 
 ; A record of the renderers for the dot just done (r9 - 1), if it's on the traced line: each layer's state, x, busy and
-; wait, VRAM's wait and the sprites' wait and pending pixels. X16E --trace-line writes them out.
+; wait, VRAM's wait and the sprites' wait and pending pixels. X16E --trace-line writes them out. Only in a core built
+; with /p:VeraTrace=true.
+ifdef VERA_TRACE
 TRACE_RECORD equ 40
 trace_dot proc
 	push rax
@@ -579,6 +583,7 @@ done_pop:
 	pop rax
 	ret
 trace_dot endp
+endif
 
 vera_initialise_palette proc	
 	xor rax, rax

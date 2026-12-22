@@ -1427,15 +1427,12 @@ public class Emulator : IDisposable
         _state.VeraFlashWritten = 0;
     }
 
-    /// <summary>
-    /// Writes all of VERA's flash to a file.
-    /// </summary>
     private IntPtr _trace = IntPtr.Zero;
     private const int TraceRecord = 40;
 
     /// <summary>
     /// Records the renderers' state for every dot of a line (the last time it's drawn), for checking VERA's timing
-    /// against its Verilog. A line under 0 turns it off.
+    /// against its Verilog. A line under 0 turns it off. Needs a core built with /p:VeraTrace=true.
     /// </summary>
     public void SetTraceLine(int line)
     {
@@ -1447,13 +1444,15 @@ public class Emulator : IDisposable
         }
         if (_trace == IntPtr.Zero)
             _trace = System.Runtime.InteropServices.Marshal.AllocHGlobal(800 * TraceRecord);
+        unsafe { new Span<byte>((void*)_trace, 800 * TraceRecord).Fill(0xff); }     // so GetTrace can tell if it was written
         _state.Trace_Ptr = (ulong)_trace;
         _state.Trace_Line = line;
     }
 
     /// <summary>
     /// The trace from SetTraceLine as text, a dot a line: layer 0 and 1's state, x, busy and wait, VRAM's wait, and the
-    /// sprites' wait and pixels still to draw.
+    /// sprites' wait and pixels still to draw. Empty if nothing was traced: the line wasn't drawn, or the core was
+    /// built without the trace.
     /// </summary>
     public string GetTrace()
     {
@@ -1461,6 +1460,8 @@ public class Emulator : IDisposable
             return "";
         var data = new byte[800 * TraceRecord];
         System.Runtime.InteropServices.Marshal.Copy(_trace, data, 0, data.Length);
+        if (BitConverter.ToInt32(data, 0) == -1)
+            return "";
         var text = new System.Text.StringBuilder("x l0_state l0_x l0_busy l0_wait l1_state l1_x l1_busy l1_wait vram_wait sprite_wait sprite_pending l0_tilebase l0_hscroll\n");
         for (var x = 0; x < 800; x++)
         {
@@ -1473,6 +1474,9 @@ public class Emulator : IDisposable
         return text.ToString();
     }
 
+    /// <summary>
+    /// Writes all of VERA's flash to a file.
+    /// </summary>
     public void SaveVeraFlash(string filename)
     {
         var folder = Path.GetDirectoryName(Path.GetFullPath(filename));

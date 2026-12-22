@@ -1018,6 +1018,8 @@ public class Emulator : IDisposable
         public ushort Layer1_Carry = 0;
         public ushort Layer0_Skip = 0;
         public ushort Layer1_Skip = 0;
+        public ushort Layer0_Fetch = 0;
+        public ushort Layer1_Fetch = 0;
         public ushort Layer1_Tile_HShift = 0;
         public ushort Layer1_Tile_VShift = 0;
         public ushort Layer1_Map_HShift = 0;

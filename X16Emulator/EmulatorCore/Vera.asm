@@ -822,6 +822,11 @@ addr_done:
     ;
     ; DC_xxx + DC_ Video Settings
     ;
+    movzx eax, byte ptr [rdx].state.layer0_enable
+    mov word ptr [rdx].state.layer0_fetch, ax
+    movzx eax, byte ptr [rdx].state.layer1_enable
+    mov word ptr [rdx].state.layer1_fetch, ax
+
     lea rax, dc_sel_table
     add rax, [rax + r13 * 8]
     jmp rax
@@ -2359,15 +2364,22 @@ dc_sel0:
     and r13, 01111111b
     mov byte ptr [rsi+rbx], r13b
 
+    ; the layers' use of VRAM changes now, and what's shown a dot later (vera_render_display_write)
     xor rax, rax
     bt r13, 4
     setc al
-    mov byte ptr [rdx].state.layer0_enable, al 
-
+    mov word ptr [rdx].state.layer0_fetch, ax
     xor rax, rax
     bt r13, 5
     setc al
-    mov byte ptr [rdx].state.layer1_enable, al 
+    mov word ptr [rdx].state.layer1_fetch, ax
+    mov eax, WRITE_LATENCY_REGISTER
+    call vera_render_display_at
+
+    movzx eax, word ptr [rdx].state.layer0_fetch
+    mov byte ptr [rdx].state.layer0_enable, al
+    movzx eax, word ptr [rdx].state.layer1_fetch
+    mov byte ptr [rdx].state.layer1_enable, al
 
     xor rax, rax
     bt r13, 6

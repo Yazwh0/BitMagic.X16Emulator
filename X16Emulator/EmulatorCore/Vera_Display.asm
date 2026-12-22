@@ -80,6 +80,10 @@ layer_word_pixels_bitmap:
 layer_word_pixels_tile:
 	db 8, 16,  8, 16,  8, 8,  4, 4
 
+; The bits of the line number that pick a line of the tile out of its word, by colour depth and tile width
+layer_word_lines:
+	db 3, 1,  1, 0,  0, 0,  0, 0
+
 ; r8 = the pixels in layer N's words. Uses r10.
 layer_word_pixels macro n
 	local tile, done
@@ -341,23 +345,32 @@ endm
 ; but leaves the request for the bus up, so if the bus is free on the next clock the old request is done, a clock before
 ; the new one would be, and its word is taken as the line's first: the map word, or a bitmap's first pixels
 ; (layer_renderer.v, bus_strobe_r). The word's read here, and STATE_FETCH_LEFTOVER takes it if the bus is free.
+; If it has a tile's word to draw instead, layer_line_carry draws it, but VERA picks the line out of the word as it starts
+; to draw, so where a word holds more than one line of the tile it's the new line's pixels.
 ; r12d is the line, from start_line. Before layer N's reset, as it's the old line's position that's read.
 layer_line_fetch macro n
-	local waiting, tile, map, bitmap, read, taken, done
+	local same_line, waiting, carried, left_over, tile, map, bitmap, read, taken, done
 	cmp dword ptr [rdx].state.layer&n&_wait, 0
 	jne done							; it's just had the bus, so the request's down
 	mov eax, [rdx].state.layer&n&_state
 	cmp eax, STATE_FETCH_MAP
 	jl done
-	cmp eax, STATE_RENDER_TILE
-	je done
 	cmp eax, STATE_RENDER_BITMAP
 	jge done
 
 	push rsi
 	push r12
-	mov ebx, r12d
-	mov r12d, [rdx].state.scale_y
+	movzx r8d, word ptr [rdx].state.dc_vstart
+	mov r13d, [rdx].state.scale_y
+	cmp r12d, r8d
+	mov r12d, r13d						; r12d the line it was on, r13d the new one
+	jl same_line						; the first line, the scaled line stays at 0
+	add r13d, [rdx].state.dc_vscale
+same_line:
+	shr r12d, 16
+	shr r13d, 16
+	cmp eax, STATE_RENDER_TILE
+	je carried
 	cmp eax, STATE_FETCH_MAP_WAIT
 	je waiting
 	cmp eax, STATE_FETCH_TILE_WAIT
@@ -366,22 +379,34 @@ layer_line_fetch macro n
 	je waiting
 	cmp eax, STATE_FETCH_BITMAP			; a bitmap's address is counted up from the last line's
 	je read
-
-	; the address of a tile or map fetch is worked out on this clock, with the new line's number
-	movzx r8d, word ptr [rdx].state.dc_vstart
-	cmp ebx, r8d
-	jl read								; the first line, the scaled line stays at 0
-	add r12d, [rdx].state.dc_vscale
+	mov r12d, r13d						; the address of a tile or map fetch is worked out on this clock
+	jmp read
+carried:
+	movzx r8d, byte ptr [rdx].state.layer&n&_colourDepth
+	add r8d, r8d
+	movzx r10d, byte ptr [rdx].state.layer&n&_tileWidth
+	add r8d, r10d
+	lea r10, layer_word_lines
+	movzx r8d, byte ptr [r10 + r8]
+	test r8d, r8d
+	jz taken
+	movzx r10d, word ptr [rdx].state.layer&n&_vscroll
+	add r12d, r10d
+	add r13d, r10d
+	xor r13d, r12d
+	and r13d, r8d
+	xor r12d, r13d						; the old line, but for which of the word's lines it is
+	sub r12d, r10d
+	and r12d, 0ffffh
 	jmp read
 waiting:
 	cmp dword ptr [rdx].state.vram_wait, 0
 	jne read
-	cmp byte ptr [rdx].state.layer&n&_enable, 0
+	cmp word ptr [rdx].state.layer&n&_fetch, 0
 	je read
 	add dword ptr [rdx].state.vram_wait, 1	; it gets the bus on this clock, so the word's lost and nothing's left over
 	jmp taken
 read:
-	shr r12d, 16
 	mov r11d, dword ptr [rdx].state.layer&n&_x
 	movzx r8d, word ptr [rdx].state.layer&n&_carry
 	sub r11d, r8d
@@ -393,7 +418,15 @@ read:
 	jne taken							; the mode changed since, not handled
 	cmp eax, STATE_FETCH_TILE
 	jl map
+	push rax
 	layer_read_tile n
+	pop rax
+	cmp eax, STATE_RENDER_TILE
+	jne left_over
+	mov [rdx].state.layer&n&_tiledata, ebx
+	sub dword ptr [rdx].state.vram_wait, 1	; it had the bus for this already
+	jmp taken
+left_over:
 	mov rax, [rdx].state.vram_ptr		; the whole word VERA reads, the renderers only need the line's part of it
 	sub rsi, rax
 	and rsi, 1fffch
@@ -521,11 +554,16 @@ vera_render_display_write proc
 	cmp byte ptr [rdx].state.dcsel, 0
 	jne not_composer
 	cmp rbx, 09F2Ah
-	jb not_composer
+	jb video
 	cmp rbx, 09F2Bh
 	ja not_composer
 composer:
 	mov eax, WRITE_LATENCY_PALETTE
+	jmp vera_render_display_to
+video:
+	; DC_VIDEO turns the layers' use of VRAM on or off as it's written, a dot before it shows. vera_update_9f29 draws that
+	; dot (BitMagic.VeraTest, timing_write_cycle_layer)
+	mov eax, CPU_BUS_DATA
 	jmp vera_render_display_to
 not_composer:
 
@@ -864,10 +902,55 @@ renderstep_layers_read proc
 	jmp renders_end
 renderstep_layers_read endp
 
-; The layers only, nothing on the display: the end of line 479 and line 480, where a layer that hasn't finished its
-; line carries on until it does.
+; Jumps to target if VERA doesn't start drawing a line on line y (composer.v, line_render_start). It draws a line ahead, so
+; it starts from the line before VSTART, to VSTOP, on the display's 480 lines, and only while the scaled line is under
+; 480. y is a register, -1 for the line before the frame. Uses eax.
+line_starts macro y, target
+	local starts, check_scale
+	cmp y, 480
+	jge target
+	movzx eax, word ptr [rdx].state.dc_vstop
+	cmp y, eax
+	jge target
+	movzx eax, word ptr [rdx].state.dc_vstart
+	cmp y, eax
+	jge check_scale
+	dec eax
+	cmp y, eax
+	jne target
+	jmp starts							; the line before VSTART: the first line, whatever the scaled line was
+check_scale:
+	cmp word ptr [rdx + 2].state.scale_y, 480
+	jae target
+starts:
+endm
+
+; Goes to draw unless layer N has nothing to do until a line starts, as it's finished, or until it's turned on, as it's off
+; and waiting for the bus. Uses eax and r8.
+layer_can_draw macro n, draw
+	local idle
+	mov eax, dword ptr [rdx].state.layer&n&_state
+	test eax, eax							; STATE_WAIT_START
+	jz idle
+	cmp word ptr [rdx].state.layer&n&_fetch, 0
+	jne draw
+	cmp word ptr [rdx].state.layer&n&_busy, 0
+	jne draw
+	mov r8d, (1 shl STATE_FETCH_MAP_WAIT) or (1 shl STATE_FETCH_TILE_WAIT) or (1 shl STATE_FETCH_BITMAP_WAIT)
+	bt r8d, eax
+	jnc draw
+idle:
+endm
+
+; The layers only, nothing on the display: the end of line 479 and the blank lines, where a layer that hasn't finished
+; its line carries on until it does. One that's been turned off for a while can have a lot of it left.
 renderstep_layers_to_buffer proc
+	layer_can_draw 0, draw
+	layer_can_draw 1, draw
+	jmp drawn								; as on nearly all the blank dots
+draw:
 	call render_layers_to_buffer
+drawn:
 
 	mov r11d, dword ptr [rdx].state.scale_x
 	mov eax, [rdx].state.dc_hscale
@@ -880,13 +963,22 @@ renderstep_layers_to_buffer proc
 	jmp renders_end
 renderstep_layers_to_buffer endp
 
-; The end of line 479: the line buffers swap, but no line start follows, so the layers aren't reset or cut off: what
-; they draw now goes into the other buffer, at the same x (line 480 writes x 638 and 639 of a starved line there).
+; The end of line 479 and the blank lines: the line buffers swap, but no line start follows, so the layers aren't reset
+; or cut off: what they draw now goes into the other buffer, at the same x (line 480 writes x 638 and 639 of a starved
+; line there). Line 523's end is a line start again, so that one does cut them off.
 renderstep_line_runs_on proc
+	call render_layers_to_buffer			; it's a dot like any other to them
+
 	xor r15, 0100000000000b	; flip top bit
 	and r15, 0100000000000b	; and clear count
 	mov word ptr [rdx].state.beam_x, 0
 	add r9, 1
+	cmp r9, 523 * 800
+	jne runs_on
+	mov r12d, -1							; as renderstep_reset_buffer
+	line_starts r12d, runs_on
+	mov dword ptr [rdx].state.layers_run_on, 0
+runs_on:
 	jmp renders_end
 renderstep_line_runs_on endp
 
@@ -932,29 +1024,6 @@ renderstep_sprite_stop proc
 	mov dword ptr [rdx].state.sprite_wait, 0ffffh
 	jmp renderstep_all_to_buffer
 renderstep_sprite_stop endp
-
-; Jumps to target if VERA doesn't start drawing a line on line y (composer.v, line_render_start). It draws a line ahead, so
-; it starts from the line before VSTART, to VSTOP, on the display's 480 lines, and only while the scaled line is under
-; 480. y is a register, -1 for the line before the frame. Uses eax.
-line_starts macro y, target
-	local starts, check_scale
-	cmp y, 480
-	jge target
-	movzx eax, word ptr [rdx].state.dc_vstop
-	cmp y, eax
-	jge target
-	movzx eax, word ptr [rdx].state.dc_vstart
-	cmp y, eax
-	jge check_scale
-	dec eax
-	cmp y, eax
-	jne target
-	jmp starts							; the line before VSTART: the first line, whatever the scaled line was
-check_scale:
-	cmp word ptr [rdx + 2].state.scale_y, 480
-	jae target
-starts:
-endm
 
 ; Layer N starts fetching a line in its mode, unless there's a fetch left over (layer_line_fetch). Uses eax and ebx.
 layer_start_fetch macro n
@@ -1069,14 +1138,14 @@ renderstep_next_frame proc
 	jmp renders_end
 renderstep_next_frame endp
 
-; The end of line 523: line 524 draws line 0. VERA swaps the line buffers on the blank lines too, 44 times since line
-; 480, so it draws into the half line 480 did
+; The end of line 523: line 524 draws line 0
 renderstep_reset_buffer proc
 	inc word ptr [rdx].state.beam_y
 	add r9, 1
 
 	mov dword ptr [rdx].state.scale_y, 0
-	and r15, 0100000000000b	; clear count
+	xor r15, 0100000000000b	; flip top bit
+	and r15, 0100000000000b	; and clear count
 	mov r12d, -1
 	start_line
 	call clear_sprite_buffer		; line 523 draws nothing, so there's no dot 640 to clear it
@@ -2076,19 +2145,17 @@ ENDM
 db 12			; dot 798
 db 13			; dot 799: no line start follows
 
-; 480 lines done, end of visible area: on line 480 a layer that hadn't finished line 479's render carries on
-REPT 800
-	db 12
-ENDM
-REPT 42
-	REPT 800
-		db 0
+; 480 lines done, end of visible area: a layer that hadn't finished line 479's render carries on, for as long as it takes
+REPT 43
+	REPT 799
+		db 12
 	ENDM
+	db 13
 ENDM
 
 ; second to last line
 REPT 799
-	db 0
+	db 12
 ENDM
 db 7	; scale reset + line end
 

@@ -20,7 +20,7 @@ layer_take_leftover macro n
 	local no_bus, bitmap, no_bus_bitmap, done
 	cmp dword ptr [rdx].state.vram_wait, 0
 	jne no_bus
-	cmp byte ptr [rdx].state.layer&n&_enable, 0
+	cmp word ptr [rdx].state.layer&n&_fetch, 0
 	je no_bus
 	add dword ptr [rdx].state.vram_wait, 1
 	mov [rdx].state.layer&n&_wait, 1
@@ -158,7 +158,7 @@ handle0_fetch_map:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
-	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer0_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer0_complete
 
 	layer_read_map 0
@@ -174,7 +174,7 @@ handle0_fetch_tile:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
-	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer0_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer0_complete
 
 	layer_read_tile 0
@@ -254,7 +254,7 @@ handle0_fetch_bitmap:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer0_complete
-	cmp byte ptr [rdx].state.layer0_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer0_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer0_complete
 
 	layer_read_bitmap 0
@@ -371,7 +371,7 @@ handle1_fetch_map:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
-	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer1_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer1_complete
 
 	layer_read_map 1
@@ -387,7 +387,7 @@ handle1_fetch_tile:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
-	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer1_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer1_complete
 
 	layer_read_tile 1
@@ -466,7 +466,7 @@ handle1_fetch_bitmap:
 	mov ebx, dword ptr [rdx].state.vram_wait	; cant render anything while waiting on the bus.
 	test ebx, ebx
 	jnz layer1_complete
-	cmp byte ptr [rdx].state.layer1_enable, 0	; off: VERA never asks for the bus, so it waits here
+	cmp word ptr [rdx].state.layer1_fetch, 0	; off: VERA never asks for the bus, so it waits here
 	je layer1_complete
 
 	layer_read_bitmap 1

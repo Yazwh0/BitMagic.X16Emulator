@@ -28,6 +28,7 @@
 ; r10 : x position through tile
 ; r13 : width
 ; r14 : x mask
+; rsi : where the tile data was read from
 get_tile_data macro tile_height, tile_width, colour_depth
 	local t_height_px, t_width_px, t_colour_size, t_size_shift, t_tile_mask, t_multiplier, t_colour_mask, t_tile_shift, t_tile_x_mask, t_height_invert_mask, position_found, has_data, test_bypass
 
@@ -177,7 +178,8 @@ get_tile_data macro tile_height, tile_width, colour_depth
 	endif
 
 	and rbx, 01ffffh
-	mov ebx, dword ptr [rsi + rbx]				; set ebx 32bits worth of values
+	add rsi, rbx
+	mov ebx, dword ptr [rsi]					; set ebx 32bits worth of values
 
 	if colour_depth eq 0 or colour_depth eq 1
 		mov r13d, t_width_px						; return width -- not needed for 4 or 8 bpp

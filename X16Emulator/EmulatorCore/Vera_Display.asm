@@ -1117,11 +1117,9 @@ output_off:
 	; keep what this dot would have shown, for when the output comes back on (video_output_changed)
 	mov rax, r9
 	and eax, 1
-	lea r8, video_off_saved_pos
-	mov [r8 + rax * 8], r9
+	mov [rdx + rax * 8].state.video_off_dot, r9
 	imul eax, eax, 24
-	lea r8, video_off_saved
-	add r8, rax
+	lea r8, [rdx + rax].state.video_off_planes
 	mov ebx, dword ptr [rdi + r9 * 4 + BACKGROUND]
 	mov dword ptr [r8], ebx
 	mov ebx, dword ptr [rdi + r9 * 4 + SPRITE_L1]
@@ -1176,12 +1174,10 @@ next:
 turn_on:
 	mov r10, r9
 	and r10d, 1
-	lea r8, video_off_saved_pos
-	cmp [r8 + r10 * 8], r9
+	cmp [rdx + r10 * 8].state.video_off_dot, r9
 	jne step								; not one that was blanked
 	imul r10d, r10d, 24
-	lea r8, video_off_saved
-	add r8, r10
+	lea r8, [rdx + r10].state.video_off_planes
 	mov ebx, dword ptr [r8]
 	mov dword ptr [rdi + r9 * 4 + BACKGROUND], ebx
 	mov ebx, dword ptr [r8 + 4]
@@ -1206,11 +1202,6 @@ done:
 	pop rbx
 	ret
 video_output_changed endp
-
-.data
-video_off_saved_pos qword -1, -1		; the dots kept by output_off, one for odd and one for even
-video_off_saved dword 12 dup (0)		; their six planes
-.code
 
 render_sprites_to_buffer proc
 	;

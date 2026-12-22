@@ -991,6 +991,16 @@ public class Emulator : IDisposable
         public uint Layer1_Column_Odd = 0;
 
         public uint Layers_Run_On = 0;
+        // the last two dots blanked while the video output is off, and what they'd have shown
+        public long Video_Off_Dot_Even = -1;
+        public long Video_Off_Dot_Odd = -1;
+        public ulong Video_Off_Planes0 = 0;
+        public ulong Video_Off_Planes1 = 0;
+        public ulong Video_Off_Planes2 = 0;
+        public ulong Video_Off_Planes3 = 0;
+        public ulong Video_Off_Planes4 = 0;
+        public ulong Video_Off_Planes5 = 0;
+
         // a per-dot trace of the renderers on one line (X16E --trace-line): 800 records, 0 for none
         public ulong Trace_Ptr = 0;
         public int Trace_Line = -1;

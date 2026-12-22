@@ -459,6 +459,11 @@ state struct
 	layers_run_on			dword ?		; VERA doesn't start a line after this one, so the layers aren't cut off at its
 										; end: they draw on into the next buffer until they finish (start_line)
 
+	; the last two dots blanked while the video output is off, even then odd: which dot, and its six planes, for when the
+	; output comes back on (video_output_changed)
+	video_off_dot			qword 2 dup (?)
+	video_off_planes		dword 12 dup (?)
+
 	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
 	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
 	trace_line				dword ?		; the line traced, the last time it's drawn

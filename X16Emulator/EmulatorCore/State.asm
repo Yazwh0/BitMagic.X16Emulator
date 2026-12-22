@@ -458,9 +458,9 @@ state struct
 	layer0_column_odd		dword ?
 	layer1_column_odd		dword ?
 
-	layers_run_on			dword ?
-	run_on_buffer			dword ?
-	line_no_start			dword ?
+	layers_run_on			dword ?		; VERA doesn't start a line after this one, so the layers aren't cut off at its
+										; end: they draw on into the next buffer until they finish (start_line)
+
 	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot
 	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
 	trace_line				dword ?		; the line traced, the last time it's drawn

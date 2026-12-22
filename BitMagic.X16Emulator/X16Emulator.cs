@@ -993,8 +993,6 @@ public class Emulator : IDisposable
         public uint Layer1_Column_Odd = 0;
 
         public uint Layers_Run_On = 0;
-        public uint Run_On_Buffer = 0;
-        public uint Line_No_Start = 0;
         // a per-dot trace of the renderers on one line (X16E --trace-line): 800 records, 0 for none
         public ulong Trace_Ptr = 0;
         public int Trace_Line = -1;

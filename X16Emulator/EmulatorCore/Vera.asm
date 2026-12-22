@@ -708,11 +708,7 @@ restart_layer_fetch macro num
     mov dword ptr [rdx].state.layer&num&_tiledone, -1
     mov dword ptr [rdx].state.layer&num&_tilecount, 0
 
-    mov eax, STATE_FETCH_MAP
-    mov ebx, STATE_FETCH_BITMAP
-    cmp byte ptr [rdx].state.layer&num&_bitmapMode, 0
-    cmovne eax, ebx
-    mov dword ptr [rdx].state.layer&num&_state, eax
+    layer_start_fetch num
 done:
 endm
 

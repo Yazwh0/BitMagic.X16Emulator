@@ -388,6 +388,43 @@ public class FxModes
         Assert.IsFalse(emulator.VeraFx.TwoBitPoke);
     }
 
+    [TestMethod]
+    public async Task TwoBitPoke_Data1KeepsOldByte()
+    {
+        // VERA doesn't fetch the byte into DATA1 again after a poke, until ADDR1 is set
+        using var emulator = await Run(@"
+                lda #DC_SEL_2
+                sta CTRL
+                lda #6          ; 4-bit, polygon filler
+                sta FX_CTRL
+                lda #1          ; 2-bit polygon
+                sta $9f2a
+                lda #DC_SEL_2 + 1
+                sta CTRL
+                lda #$50
+                sta ADDRx_M
+                lda #$02
+                sta ADDRx_L
+                lda #$40        ; bits 7:6 = 01: bits 5:4
+                sta DATA1
+                ldx DATA1       ; in polygon mode this moves ADDR1, so set all of it again
+                lda #$50
+                sta ADDRx_M
+                lda #$02
+                sta ADDRx_L
+                ldy DATA1",
+            e =>
+            {
+                e.VeraFx.Cache = 0xe4;          // %11 10 01 00
+                e.VeraFx.CacheIndex = 0;
+                e.Vera.Vram[0x5002] = 0xff;
+            });
+
+        Assert.AreEqual(0xef, emulator.Vera.Vram[0x5002], "poked");
+        Assert.AreEqual(0xff, emulator.X, "DATA1 straight after");
+        Assert.AreEqual(0xef, emulator.Y, "DATA1 once ADDR1 is set again");
+    }
+
     // ---- one-byte cache cycling ----
 
     [TestMethod]

@@ -940,8 +940,6 @@ public class Emulator : IDisposable
         public uint Layer1_Width = 0;
         public uint Layer0_Mask = 0;
         public uint Layer1_Mask = 0;
-        public uint Layer0_TileCount = 0;
-        public uint Layer1_TileCount = 0;
         public uint Layer0_Wait = 0;
         public uint Layer1_Wait = 0;
         public uint Layer0_TileDone = 0;
@@ -985,6 +983,27 @@ public class Emulator : IDisposable
         // a sprite's attributes as VERA takes them when it finds the sprite
         public uint Sprite_Address = 0;
         public uint Sprite_Palette_Offset = 0;
+
+        // the map entry each layer's tile fetch chose, and whether its column was odd when drawn
+        public uint Layer0_MapEntry = 0;
+        public uint Layer1_MapEntry = 0;
+        public uint Layer0_Column_Odd = 0;
+        public uint Layer1_Column_Odd = 0;
+
+        public uint Layers_Run_On = 0;
+        // the last two dots blanked while the video output is off, and what they'd have shown
+        public long Video_Off_Dot_Even = -1;
+        public long Video_Off_Dot_Odd = -1;
+        public ulong Video_Off_Planes0 = 0;
+        public ulong Video_Off_Planes1 = 0;
+        public ulong Video_Off_Planes2 = 0;
+        public ulong Video_Off_Planes3 = 0;
+        public ulong Video_Off_Planes4 = 0;
+        public ulong Video_Off_Planes5 = 0;
+
+        // a per-dot trace of the renderers on one line (X16E --trace-line): 800 records, 0 for none
+        public ulong Trace_Ptr = 0;
+        public int Trace_Line = -1;
 
         public ushort Fx_Addr1_Pending = 0;
         public ushort Layer0_Tile_HShift = 0;
@@ -1406,6 +1425,53 @@ public class Emulator : IDisposable
         VeraFlash.Fill(0xff);
         data.CopyTo(VeraFlash);
         _state.VeraFlashWritten = 0;
+    }
+
+    private IntPtr _trace = IntPtr.Zero;
+    private const int TraceRecord = 40;
+
+    /// <summary>
+    /// Records the renderers' state for every dot of a line (the last time it's drawn), for checking VERA's timing
+    /// against its Verilog. A line under 0 turns it off. Needs a core built with /p:VeraTrace=true.
+    /// </summary>
+    public void SetTraceLine(int line)
+    {
+        if (line < 0)
+        {
+            _state.Trace_Ptr = 0;
+            _state.Trace_Line = -1;
+            return;
+        }
+        if (_trace == IntPtr.Zero)
+            _trace = System.Runtime.InteropServices.Marshal.AllocHGlobal(800 * TraceRecord);
+        unsafe { new Span<byte>((void*)_trace, 800 * TraceRecord).Fill(0xff); }     // so GetTrace can tell if it was written
+        _state.Trace_Ptr = (ulong)_trace;
+        _state.Trace_Line = line;
+    }
+
+    /// <summary>
+    /// The trace from SetTraceLine as text, a dot a line: layer 0 and 1's state, x, busy and wait, VRAM's wait, and the
+    /// sprites' wait and pixels still to draw. Empty if nothing was traced: the line wasn't drawn, or the core was
+    /// built without the trace.
+    /// </summary>
+    public string GetTrace()
+    {
+        if (_trace == IntPtr.Zero)
+            return "";
+        var data = new byte[800 * TraceRecord];
+        System.Runtime.InteropServices.Marshal.Copy(_trace, data, 0, data.Length);
+        if (BitConverter.ToInt32(data, 0) == -1)
+            return "";
+        var text = new System.Text.StringBuilder("x l0_state l0_x l0_busy l0_wait l1_state l1_x l1_busy l1_wait vram_wait sprite_wait sprite_pending l0_tilebase l0_hscroll\n");
+        for (var x = 0; x < 800; x++)
+        {
+            int Word(int i) => BitConverter.ToInt32(data, x * TraceRecord + i * 4);
+            var l0 = Word(2);
+            var l1 = Word(5);
+            var spr = Word(7);
+            text.Append($"{x} {Word(0)} {Word(1)} {(l0 >> 16) & 0xffff} {l0 & 0xffff} {Word(3)} {Word(4)} {(l1 >> 16) & 0xffff} {l1 & 0xffff} {Word(6)} {spr >> 8} {spr & 0xff} {Word(8):X} {Word(9)}\n");
+        }
+        return text.ToString();
     }
 
     /// <summary>

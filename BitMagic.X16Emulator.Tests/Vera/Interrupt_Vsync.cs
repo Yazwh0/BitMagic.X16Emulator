@@ -292,7 +292,8 @@ public class Interrupt_Vsync
         // emulation
         Assert.AreEqual(0x01, emulator.Memory[0x03]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F26]);
-        Assert.AreEqual(LINE + AFLOW, emulator.Memory[0x9F27]);
+        // the next vertical blank sets VSYNC again with IEN off, just without an interrupt (top.v)
+        Assert.AreEqual(VSYNC + LINE + AFLOW, emulator.Memory[0x9F27]);
         Assert.IsFalse(emulator.Interrupt);
     }
 

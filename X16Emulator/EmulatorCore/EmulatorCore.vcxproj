@@ -49,6 +49,11 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!-- /p:VeraTrace=true builds in the per-dot renderer trace that X16E's trace-line option needs. Off by default, as
+       it's a check on every dot. -->
+  <PropertyGroup Condition="'$(VeraTrace)'=='true'">
+    <VeraTraceFlag>/DVERA_TRACE </VeraTraceFlag>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <TargetName>EmulatorCore</TargetName>
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
@@ -142,7 +147,7 @@
     <CustomBuild Include="Core.asm">
       <ExcludedFromBuild>false</ExcludedFromBuild>
       <FileType>Document</FileType>
-      <Command>ml64 /c /Zi /Fo$(Platform)\$(Configuration)\core.obj core.asm</Command>
+      <Command>ml64 /c /Zi $(VeraTraceFlag)/Fo$(Platform)\$(Configuration)\core.obj core.asm</Command>
       <Outputs>$(Platform)\$(Configuration)\core.obj</Outputs>
       <AdditionalInputs>.\State.asm;.\Vera.asm;.\Constants.inc;.\Vera_Display.asm;.\Vera_Display_Tiles_1bpp.asm;.\Vera_Display_Tiles_2bpp.asm;.\Vera_Display_Tiles_4bpp.asm;.\Vera_Display_Tiles_8bpp.asm;.\Vera_Display_Bitmap_1bpp.asm;.\Vera_Display_Bitmap_2bpp.asm;.\Vera_Display_Bitmap_4bpp.asm;.\Vera_Display_Bitmap_8bpp.asm;.\Vera_Sprites.asm;.\Via.asm;.\Io.asm;.\I2c.asm;.\Banking.asm;.\Smc.asm;.\Spi.asm;.\VeraFlash.asm;.\Rtc.asm;.\Joypad.asm;.\Vera_Audio.asm;.\Vera_Get_Map.asm;.\Vera_Get_Tile.asm;.\Vera_Get_Bitmap.asm;.\Vera_Render_Layers.asm;.\Ym.asm;.\Uart.asm;.\zimodem.asm</AdditionalInputs>
     </CustomBuild>

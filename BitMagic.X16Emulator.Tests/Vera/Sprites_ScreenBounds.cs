@@ -70,6 +70,7 @@ public class Sprites_ScreenBounds
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -148,6 +149,7 @@ public class Sprites_ScreenBounds
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -226,6 +228,7 @@ public class Sprites_ScreenBounds
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -304,6 +307,7 @@ public class Sprites_ScreenBounds
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame
@@ -384,6 +388,7 @@ public class Sprites_ScreenBounds
   
 
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai
                 sta ISR     ; clear interrupt and wait for second frame

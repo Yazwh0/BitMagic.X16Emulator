@@ -867,44 +867,28 @@ in_warp:
 ;    mov [rdx].state.vera_clock, r14	; update vera clock as well.
 
 no_cpu_reset:
-    ; check and fire sprite collision IRQ
-    ; if IRQ hit, bump display_dirty to ensure a re-render
-
-    mov ecx, dword ptr [rdx].state.interrupt_mask
-    and ecx, INTERRUPT_SPCOL
-    jz vsync_test
-
+    ; The frame's sprite collisions: VERA puts them in ISR bits 7-4 at the end of every frame, so they're cleared when
+    ; there were none, and sets the SPRCOL status bit when there were some. It does both whatever IEN says: IEN only
+    ; decides whether that raises the IRQ (interrupt_hit & interrupt_mask). sprite_renderer.v, frame_done.
     movzx rcx, byte ptr [rdx].state.frame_sprite_collision
-    test rcx, rcx
-    jz vsync_test
-
     movzx rbx, byte ptr [rsi+ISR]
-    and rbx, 0fh
-    shl rcx, 4
-    or rcx, INTERRUPT_SPCOL		    ; set spcol bit for ISR
-    or rbx, rcx		                ; or on our new flags into ISR
-
-    or byte ptr [rsi+ISR], bl       ; set the spcol mask
-
+    and ebx, 0fh
+    mov eax, ecx
+    shl eax, 4
+    or ebx, eax
+    test ecx, ecx
+    jz no_collisions
+    or ebx, INTERRUPT_SPCOL
     or dword ptr [rdx].state.interrupt_hit, INTERRUPT_SPCOL
+    mov byte ptr [rdx].state.display_dirty, 1   ; bump display_dirty to ensure a re-render
+no_collisions:
+    mov byte ptr [rsi+ISR], bl
 
-    mov byte ptr [rdx].state.display_dirty, 1
-
-vsync_test:
     mov dword ptr [rdx].state.frame_sprite_collision, 0	; clear mask
 
-    ; fire vsync IRQ
-    mov ecx, dword ptr [rdx].state.interrupt_mask
-    and ecx, INTERRUPT_VSYNC
-    ;test cl, cl
-    jz vsync_done
-
-    ; set vsync
-    ; todo: use rbx from above??
+    ; VSYNC: the status bit is set whatever IEN says, as for the line interrupt
     or byte ptr [rsi+ISR], INTERRUPT_VSYNC
     or dword ptr [rdx].state.interrupt_hit, INTERRUPT_VSYNC
-    ;mov byte ptr [rdx].state.interrupt_vsync_hit, 1
-    ;mov byte ptr [rdx].state.interrupt, 1
 
 vsync_done:
     ; the vsync breakpoint stops here, with the irqs pending so they're taken when it carries on

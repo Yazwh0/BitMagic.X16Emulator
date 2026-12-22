@@ -21,6 +21,7 @@ public class WAI
                 .machine CommanderX16R40
                 .org $810
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN 
                 wai            
                 stp
@@ -51,6 +52,7 @@ public class WAI
                 .machine CommanderX16R40
                 .org $810
                 lda #01
+                sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai            
                 stp
@@ -61,7 +63,7 @@ public class WAI
 
         // emulation
         Assert.IsTrue(emulator.Clock > 0x1000);         // we're waiting for an interrupt, so this will take some time
-        emulator.AssertState(0x01, 0x00, 0x00, 0x817);
+        emulator.AssertState(0x01, 0x00, 0x00, 0x81a);
         emulator.AssertFlags(false, false, false, false, true, Interrupt: true);
     }
 }

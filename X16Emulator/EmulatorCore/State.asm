@@ -399,8 +399,6 @@ state struct
 	layer1_width			dword ?
 	layer0_mask				dword ?
 	layer1_mask				dword ?
-	layer0_tilecount		dword ?
-	layer1_tilecount		dword ?
 	layer0_wait				dword ?
 	layer1_wait				dword ?
 	layer0_tiledone			dword ?
@@ -450,6 +448,26 @@ state struct
 	; a sprite's attributes as VERA takes them when its finder reaches it (sprite_renderer.v, save_hi/save_lo)
 	sprite_address			dword ?
 	sprite_palette_offset	dword ?
+
+	; the map entry a layer's tile fetch chose from the map word, and whether its tile column was odd when the word was
+	; drawn (then the next fetch is a new map word), as VERA picks both by the scrolled tile count (layer_renderer.v)
+	layer0_mapentry			dword ?
+	layer1_mapentry			dword ?
+	layer0_column_odd		dword ?
+	layer1_column_odd		dword ?
+
+	layers_run_on			dword ?		; VERA doesn't start a line after this one, so the layers aren't cut off at its
+										; end: they draw on into the next buffer until they finish (start_line)
+
+	; the last two dots blanked while the video output is off, even then odd: which dot, and its six planes, for when the
+	; output comes back on (video_output_changed)
+	video_off_dot			qword 2 dup (?)
+	video_off_planes		dword 12 dup (?)
+
+	; a per-dot trace of the renderers on one line, for checking VERA's timing (X16E --trace-line): trace_dot, in a core
+	; built with /p:VeraTrace=true
+	trace_ptr				qword ?		; 800 records of TRACE_RECORD bytes, or 0 for no trace
+	trace_line				dword ?		; the line traced, the last time it's drawn
 
 
 

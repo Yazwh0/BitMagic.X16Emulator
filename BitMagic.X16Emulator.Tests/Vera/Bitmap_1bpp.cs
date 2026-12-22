@@ -68,6 +68,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -204,6 +205,7 @@ public class Bitmap_1Bpp
                         sta L0_HSCROLL_H
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -333,6 +335,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -462,6 +465,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -591,6 +595,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -696,6 +701,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -801,6 +807,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -907,6 +914,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -983,6 +991,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1119,6 +1128,7 @@ public class Bitmap_1Bpp
                         sta L1_HSCROLL_H
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1248,6 +1258,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1377,6 +1388,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1506,6 +1518,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1611,6 +1624,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1663,6 +1677,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame
@@ -1716,6 +1731,7 @@ public class Bitmap_1Bpp
                         stx DC_HSCALE
 
                         lda #01
+                        sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                         sta IEN
                         wai
                         sta ISR     ; clear interrupt and wait for second frame

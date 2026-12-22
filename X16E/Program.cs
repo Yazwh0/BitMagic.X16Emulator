@@ -126,6 +126,12 @@ static class Program
         [Option("timeout", Required = false, HelpText = "With --snapshot-on-stp, give up after this many seconds if the snapshots haven't all been saved. Default 60.")]
         public int Timeout { get; set; } = 60;
 
+        [Option("trace-line", Required = false, HelpText = "With --snapshot-on-stp, record the renderers' state for every dot of this line, the last time it's drawn, and write it to --trace-file at the end. For checking VERA's timing against its Verilog. Needs a core built with /p:VeraTrace=true.")]
+        public int TraceLine { get; set; } = -1;
+
+        [Option("trace-file", Required = false, HelpText = "Where --trace-line writes its trace.")]
+        public string? TraceFile { get; set; }
+
         //[Option('m', "autorun", Required = false, HelpText = "Automatically run at startup. Ignored if address is specified. NOT YET IMPLEMENTED")]
         public bool AutoRun { get; set; } = false;
     }
@@ -416,7 +422,19 @@ static class Program
         }
 
         if (options.SnapshotOnStp.Any())
-            return RunToSnapshots(emulator, options);
+        {
+            emulator.SetTraceLine(options.TraceLine);
+            var code = RunToSnapshots(emulator, options);
+            if (options.TraceLine >= 0 && !string.IsNullOrWhiteSpace(options.TraceFile))
+            {
+                var trace = emulator.GetTrace();
+                if (trace == "")
+                    Console.WriteLine($"No trace of line {options.TraceLine}: it needs an EmulatorCore built with /p:VeraTrace=true.");
+                else
+                    File.WriteAllText(options.TraceFile, trace);
+            }
+            return code;
+        }
 
         Thread? syncThread = null;
         if (options.SdCardSyncFrom)

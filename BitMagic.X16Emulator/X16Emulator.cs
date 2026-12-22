@@ -976,6 +976,12 @@ public class Emulator : IDisposable
         public int Sprite_Read_X = -1;
         public uint Sprite_Swap_Read_X = 0;
 
+        // what the layer renderers take when they start a line: the fine horizontal scroll and a bitmap's address
+        public ushort Layer0_Line_Fine = 0;
+        public ushort Layer1_Line_Fine = 0;
+        public uint Layer0_Line_Bitmap = 0;
+        public uint Layer1_Line_Bitmap = 0;
+
         public ushort Fx_Addr1_Pending = 0;
         public ushort Layer0_Tile_HShift = 0;
         public ushort Layer0_Tile_VShift = 0;

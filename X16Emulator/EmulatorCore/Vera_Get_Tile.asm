@@ -176,10 +176,6 @@ get_tile_data macro tile_height, tile_width, colour_depth
 		add ebx, r11d
 	endif
 
-	mov r12d, ebx								; the aligned word VERA reads, which can hold other lines too
-	and r12d, 01fffch
-	mov r12d, dword ptr [rsi + r12]
-	mov dword ptr [rdx].state.fetch_word, r12d
 	and rbx, 01ffffh
 	mov ebx, dword ptr [rsi + rbx]				; set ebx 32bits worth of values
 

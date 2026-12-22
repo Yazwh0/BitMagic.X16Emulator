@@ -456,6 +456,8 @@ state struct
 	layer0_column_odd		dword ?
 	layer1_column_odd		dword ?
 
+	layer0_leftover			dword ?		; the word a fetch left over from the last line reads (layer_line_fetch)
+	layer1_leftover			dword ?
 	layers_run_on			dword ?		; VERA doesn't start a line after this one, so the layers aren't cut off at its
 										; end: they draw on into the next buffer until they finish (start_line)
 
@@ -482,6 +484,8 @@ state struct
 	layer1_busy			word ?		; as layer0_busy
 	layer0_carry			word ?		; how far right of where it fetches the layer draws this line: a word after a line it ran out
 	layer1_carry			word ?		; of time on, as VERA draws that line's leftover word first (layer_line_carry)
+	layer0_skip				word ?		; words still to fetch that are all left of the screen (layer_line_start)
+	layer1_skip				word ?
 	layer1_tile_hshift		word ?
 	layer1_tile_vshift		word ?
 	layer1_map_hshift		word ?

@@ -990,6 +990,8 @@ public class Emulator : IDisposable
         public uint Layer0_Column_Odd = 0;
         public uint Layer1_Column_Odd = 0;
 
+        public uint Layer0_Leftover = 0;
+        public uint Layer1_Leftover = 0;
         public uint Layers_Run_On = 0;
         // the last two dots blanked while the video output is off, and what they'd have shown
         public long Video_Off_Dot_Even = -1;
@@ -1014,6 +1016,8 @@ public class Emulator : IDisposable
         public ushort Layer1_Busy = 0;
         public ushort Layer0_Carry = 0;
         public ushort Layer1_Carry = 0;
+        public ushort Layer0_Skip = 0;
+        public ushort Layer1_Skip = 0;
         public ushort Layer1_Tile_HShift = 0;
         public ushort Layer1_Tile_VShift = 0;
         public ushort Layer1_Map_HShift = 0;

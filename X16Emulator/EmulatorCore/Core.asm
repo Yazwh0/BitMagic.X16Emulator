@@ -1084,12 +1084,14 @@ endm
 
 ; Expects r13b to be set only if one of the Data registers have been read from. -- no longer true, now set for all the io range
 ; also checks for rom\ram bank switches for writes
-step_vera_read macro checkvera
+; clock is the instruction's cycles: the read is on the last
+step_vera_read macro checkvera, clock
     local skip
 if checkvera eq 1
     test r13, r13
     jz skip
-;	call vera_afterread
+    mov eax, clock - 1
+    call vera_cpu_vram_read
     call io_afterread
 
     skip:
@@ -1366,7 +1368,7 @@ lda_body macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera                    ; might not return, can change the value on data ports
+        step_vera_read checkvera, clock             ; might not return, can change the value on data ports
 
         mov r8d, dword ptr [rdx].state.vram_data
     endif
@@ -1446,7 +1448,7 @@ ldx_body macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         mov r9d, dword ptr [rdx].state.vram_data
     endif
@@ -1505,7 +1507,7 @@ ldy_body macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         mov r10d, dword ptr [rdx].state.vram_data
     endif
@@ -2399,7 +2401,7 @@ and_body_end macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         and r8b, byte ptr [rdx].state.vram_data
         write_flags_r15_preservecarry
@@ -2477,7 +2479,7 @@ eor_body_end macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         xor r8b, byte ptr [rdx].state.vram_data
         write_flags_r15_preservecarry
@@ -2559,7 +2561,7 @@ ora_body macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         or r8b, byte ptr [rdx].state.vram_data
         write_flags_r15_preservecarry
@@ -2735,7 +2737,7 @@ adc_body macro checkvera, clock, pc
 
         mov [rdx].state.memory_read, ebx
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
     endif
 
     movzx rax, byte ptr [rdx].state.flags_decimal
@@ -2901,7 +2903,7 @@ sbc_body macro checkvera, clock, pc
 
         mov [rdx].state.memory_read, ebx
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
     endif
 
     movzx rax, byte ptr [rdx].state.flags_decimal
@@ -3013,7 +3015,7 @@ cmp_reg_body macro register, checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         cmp register, byte ptr [rdx].state.vram_data
     else
@@ -3960,7 +3962,7 @@ bit_body macro checkvera, clock, pc
         movzx eax, byte ptr [rsi+rbx]
         mov dword ptr [rdx].state.vram_data, eax 
 
-        step_vera_read checkvera
+        step_vera_read checkvera, clock
 
         mov [rdx].state.memory_read, ebx
 
@@ -4333,7 +4335,7 @@ noinstruction_nop_2_1 endp
 noinstruction_nop_4_3 proc
     ; LDD abs
     read_abs_rbx 0
-    step_vera_read 1
+    step_vera_read 1, 4
 
     add r14, 4	; Clock	
     add r11w, 2

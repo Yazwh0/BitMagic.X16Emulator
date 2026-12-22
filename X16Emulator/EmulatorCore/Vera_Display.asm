@@ -72,6 +72,7 @@ STATE_RENDER_TILE		equ 5
 STATE_FETCH_BITMAP		equ 6
 STATE_FETCH_BITMAP_WAIT equ 7
 STATE_RENDER_BITMAP		equ 8
+STATE_FETCH_LEFTOVER	equ 9			; the first fetch of a line, when the last line's was still to be done (layer_line_fetch)
 ; How many pixels VERA draws from one fetched word, at one a clock: 32 bits over the colour depth, and in tile modes
 ; no more than a tile is wide. Bitmaps by colour depth, then tiles by colour depth and tile width (8, 16).
 layer_word_pixels_bitmap:
@@ -79,9 +80,8 @@ layer_word_pixels_bitmap:
 layer_word_pixels_tile:
 	db 8, 16,  8, 16,  8, 8,  4, 4
 
-; Sets layer N busy for the pixels of the word just drawn. The emulator draws the whole word at once, VERA a pixel a
-; clock, so the next word can't start until they're done. Uses r8 and r10.
-layer_set_busy macro n
+; r8 = the pixels in layer N's words. Uses r10.
+layer_word_pixels macro n
 	local tile, done
 	movzx r8, byte ptr [rdx].state.layer&n&_colourDepth
 	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
@@ -96,11 +96,14 @@ tile:
 	lea r10, layer_word_pixels_tile
 	movzx r8, byte ptr [r10 + r8]
 done:
-	mov word ptr [rdx].state.layer&n&_busy, r8w
 endm
 
-LAYER_CARRY_MASK		equ 7fffh		; layerN_carry: pixels VERA carried in from the line before
-LAYER_CARRY_FIRST		equ 8000h		; and the line's first word is still to be drawn
+; Sets layer N busy for the pixels of the word just drawn. The emulator draws the whole word at once, VERA a pixel a
+; clock, so the next word can't start until they're done. Uses r8 and r10.
+layer_set_busy macro n
+	layer_word_pixels n
+	mov word ptr [rdx].state.layer&n&_busy, r8w
+endm
 
 ; A line starts: what VERA's layer renderer takes now and keeps for the line. The fine horizontal scroll, its position
 ; through a tile, sets where in the line buffer it starts (lb_wridx_start); a bitmap's line address is worked out from
@@ -131,36 +134,28 @@ layer_subtile macro n
 done:
 endm
 
-; After drawing the first word of a line: VERA fetches and draws the words left of the screen too, where the emulator
-; starts at the first word on screen, so the first word keeps it busy for those as well. With a carried word they start
-; that much further right, so there are fewer of them. Uses r8 and r10.
-layer_add_first_skip macro n
-	local done
-	test word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_FIRST
-	jz done
-	and word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_MASK
-	layer_subtile n
-	movzx r8d, word ptr [rdx].state.layer&n&_carry
-	sub r10d, r8d								; left of the screen, after the carried word
-	jle done
-	movzx r8d, word ptr [rdx].state.layer&n&_busy	; the word's pixels, a power of two
-	neg r8d
-	and r10d, r8d								; whole words
-	add word ptr [rdx].state.layer&n&_busy, r10w
-done:
-endm
-
 ; The line's own pixels start a carried word to the right of VERA's start, so the first on screen is at the carried
-; word less the pixels left of the screen, if that's past 0. Marks the first word. After layer N's x is reset.
+; word less the pixels left of the screen, if that's past 0. The words that are all left of the screen, in a tile more
+; than a word wide, VERA fetches and draws as any other: layerN_skip counts them, for the render step to pass over.
+; After layer N's x is reset. Uses rax, r8, r10 and r11.
 layer_line_start macro n
-	local done
+	local off_screen, done
+	mov word ptr [rdx].state.layer&n&_skip, 0
 	layer_subtile n
 	movzx eax, word ptr [rdx].state.layer&n&_carry
 	sub eax, r10d
-	jle done
+	jl off_screen
 	mov dword ptr [rdx].state.layer&n&_x, eax
+	jmp done
+off_screen:
+	neg eax
+	mov r11d, eax
+	layer_word_pixels n
+	mov eax, r11d
+	bsf r10d, r8d								; a power of two
+	shrx eax, eax, r10d
+	mov word ptr [rdx].state.layer&n&_skip, ax
 done:
-	or word ptr [rdx].state.layer&n&_carry, LAYER_CARRY_FIRST
 endm
 
 LAYER_SWAP_PIXEL		equ 796			; a pixel of a word on dot d + its position lands in the next line's buffer from here,
@@ -281,6 +276,146 @@ check:
 done:
 endm
 
+; r11 += layer N's horizontal scroll as VERA uses it for a fetch: the coarse part (which tile) as it is now, and the
+; fine part as it was when the line started (layer_latch_line). Uses r10.
+add_hscroll macro n
+	local w8, done
+	movzx r10d, word ptr [rdx].state.layer&n&_hscroll
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	and r10d, 0fff0h
+	jmp done
+w8:
+	and r10d, 0fff8h
+done:
+	or r10w, word ptr [rdx].state.layer&n&_line_fine
+	add r11w, r10w
+endm
+
+; r10d = 1 if layer N's tile column at x r11 (with the scroll added) is odd: VERA counts tiles from the scrolled start
+; and its map word holds two entries, so the column's bottom bit picks the entry, and after an odd one the next fetch is
+; a new map word (layer_renderer.v, scrolled_htile_cnt). Uses r10.
+layer_column_odd macro n
+	local w8
+	mov r10d, r11d
+	shr r10d, 3
+	cmp byte ptr [rdx].state.layer&n&_tileWidth, 0
+	je w8
+	shr r10d, 1
+w8:
+	and r10d, 1
+endm
+
+; Layer N's reads from VRAM, for x r11 on line r12: the map word in eax, the tile data in ebx (it's at rsi) or the
+; bitmap's in ebx. They take the bus, and use what the fetch procs do.
+layer_read_map macro n
+	add r12w, word ptr [rdx].state.layer&n&_vscroll
+	add_hscroll n
+	mov r13d, dword ptr [rdx].state.layer&n&_mapAddress
+	call [rdx].state.layer&n&_fetchmap
+endm
+
+layer_read_tile macro n
+	local entry_low
+	add r12w, word ptr [rdx].state.layer&n&_vscroll
+	add_hscroll n
+	mov eax, [rdx].state.layer&n&_mapdata
+	layer_column_odd n
+	test r10d, r10d
+	jz entry_low
+	shr eax, 16							; an odd column: the word's upper entry
+entry_low:
+	and eax, 0ffffh
+	mov [rdx].state.layer&n&_mapentry, eax
+	mov r14d, dword ptr [rdx].state.layer&n&_tileAddress
+	call [rdx].state.layer&n&_fetchtile
+endm
+
+layer_read_bitmap macro n
+	mov eax, [rdx].state.layer&n&_mapdata
+	mov r14d, dword ptr [rdx].state.layer&n&_line_bitmap	; the address VERA took at the line start
+	call [rdx].state.layer&n&_fetchtile
+endm
+
+; A line starts while layer N still wants a word from VRAM. VERA's line start sets the renderer back to its first fetch
+; but leaves the request for the bus up, so if the bus is free on the next clock the old request is done, a clock before
+; the new one would be, and its word is taken as the line's first: the map word, or a bitmap's first pixels
+; (layer_renderer.v, bus_strobe_r). The word's read here, and STATE_FETCH_LEFTOVER takes it if the bus is free.
+; r12d is the line, from start_line. Before layer N's reset, as it's the old line's position that's read.
+layer_line_fetch macro n
+	local waiting, tile, map, bitmap, read, taken, done
+	cmp dword ptr [rdx].state.layer&n&_wait, 0
+	jne done							; it's just had the bus, so the request's down
+	mov eax, [rdx].state.layer&n&_state
+	cmp eax, STATE_FETCH_MAP
+	jl done
+	cmp eax, STATE_RENDER_TILE
+	je done
+	cmp eax, STATE_RENDER_BITMAP
+	jge done
+
+	push rsi
+	push r12
+	mov ebx, r12d
+	mov r12d, [rdx].state.scale_y
+	cmp eax, STATE_FETCH_MAP_WAIT
+	je waiting
+	cmp eax, STATE_FETCH_TILE_WAIT
+	je waiting
+	cmp eax, STATE_FETCH_BITMAP_WAIT
+	je waiting
+	cmp eax, STATE_FETCH_BITMAP			; a bitmap's address is counted up from the last line's
+	je read
+
+	; the address of a tile or map fetch is worked out on this clock, with the new line's number
+	movzx r8d, word ptr [rdx].state.dc_vstart
+	cmp ebx, r8d
+	jl read								; the first line, the scaled line stays at 0
+	add r12d, [rdx].state.dc_vscale
+	jmp read
+waiting:
+	cmp dword ptr [rdx].state.vram_wait, 0
+	jne read
+	cmp byte ptr [rdx].state.layer&n&_enable, 0
+	je read
+	add dword ptr [rdx].state.vram_wait, 1	; it gets the bus on this clock, so the word's lost and nothing's left over
+	jmp taken
+read:
+	shr r12d, 16
+	mov r11d, dword ptr [rdx].state.layer&n&_x
+	movzx r8d, word ptr [rdx].state.layer&n&_carry
+	sub r11d, r8d
+	and r11d, 0ffffh
+
+	cmp eax, STATE_FETCH_BITMAP
+	jge bitmap
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	jne taken							; the mode changed since, not handled
+	cmp eax, STATE_FETCH_TILE
+	jl map
+	layer_read_tile n
+	mov rax, [rdx].state.vram_ptr		; the whole word VERA reads, the renderers only need the line's part of it
+	sub rsi, rax
+	and rsi, 1fffch
+	mov eax, dword ptr [rax + rsi]
+	jmp tile
+map:
+	layer_read_map n
+	jmp tile
+bitmap:
+	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
+	je taken
+	layer_read_bitmap n
+	mov eax, ebx
+tile:
+	mov [rdx].state.layer&n&_leftover, eax
+	mov [rdx].state.layer&n&_state, STATE_FETCH_LEFTOVER
+	sub dword ptr [rdx].state.vram_wait, 1	; the read doesn't take the bus until it's done
+taken:
+	pop r12
+	pop rsi
+done:
+endm
 
 include Vera_Get_Map.asm
 include Vera_Get_Tile.asm
@@ -328,7 +463,7 @@ vera_cpu_vram_access proc
 	mov eax, CPU_BUS_DATA
 	call vera_render_display_at
 	pop rax
-	add dword ptr [rdx].state.vram_wait, 2
+	mov dword ptr [rdx].state.vram_wait, 2	; it's 0 after a dot, and set, not added to, as nothing counts it down headless
 	ret
 not_data:
 	cmp rbx, ADDRx_L
@@ -339,10 +474,29 @@ not_data:
 	mov eax, CPU_BUS_ADDRESS
 	call vera_render_display_at
 	pop rax
-	add dword ptr [rdx].state.vram_wait, 1
+	mov dword ptr [rdx].state.vram_wait, 1
 done:
 	ret
 vera_cpu_vram_access endp
+
+; A CPU read of a data port is of the byte VERA already has, then VERA fetches ahead for the next one, which takes the
+; VRAM bus for a clock, when an address write's would. rbx is the address read, eax the cycles from r14 to the read's.
+vera_cpu_vram_read proc
+	cmp rbx, DATA0
+	jb done
+	cmp rbx, DATA1
+	ja done
+	push rcx
+	push r14
+	add r14, rax
+	mov eax, CPU_BUS_ADDRESS
+	call vera_render_display_at
+	mov dword ptr [rdx].state.vram_wait, 1
+	pop r14
+	pop rcx
+done:
+	ret
+vera_cpu_vram_read endp
 
 ; Render the display up to eax eighths of a dot past r14.
 vera_render_display_at proc
@@ -802,20 +956,26 @@ check_scale:
 starts:
 endm
 
-; Layer N starts fetching a line in its mode. Uses eax and ebx.
+; Layer N starts fetching a line in its mode, unless there's a fetch left over (layer_line_fetch). Uses eax and ebx.
 layer_start_fetch macro n
+	local done
+	cmp dword ptr [rdx].state.layer&n&_state, STATE_FETCH_LEFTOVER
+	je done
 	mov eax, STATE_FETCH_MAP
 	mov ebx, STATE_FETCH_BITMAP
 	cmp byte ptr [rdx].state.layer&n&_bitmapMode, 0
 	cmovne eax, ebx
 	mov dword ptr [rdx].state.layer&n&_state, eax
+done:
 endm
 
 ; Layer N starts a line. If it ran out of time on the last one it draws its leftover word first, and its own pixels
 ; follow that.
 layer_reset macro n
+	layer_line_fetch n
 	layer_latch_line n
 	layer_line_carry n
+	mov dword ptr [rdx].state.layer&n&_wait, 0
 	mov dword ptr [rdx].state.layer&n&_x, 0
 	mov dword ptr [rdx].state.layer&n&_tiledone, -1
 	layer_line_start n
@@ -847,7 +1007,6 @@ start_line macro
 layers_done:
 
 	mov word ptr [rdx].state.beam_x, 0
-	mov dword ptr [rdx].state.vram_wait, 0
 
 	mov eax, r15d
 	xor eax, 0100000000000b				; the display reads the other half

@@ -346,6 +346,26 @@ vera_render_display_write proc
 	push rax
 	mov eax, WRITE_LATENCY_REGISTER
 
+	; DC_HSCALE and DC_VSCALE (DCSEL 0) and DC_HSTART to DC_VSTOP (DCSEL 1) go through another register in the composer,
+	; so they show a clock later, as the palette does (BitMagic.VeraTest, timing_write_hstop, timing_write_hscale,
+	; timing_write_vstart, timing_write_vstop). The border and DC_VIDEO don't.
+	cmp rbx, 09F29h
+	jb not_composer
+	cmp rbx, 09F2Ch
+	ja not_composer
+	cmp byte ptr [rdx].state.dcsel, 1
+	je composer
+	cmp byte ptr [rdx].state.dcsel, 0
+	jne not_composer
+	cmp rbx, 09F2Ah
+	jb not_composer
+	cmp rbx, 09F2Bh
+	ja not_composer
+composer:
+	mov eax, WRITE_LATENCY_PALETTE
+	jmp vera_render_display_to
+not_composer:
+
 	; the palette, through DATA0 or DATA1 with its address in $1FA00-$1FBFF
 	cmp rbx, DATA0
 	je palette_data0
@@ -1111,6 +1131,27 @@ draw_end:
 	ret
 
 output_off:
+	; keep what this dot would have shown, for when the output comes back on (video_output_changed)
+	mov rax, r9
+	and eax, 1
+	lea r8, video_off_saved_pos
+	mov [r8 + rax * 8], r9
+	imul eax, eax, 24
+	lea r8, video_off_saved
+	add r8, rax
+	mov ebx, dword ptr [rdi + r9 * 4 + BACKGROUND]
+	mov dword ptr [r8], ebx
+	mov ebx, dword ptr [rdi + r9 * 4 + SPRITE_L1]
+	mov dword ptr [r8 + 4], ebx
+	mov ebx, dword ptr [rdi + r9 * 4 + LAYER0]
+	mov dword ptr [r8 + 8], ebx
+	mov ebx, dword ptr [rdi + r9 * 4 + SPRITE_L2]
+	mov dword ptr [r8 + 12], ebx
+	mov ebx, dword ptr [rdi + r9 * 4 + LAYER1]
+	mov dword ptr [r8 + 16], ebx
+	mov ebx, dword ptr [rdi + r9 * 4 + SPRITE_L3]
+	mov dword ptr [r8 + 20], ebx
+
 	mov dword ptr [rdi + r9 * 4 + BACKGROUND], 0ff000000h	; opaque black
 	xor eax, eax
 	mov dword ptr [rdi + r9 * 4 + SPRITE_L1], eax
@@ -1121,6 +1162,72 @@ output_off:
 	ret
 render_from_buffer endp
 
+
+; DC_VIDEO's output mode acts at VERA's video output, after the composer, so a write shows 2 dots sooner than one the
+; composer uses (BitMagic.VeraTest, timing_write_video_off). The display has already been drawn to where the composer
+; would show the write, so the last 2 dots are put right: blanked when the output turns off, or given back what they'd
+; have shown (kept by render_from_buffer's output_off) when it turns on. eax: 1 turning off, 0 turning on.
+video_output_changed proc
+	push rbx
+	push rcx
+	push rdi
+	push r8
+	push r9
+	push r10
+	mov rdi, [rdx].state.display_ptr
+	mov r9d, dword ptr [rdx].state.beam_position
+	mov ecx, 2
+next:
+	sub r9d, 1
+	js done
+	test eax, eax
+	jz turn_on
+	mov dword ptr [rdi + r9 * 4 + BACKGROUND], 0ff000000h
+	xor ebx, ebx
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L1], ebx
+	mov dword ptr [rdi + r9 * 4 + LAYER0], ebx
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L2], ebx
+	mov dword ptr [rdi + r9 * 4 + LAYER1], ebx
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L3], ebx
+	jmp step
+turn_on:
+	mov r10, r9
+	and r10d, 1
+	lea r8, video_off_saved_pos
+	cmp [r8 + r10 * 8], r9
+	jne step								; not one that was blanked
+	imul r10d, r10d, 24
+	lea r8, video_off_saved
+	add r8, r10
+	mov ebx, dword ptr [r8]
+	mov dword ptr [rdi + r9 * 4 + BACKGROUND], ebx
+	mov ebx, dword ptr [r8 + 4]
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L1], ebx
+	mov ebx, dword ptr [r8 + 8]
+	mov dword ptr [rdi + r9 * 4 + LAYER0], ebx
+	mov ebx, dword ptr [r8 + 12]
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L2], ebx
+	mov ebx, dword ptr [r8 + 16]
+	mov dword ptr [rdi + r9 * 4 + LAYER1], ebx
+	mov ebx, dword ptr [r8 + 20]
+	mov dword ptr [rdi + r9 * 4 + SPRITE_L3], ebx
+step:
+	dec ecx
+	jnz next
+done:
+	pop r10
+	pop r9
+	pop r8
+	pop rdi
+	pop rcx
+	pop rbx
+	ret
+video_output_changed endp
+
+.data
+video_off_saved_pos qword -1, -1		; the dots kept by output_off, one for odd and one for even
+video_off_saved dword 12 dup (0)		; their six planes
+.code
 
 render_sprites_to_buffer proc
 	;

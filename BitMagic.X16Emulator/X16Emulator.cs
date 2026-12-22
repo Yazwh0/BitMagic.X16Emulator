@@ -982,6 +982,10 @@ public class Emulator : IDisposable
         public uint Layer0_Line_Bitmap = 0;
         public uint Layer1_Line_Bitmap = 0;
 
+        // a sprite's attributes as VERA takes them when it finds the sprite
+        public uint Sprite_Address = 0;
+        public uint Sprite_Palette_Offset = 0;
+
         public ushort Fx_Addr1_Pending = 0;
         public ushort Layer0_Tile_HShift = 0;
         public ushort Layer0_Tile_VShift = 0;

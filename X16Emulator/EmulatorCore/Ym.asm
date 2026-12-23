@@ -37,7 +37,7 @@ ymnext_done:
 	mov [rdx].state.ym_cpu_partial, ebx
 	mov [rdx].state.clock_ymnext, rax
 
-	pushf
+	pushfq
 	push rsi
 	push r15
 	push r14
@@ -63,7 +63,7 @@ ymnext_done:
 	pop r14
 	pop r15
 	pop rsi
-	popf
+	popfq
 
 	ret
 ym_render_audio endp
@@ -82,7 +82,7 @@ ym_write_data proc
 	mov [rdx].state.ym_data, r13d
 	;mov byte ptr [rsi + rbx], 0 ; todo: status byte
 
-	pushf
+	pushfq
 	push rsi
 	push r15
 	push r14
@@ -108,7 +108,7 @@ ym_write_data proc
 	pop r14
 	pop r15
 	pop rsi
-	popf
+	popfq
 
 	ret	
 ym_write_data endp

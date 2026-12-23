@@ -1243,6 +1243,13 @@ public class Emulator : IDisposable
     public uint RamBankAct => Memory[0];
 
     public bool Headless { get => _state.Headless != 0; set => _state.Headless = (byte)(value ? 0x01 : 0x00); }
+
+    /// <summary>
+    /// Frames are only drawn if something has changed. Changes from the X16, or made while the emulator is stopped, are
+    /// seen, so only call this after changing what VERA shows from outside (eg writing to Vram) while it's running.
+    /// </summary>
+    public void DisplayChanged() => _state.DisplayDirty = 2;
+
     public bool RenderReady { get => _state.RenderReady != 0; set => _state.RenderReady = (byte)(value ? 0x01 : 0x00); }
 
     public bool Brk_Causes_Stop { get => _state.Brk_Causes_stop != 0; set => _state.Brk_Causes_stop = (uint)(value ? 0x01 : 0x00); }
@@ -2022,6 +2029,8 @@ public class Emulator : IDisposable
         //var spi_thread = new Thread(_ => spi.RunSpiDisplay(ref _state));
         //spi_thread.UnsafeStart();
 
+
+        DisplayChanged();   // the host can have changed anything while it was stopped
 
         System.Threading.Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Highest;
         var previous = _running;

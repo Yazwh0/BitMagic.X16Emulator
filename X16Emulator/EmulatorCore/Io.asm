@@ -53,6 +53,8 @@ io_w_unsupported proc
 	ret
 io_w_unsupported endp
 
+; An address nothing answers. A real X16 reads these as $00, however they're read and whatever was written, not as the last
+; value on the bus ($9F) like the official emulator does.
 io_cantwrite proc
 	mov byte ptr [rsi + rbx], 0
 	ret	

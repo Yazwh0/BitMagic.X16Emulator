@@ -303,7 +303,7 @@ skip_stepping:
 
     ; if we're in a wait loop and holding for a control pulse, then we do this seperatly as we need to
     ; adjust the time base
-    pushf
+    pushfq
     push rsi
     push r15
     push r14
@@ -331,7 +331,7 @@ skip_stepping:
     pop r14
     pop r15
     pop rsi
-    popf
+    popfq
 
 wait_loop:
     ; check for control
@@ -349,7 +349,7 @@ wait_loop:
     jmp wait_loop	; spin while waiting for control
 
 wait_complete:
-    pushf
+    pushfq
     push rsi
     push r15
     push r14
@@ -378,7 +378,7 @@ wait_complete:
     pop r14
     pop r15
     pop rsi
-    popf
+    popfq
 
 cpu_running:
     mov qword ptr [rdx].state.clock_previous, r14	; need prev clock so we know the delta
@@ -809,7 +809,9 @@ vsync_no_frame_done:
     test eax, eax
     jz in_warp
 
-    pushf
+    ; pushfq, not pushf, which is only 2 bytes: Windows won't wait on a stack that isn't aligned, it returns straight away,
+    ; so sleep would spin until the time was up. As frame_done, align the stack and give the calls shadow space.
+    pushfq
     push rsi
     push r15
     push r14
@@ -819,12 +821,15 @@ vsync_no_frame_done:
     push r10
     push r9
     push r8
-    
+    push rbp
     push rdx    ; we need rdx
-    ;push rcx                                ; appears to be needed to add some space to the stack.
+
+    mov rbp, rsp
+    and rsp, -16
+    sub rsp, 32
+
     call qword ptr [rdx].state.get_ticks    ; ticks to rax
-    ;pop rcx
-    pop rdx
+    mov rdx, [rbp]
 
     sub rax, [rdx].state.base_ticks         ; get host tick delta, this is milliseconds
 
@@ -835,16 +840,13 @@ vsync_no_frame_done:
     sub rbx, rax                            ; rbx has the time to wait, in *microseconds*.
     jle no_cpu_wait                         ; we only wait for possitive values
 
-    push rdx
-
-    push rcx                                ; appears to be needed to add some space to the stack.
     mov rcx, rbx
     call qword ptr [rdx].state.sleep
-    pop rcx
-
-    pop rdx
 
 no_cpu_wait:
+    mov rsp, rbp
+    pop rdx
+    pop rbp
     pop r8
     pop r9
     pop r10
@@ -854,7 +856,7 @@ no_cpu_wait:
     pop r14
     pop r15
     pop rsi
-    popf
+    popfq
 
 in_warp:
     ; todo: check if we need to do this, this should never really overflow

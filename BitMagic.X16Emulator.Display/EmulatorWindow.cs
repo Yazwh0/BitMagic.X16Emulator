@@ -574,13 +574,22 @@ public class EmulatorWindow : IDisposable
 
             //_layers[0].OnRender(_gl, _shader, _requireUpdate);
 
+            // clear it before drawing, and only if it was set, so a frame that's ready while this one is being drawn isn't
+            // lost: if the picture then stays still there won't be another
+            var newFrame = _emulator!.RenderReady;
+            if (newFrame)
+                _emulator.RenderReady = false;
+
             foreach (var i in _layers)
             {
                 if (_closing) return;
-                i.OnRender(_gl, _shader, _emulator!.RenderReady);
+                i.OnRender(_gl, _shader, newFrame);
             }
 
-            _emulator!.RenderReady = false;
+            // no new frame, so give the host a rest rather than drawing the same one again as fast as it can
+            if (!newFrame)
+                System.Threading.Thread.Sleep(1);
+
             var thisTicks = _stopwatch.ElapsedMilliseconds;
             if (thisTicks - _lastTicks > 1000)
             {

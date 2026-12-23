@@ -728,11 +728,12 @@ beam_vsync_none:
     mov qword ptr [rdx].state.beam_breakpoint_next, -1
 
 beam_vsync_done:
-    ; only draw the screen if there is an update!
+    ; only draw the screen if there is an update! The renderer trace needs every frame.
     movzx rax, byte ptr [rdx].state.display_dirty
     sub rax, 1
-    ; comment this out to disable no display update optimisation
-    ;js no_render_required
+ifndef VERA_TRACE
+    js no_render_required
+endif
 
     mov byte ptr [rdx].state.display_dirty, al
 
@@ -743,7 +744,15 @@ beam_vsync_done:
     jmp vera_render_done
 
 no_render_required:
-    mov byte ptr [rdx].state.display_dirty, 0
+    ; Nothing has changed for a whole frame, so the next would leave the display and the renderer as they are, but for the
+    ; two line buffers changing places: move its clock on a frame instead of drawing it. If it isn't a whole frame behind
+    ; (vsync is only seen at the end of an instruction, or a scanline read has drawn some of it) leave it for the next
+    ; vsync, or for whatever needs it.
+    mov rax, r14
+    sub rax, [rdx].state.vera_clock
+    cmp rax, FRAME_CYCLES
+    jl vera_render_done
+    add [rdx].state.vera_clock, FRAME_CYCLES
 
 vera_render_done:
     mov eax, dword ptr [rdx].state.frame_count
@@ -1155,10 +1164,7 @@ if checkreadonly eq 1
     ; check vera write
     cmp r13, 21
     jl no_vera_change
-    ; if vera changes, then update the display first, up to where VERA shows the write
-    mov byte ptr [rdx].state.display_dirty, 2 ; always draw two frames
-    call vera_cpu_vram_access          ; the bus clocks a VRAM access takes from the display
-    call vera_render_display_write
+    call vera_before_write             ; if vera changes, then update the display first
 no_vera_change:
     mov r12b, byte ptr [rsi+rbx]	 ; store old value
 endif

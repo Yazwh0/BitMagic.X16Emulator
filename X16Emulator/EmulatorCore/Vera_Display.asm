@@ -37,6 +37,7 @@ include State.asm
 SCREEN_WIDTH		equ 800
 SCREEN_HEIGHT		equ 525
 SCREEN_DOTS			equ SCREEN_WIDTH * SCREEN_HEIGHT
+FRAME_CYCLES		equ SCREEN_DOTS * 8 / 25		; 3.125 dots a cpu cycle, so a frame is a whole number of them
 RENDER_RESET		equ SCREEN_DOTS - 800
 
 ; Screen is RGBA so * 4.
@@ -476,6 +477,41 @@ vera_render_display proc
 vera_render_display endp
 
 ;
+; Before a CPU write to the io area is applied. If it can change the picture, draw the display up to where VERA shows
+; the write, and have the next two frames drawn: the rest of this one, then a whole one. rbx is the address being written.
+;
+vera_before_write proc
+	lea rcx, [rbx - 09f20h]
+	cmp rcx, 020h
+	jae no_change								; not VERA
+	push rax
+	lea rax, write_changes_display
+	cmp byte ptr [rax + rcx], 0
+	pop rax
+	je no_change
+
+	mov byte ptr [rdx].state.display_dirty, 2
+	call vera_cpu_vram_access					; the bus clocks a VRAM access takes from the display
+	jmp vera_render_display_write
+no_change:
+	xor ecx, ecx								; as vera_render_display
+	ret
+vera_before_write endp
+
+; If a write to each VERA register can change the picture. If in doubt it does: a missed change leaves an old picture up.
+align 8
+write_changes_display:
+	db 1, 1, 1									; ADDRx, VERA fetches from the new address, which can take VRAM from the layers
+	db 1, 1										; DATA0, DATA1
+	db 0										; CTRL
+	db 0, 0, 0									; IEN, ISR, IRQLINE_L
+	db 1, 1, 1, 1								; DC_xxx and FX
+	db 1, 1, 1, 1, 1, 1, 1						; L0_xxx
+	db 1, 1, 1, 1, 1, 1, 1						; L1_xxx
+	db 0, 0, 0									; AUDIO_xxx
+	db 0, 0										; SPI_xxx
+
+;
 ; Render the display up to where a write in the cycle r14 shows, before the write changes anything. rbx is the
 ; address being written.
 ;
@@ -519,6 +555,7 @@ vera_cpu_vram_read proc
 	jb done
 	cmp rbx, DATA1
 	ja done
+	mov byte ptr [rdx].state.display_dirty, 2	; the layers and sprites lose that clock, so it can change the picture
 	push rcx
 	push r14
 	add r14, rax

@@ -71,7 +71,7 @@ ym_render_audio endp
 ym_write_address proc
 	movzx r13, byte ptr [rsi + rbx]
 	mov [rdx].state.ym_address, r13d
-	mov byte ptr [rsi + rbx], 0 ; todo: what actually does it return?
+	mov byte ptr [rsi + rbx], 0 ; it can only be written, and a real X16 reads it as $00
 
 	ret
 ym_write_address endp

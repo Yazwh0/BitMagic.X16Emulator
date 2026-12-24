@@ -357,6 +357,14 @@ spi_command_mid_reply proc
 rejected:
 	mov byte ptr [rax + 1], SPI_ILLEGAL_COMMAND	; R1
 	mov dword ptr [rdx].state.spi_previouscommand, 0	; the read is over, and the command wasn't carried out
+
+	; a program bug the card hides, so the debugger can stop on it (BitMagic #194). The instruction carries on, and it
+	; stops after, with the PC past it
+	cmp byte ptr [rdx].state.spi_misuse_stops, 0
+	je not_stopping
+	mov byte ptr [rdx].state.spi_misuse_command, bl
+	or [rdx].state.breakpoint_source, BREAKPOINT_SPI
+not_stopping:
 	ret
 
 after_reply:

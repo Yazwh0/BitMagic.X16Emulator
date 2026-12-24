@@ -38,6 +38,12 @@ internal static class SdSpi
     public static async Task<byte[]> Run(X16Emulator.SdCard card, params string[] steps)
     {
         using var emulator = new Emulator();
+        return await Run(emulator, card, Emulator.EmulatorResult.DebugOpCode, steps);
+    }
+
+    // as Run, on an emulator set up by the caller, which expects the emulation to end with expectedResult
+    public static async Task<byte[]> Run(Emulator emulator, X16Emulator.SdCard card, Emulator.EmulatorResult expectedResult, params string[] steps)
+    {
         emulator.LoadSdCard(card);
 
         await X16TestHelper.Emulate($@"
@@ -102,7 +108,7 @@ internal static class SdSpi
                     ora $25
                     rts
                 .endproc",
-                emulator);
+                emulator, expectedResult: expectedResult);
 
         return emulator.Memory.Slice(Capture, CaptureLength).ToArray();
     }

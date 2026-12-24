@@ -1032,7 +1032,7 @@ beam_breakpoint_set:
     jmp beam_breakpoint_done
 
 breakpoint_exit_source:
-    test ebx, BREAKPOINT_BEAM       ; beam is flagged once the instruction has completed, so the pc is already right
+    test ebx, BREAKPOINT_BEAM or BREAKPOINT_SPI ; flagged once the instruction has completed, so the pc is already right
     jnz breakpoint_exit
 
 breakpoint_exit_stepback:

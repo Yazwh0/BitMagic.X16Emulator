@@ -73,6 +73,8 @@ public class Ctrl
                 stp",
                 emulator);
 
-        Assert.AreEqual(0x7f, emulator.Memory[0x9F25]);
+        // bit 7 resets VERA (Reset.cs), so it's off the bus and CTRL reads 0
+        Assert.IsTrue(emulator.Vera.Resetting);
+        Assert.AreEqual(0x00, emulator.Memory[0x9F25]);
     }
 }

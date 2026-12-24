@@ -820,7 +820,27 @@ done_pop:
 trace_dot endp
 endif
 
-vera_initialise_palette proc	
+; VERA's back from a reset (vera_begin_reset), at the start of a line, rax its clock. It starts drawing at the top of the
+; frame, as the FPGA's video timing starts at 0, 0. The renderer is put on the last dot of the frame, owed a dot, so that
+; dot's step starts the frame (renderstep_next_frame) and line 0 starts on rax, where the cpu loop starts it too. What's
+; drawn on line 0 is whatever's in the line buffer, but the output's off after a reset, so it's black.
+vera_end_reset proc
+    push rax
+    call vera_render_display						; the rest of the dark frame
+    pop rax
+    mov qword ptr [rdx].state.vera_reset_end, 0
+
+    mov [rdx].state.vera_clock, rax
+    mov byte ptr [rdx].state.display_carry, 8		; a dot in eighths
+    mov dword ptr [rdx].state.beam_position, SCREEN_DOTS - 1
+    mov word ptr [rdx].state.beam_x, SCREEN_WIDTH - 1
+    mov word ptr [rdx].state.beam_y, SCREEN_HEIGHT - 1
+    mov dword ptr [rdx].state.scale_y, 0			; as line 523 does
+
+    jmp vera_power_on								; again, now it isn't resetting, so the registers are back
+vera_end_reset endp
+
+vera_initialise_palette proc
 	xor rax, rax
 	mov rsi, [rdx].state.palette_ptr
 	lea rcx, vera_default_palette

@@ -655,6 +655,9 @@ beam_breakpoint_done:
 
     mov [rdx].state.last_cpulineclock, rax			; store for next time
 
+    cmp qword ptr [rdx].state.vera_reset_end, 0
+    jne vera_resetting_line
+
     mov rbx, [rdx].state.cpu_posy
     add rbx, 1
     cmp rbx, SCREEN_HEIGHT			; are we into the new frame?
@@ -709,6 +712,30 @@ vsync_check:
     jne main_loop
     ;jg main_loop
     ;je vsync
+    jmp vsync
+
+; VERA is resetting (vera_begin_reset), so it's drawing nothing and raises no interrupts: the lines are only counted for
+; the host's frames, which are dark. Once it's done it starts again at the top of the frame, from the start of this line
+; (rax).
+vera_resetting_line:
+    cmp r14, [rdx].state.vera_reset_end
+    jae vera_reset_line_end
+
+    mov rbx, [rdx].state.cpu_posy
+    add rbx, 1
+    cmp rbx, SCREEN_HEIGHT
+    jl vera_resetting_posy
+    xor ebx, ebx
+vera_resetting_posy:
+    mov [rdx].state.cpu_posy, rbx
+    cmp rbx, VBLANK
+    jne main_loop
+    jmp vsync
+
+vera_reset_line_end:
+    call vera_end_reset
+    xor ebx, ebx									; line 0
+    jmp line_check
 
 vsync:
     ; beam breakpoints, back to the first entry which is relative to the start of this line
@@ -878,6 +905,10 @@ in_warp:
 ;    mov [rdx].state.vera_clock, r14	; update vera clock as well.
 
 no_cpu_reset:
+    ; a resetting VERA has no collisions and no vsync
+    cmp qword ptr [rdx].state.vera_reset_end, 0
+    jne vsync_done
+
     ; The frame's sprite collisions: VERA puts them in ISR bits 7-4 at the end of every frame, so they're cleared when
     ; there were none, and sets the SPRCOL status bit when there were some. It does both whatever IEN says: IEN only
     ; decides whether that raises the IRQ (interrupt_hit & interrupt_mask). sprite_renderer.v, frame_done.

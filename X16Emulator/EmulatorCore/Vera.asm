@@ -1090,9 +1090,12 @@ dc_done:
     or byte ptr [rsi + ISR], INTERRUPT_AFLOW	; set AFLOW but only on initial
     or dword ptr [rdx].state.interrupt_hit, INTERRUPT_AFLOW
 
-    jmp vera_initialise_palette
+    call vera_initialise_palette
 
 not_initial:
+    ; while VERA is resetting it isn't on the bus, so its registers read as 0
+    cmp qword ptr [rdx].state.vera_reset_end, 0
+    jne vera_io_clear
     ret
 
 
@@ -2073,8 +2076,157 @@ write_data1:
     vera_update_addrh_port 1
 vera_update_addrh endp
 
+; A write of CTRL with bit 7 set has VERA reload its FPGA from flash (top.v, WARMBOOT). Until it's done it isn't on the
+; bus (Io.asm, io_dispatch), there's no picture or sound, and it raises no interrupts. Then it's as at power on, but for
+; VRAM, which isn't part of the FPGA's image so it keeps what it had, and it starts drawing at the top of the frame
+; (vera_end_reset). How long it takes isn't in the Verilog, it's how long the FPGA takes to read its image, so this is
+; a guess to be measured on hardware. In cpu cycles, 100ms. VeraState.ResetCycles in X16Emulator.cs is the same.
+VERA_RESET_CYCLES   equ 800000
+
+; rbx is CTRL, r14 the write's clock
+vera_begin_reset proc
+    call vera_render_display							; the picture up to the write: CTRL doesn't draw first (write_changes_display)
+    mov rax, r14
+    add rax, VERA_RESET_CYCLES
+    mov [rdx].state.vera_reset_end, rax
+    jmp vera_power_on
+vera_begin_reset endp
+
+; VERA's state as its power on reset leaves it (top.v and addr_data.v in vera-module v0.3.2): every register 0 but for
+; the scale (128), DC_HSTOP (640), DC_VSTOP (480) and DC_VIDEO's 240P bit, which is 1. The palette is the default one,
+; from the FPGA's image. The sprite attributes and the PSG's registers are in RAM that the image clears, so they're 0
+; to VERA, though VRAM still has what was written there. Then vera_init makes the registers in memory and what's worked
+; out from them, or clears them while VERA's resetting. Changes nothing but the state.
+vera_power_on proc
+    push rax
+    push rbx
+    push rcx
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+
+    xor eax, eax
+    mov [rdx].state.data0_address, rax
+    mov [rdx].state.data1_address, rax
+    mov [rdx].state.data0_step, rax
+    mov [rdx].state.data1_step, rax
+    mov [rdx].state.addrsel, al
+    mov [rdx].state.dcsel, al
+
+    mov dword ptr [rdx].state.video_output, 1000b		; 240P (line_interlace_mode_r) resets to 1, the output's off
+    mov [rdx].state.sprite_enable, al
+    mov [rdx].state.layer0_enable, al
+    mov [rdx].state.layer1_enable, al
+    mov dword ptr [rdx].state.dc_hscale, 128 shl 9
+    mov dword ptr [rdx].state.dc_vscale, 128 shl 9
+    mov [rdx].state.dc_border, al
+    mov [rdx].state.dc_hstart, ax
+    mov word ptr [rdx].state.dc_hstop, 640
+    mov [rdx].state.dc_vstart, ax
+    mov word ptr [rdx].state.dc_vstop, 480
+
+    ; the layers: their address, scroll, size and mode fields are together
+    lea rdi, [rdx].state.layer0_mapAddress
+    mov ecx, state.layer0_tileWidth + 1 - state.layer0_mapAddress
+    rep stosb
+    lea rdi, [rdx].state.layer1_mapAddress
+    mov ecx, state.layer1_tileWidth + 1 - state.layer1_mapAddress
+    rep stosb
+
+    ; interrupts: none enabled, none pending, IRQ_LINE 0
+    and dword ptr [rdx].state.interrupt_mask, 0fffffff0h
+    and dword ptr [rdx].state.interrupt_hit, 0fffffff0h
+    mov [rdx].state.interrupt_linenum, ax
+    mov dword ptr [rdx].state.frame_sprite_collision, eax
+
+    ; FX, and the nibble addressing it adds to the data ports, but for fx_fixed, which is the emulator's own setting
+    lea rdi, [rdx].state.fx_addr_mode
+    mov ecx, state.fx_y_mult_32 + 4 - state.fx_addr_mode
+    rep stosb
+    lea rdi, [rdx].state.data0_nibble
+    mov ecx, state.data1_nibble_step + 4 - state.data0_nibble
+    rep stosb
+    lea rdi, [rdx].state.fx_x_incr_raw
+    mov ecx, state.fx_write_special + 4 - state.fx_x_incr_raw
+    rep stosb
+    mov [rdx].state.fx_addr1_pending, ax
+
+    ; PCM: the FIFO's empty, and the rate and volume are 0
+    lea rdi, [rdx].state.pcm_bufferread
+    mov ecx, state.pcm_value_r + 4 - state.pcm_bufferread
+    rep stosb
+
+    ; the sprite attributes and the PSG's registers are 0, as if 0 had been written to each
+    mov edi, 1fc00h
+sprite_loop:
+    xor r13d, r13d
+    call sprite_update_registers
+    inc edi
+    cmp edi, 20000h
+    jne sprite_loop
+
+    mov edi, 1f9c0h
+psg_loop:
+    xor r13d, r13d
+    call psg_update_registers
+    inc edi
+    cmp edi, 1fa00h
+    jne psg_loop
+
+    mov rsi, [rdx].state.psg_ptr						; and each voice starts again
+    mov ecx, 16
+psg_phase:
+    mov [rsi].psg_voice.phase, 0
+    mov [rsi].psg_voice.value, 0
+    add rsi, VERA_PSG_SIZE
+    dec ecx
+    jnz psg_phase
+
+    call vera_initialise_palette
+
+    ; SPI: the SD card's chip select goes off
+    mov rsi, [rdx].state.memory_ptr
+    mov byte ptr [rsi+SPI_CTRL], 0
+    call vera_update_spi_ctrl
+
+    ; the renderers: nothing being fetched or drawn
+    xor eax, eax
+    mov [rdx].state.layer0_state, eax
+    mov [rdx].state.layer1_state, eax
+    mov [rdx].state.layer0_wait, eax
+    mov [rdx].state.layer1_wait, eax
+    mov [rdx].state.vram_wait, eax
+    mov byte ptr [rdx].state.display_dirty, 2
+
+    call vera_init
+
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rcx
+    pop rbx
+    pop rax
+    ret
+vera_power_on endp
+
 vera_update_ctrl proc
-    ; todo: Handle reset
+    test byte ptr [rsi+rbx], 80h						; RESET: VERA reloads its FPGA
+    jnz vera_begin_reset
+
     mov r13b, byte ptr [rsi+rbx]						; value that has been written
     and r13b, 01111111b									; reset if write only
     mov byte ptr [rsi+rbx], r13b

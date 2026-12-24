@@ -177,9 +177,12 @@ public class SaveStateTests
         CollectionAssert.AreEqual(first.Vram, second.Vram);
     }
 
-    // version 1 snapshots were taken before CpuState gained FrameDone at the end, so their state is 8 bytes shorter
+    // version 1 snapshots were taken before CpuState gained FrameDone and Vera_Reset_End at the end, version 2 before
+    // Vera_Reset_End, so their state is that much shorter
     [TestMethod]
-    public void SavedStateFile_ReadsVersion1()
+    [DataRow(1, 2 * sizeof(ulong))]
+    [DataRow(2, sizeof(ulong))]
+    public void SavedStateFile_ReadsOlderVersions(int version, int shorter)
     {
         using var emulator = new Emulator();
         emulator.Memory[0x02] = 0x42;
@@ -200,12 +203,12 @@ public class SaveStateTests
                 var bytes = data.ToArray();
 
                 if (entry.FullName == "cpu_state.bin")
-                    bytes = bytes[..^sizeof(ulong)];
+                    bytes = bytes[..^shorter];
                 else if (entry.FullName == "snapshot.json")
                 {
                     var json = System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
-                    json["version"] = 1;
-                    json["cpuStateSize"] = (int)json["cpuStateSize"]! - sizeof(ulong);
+                    json["version"] = version;
+                    json["cpuStateSize"] = (int)json["cpuStateSize"]! - shorter;
                     bytes = System.Text.Encoding.UTF8.GetBytes(json.ToJsonString());
                 }
 
@@ -223,6 +226,7 @@ public class SaveStateTests
 
         Assert.AreEqual(0x42, other.Memory[0x02]);
         Assert.AreNotEqual(0ul, other.State.FrameDone, "The restored state should have this emulator's frame hook.");
+        Assert.IsFalse(other.Vera.Resetting);
     }
 
     [TestMethod]

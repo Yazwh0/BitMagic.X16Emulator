@@ -24,10 +24,17 @@ public static class SavedStateFile
 {
     public const string Format = "bitmagic-snapshot";
     // 2: CpuState gained FrameDone at the end, version 1 files are padded on read
-    public const int Version = 2;
+    // 3: CpuState gained Vera_Reset_End at the end, older files are padded on read
+    public const int Version = 3;
 
-    // bytes added to the end of CpuState since version 1, all host owned so zeros are fine
-    private const int StateAddedSinceVersion1 = sizeof(ulong); // FrameDone
+    // bytes added to the end of CpuState since each version, zeros are fine for all of them: FrameDone is host owned, and
+    // a Vera_Reset_End of 0 is VERA not resetting
+    private static int StateAddedSince(int version) => version switch
+    {
+        1 => sizeof(ulong) * 2,     // FrameDone, Vera_Reset_End
+        2 => sizeof(ulong),         // Vera_Reset_End
+        _ => 0
+    };
     public const string Extension = ".x16snap";
 
     private const string InfoFile = "snapshot.json";
@@ -102,7 +109,8 @@ public static class SavedStateFile
         var stateBytes = ReadEntry(zip, StateFile);
         var stateSize = Unsafe.SizeOf<Emulator.CpuState>();
 
-        if (info.Version == 1 && stateBytes.Length == stateSize - StateAddedSinceVersion1 && info.CpuStateSize == stateBytes.Length)
+        var added = StateAddedSince(info.Version);
+        if (added != 0 && stateBytes.Length == stateSize - added && info.CpuStateSize == stateBytes.Length)
         {
             var padded = new byte[stateSize];
             stateBytes.CopyTo(padded, 0);

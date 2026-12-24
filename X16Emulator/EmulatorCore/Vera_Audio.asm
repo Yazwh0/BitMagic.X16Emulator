@@ -205,6 +205,10 @@ audionext_done:
 	mov [rdx].state.audio_cpu_partial, ebx
 	mov [rdx].state.clock_audionext, rax
 
+	; a resetting VERA makes no sound, and doesn't change its registers. The YM isn't VERA's, so it carries on
+	cmp qword ptr [rdx].state.vera_reset_end, 0
+	jne vera_audio_resetting
+
 	; check PCM
 	mov eax, [rdx].state.pcm_count
 	mov ebx, eax
@@ -415,6 +419,11 @@ no_data:
 	or byte ptr [rsi + AUDIO_CTRL], 01000000b	; set buffer empty
 
 	jmp vera_step_psg
+
+vera_audio_resetting:
+	xor r12d, r12d
+	xor r13d, r13d
+	jmp vera_write_audiodata
 
 vera_step_psg_init:
 	mov r12d, [rdx].state.pcm_value_l		; Set starting values for PSG.

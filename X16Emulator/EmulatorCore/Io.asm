@@ -20,26 +20,55 @@
 ; r12b: previous value
 ;
 
-io_afterwrite proc
+VERA_IO_FIRST	equ 020h		; $9F20-$9F3F, as r13 is once it's been decremented
+VERA_IO_COUNT	equ 020h
+
+; Calls the handler in table for the io address in r13, unless VERA is resetting and it's one of VERA's: then it's
+; resetting instead. A check of the emulator's own state, not a change to the tables, as every emulator in the process
+; shares those.
+io_dispatch macro table, resetting
+	local normal, vera_check
 	dec r13
-	lea rax, io_registers_write
+	cmp qword ptr [rdx].state.vera_reset_end, 0
+	jne vera_check
+normal:
+	lea rax, table
 	add rax, [rax + r13 * 8]
 	jmp rax						; this rets to the caller of this proc
+vera_check:
+	lea rax, [r13 - VERA_IO_FIRST]
+	cmp rax, VERA_IO_COUNT
+	jae normal
+	jmp resetting
+endm
+
+io_afterwrite proc
+	io_dispatch io_registers_write, vera_io_reset_write
 io_afterwrite endp
 
 io_afterread proc
-	dec r13
-	lea rax, io_registers_read
-	add rax, [rax + r13 * 8]
-	jmp rax						; this rets to the caller of this proc
+	io_dispatch io_registers_read, vera_io_reset_read
 io_afterread endp
 
 io_afterreadwrite proc
-	dec r13
-	lea rax, io_registers_readwrite
-	add rax, [rax + r13 * 8]
-	jmp rax						; this rets to the caller of this proc
+	io_dispatch io_registers_readwrite, vera_io_reset_write
 io_afterreadwrite endp
+
+; While VERA reloads its FPGA (a write of CTRL with bit 7 set) it isn't on the bus: its registers read as 0, as the rest
+; of the unused io area does, and writes do nothing.
+
+; A read of VERA while it's resetting. What's read is vram_data, as handlers can change it, and memory's already 0.
+vera_io_reset_read proc
+	mov dword ptr [rdx].state.vram_data, 0
+	ret
+vera_io_reset_read endp
+
+; A write, or a read-modify-write, of VERA while it's resetting: the byte in memory goes back to 0
+vera_io_reset_write proc
+	mov byte ptr [rsi + rbx], 0
+	mov dword ptr [rdx].state.vram_data, 0
+	ret
+vera_io_reset_write endp
 
 io_r_readmemory proc
 	ret
@@ -158,6 +187,19 @@ loop_write:
 	ret
 
 io_init endp
+
+; VERA's registers in memory read as 0 while it's resetting. From vera_init, so it's right whenever the core is entered,
+; a restored snapshot included. Uses rax and rcx.
+vera_io_clear proc
+	mov rax, [rdx].state.memory_ptr
+	xor ecx, ecx
+next:
+	mov byte ptr [rax + rcx + 09f00h + VERA_IO_FIRST], 0
+	inc ecx
+	cmp ecx, VERA_IO_COUNT
+	jne next
+	ret
+vera_io_clear endp
 
 .data
 io_registers_read:

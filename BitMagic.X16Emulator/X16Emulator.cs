@@ -197,6 +197,12 @@ public class Emulator : IDisposable
         public ulong Cpu_YPos { get => _emulator._state.Cpu_YPos; } // line according to the cpu loop, drives line irq and vsync
         public ulong Cpu_LineClock { get => _emulator._state.Last_CpuLineClock; } // cpu clock at the start of Cpu_YPos
 
+        // a write of CTRL with bit 7 set reloads VERA's FPGA: for this long it's off the bus, dark and silent, then it
+        // starts again as it does at power on, at the top of the frame. VERA_RESET_CYCLES in Vera.asm.
+        public const ulong ResetCycles = 800_000;     // 100ms
+        public bool Resetting => _emulator._state.Vera_Reset_End != 0;
+        public ulong ResetEnd => _emulator._state.Vera_Reset_End; // the clock VERA comes back at, 0 when it isn't resetting
+
         public bool Interrupt_Line_Hit { get => (_emulator._state.Interrupt_Hit & (uint)InterruptSource.Line) != 0; set => SetBit(ref _emulator._state.Interrupt_Hit, (uint)InterruptSource.Line, value); }
         public bool Interrupt_Vsync_Hit { get => (_emulator._state.Interrupt_Hit & (uint)InterruptSource.Vsync) != 0; set => SetBit(ref _emulator._state.Interrupt_Hit, (uint)InterruptSource.Vsync, value); }
         public bool Interrupt_SpCol_Hit { get => (_emulator._state.Interrupt_Hit & (uint)InterruptSource.Spcol) != 0; set => SetBit(ref _emulator._state.Interrupt_Hit, (uint)InterruptSource.Spcol, value); }
@@ -1044,6 +1050,10 @@ public class Emulator : IDisposable
         // host hook the core calls at the end of every frame, 0 for none (FrameDone). Keep it last: snapshots from
         // before it was added are this many bytes shorter and are padded on load (SavedStateFile.Read).
         public ulong FrameDone = 0;     // function
+
+        // the clock VERA comes back at after a reset (CTRL bit 7), 0 when it isn't resetting. Snapshots from before it
+        // was added are padded with zeros on load (SavedStateFile.Read), which is not resetting.
+        public ulong Vera_Reset_End = 0;
 
         public CpuState()
         {

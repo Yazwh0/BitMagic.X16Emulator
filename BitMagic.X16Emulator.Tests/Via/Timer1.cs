@@ -129,7 +129,7 @@ public class Timer1
         Assert.AreEqual(0xfc, emulator.Memory[0x9f04]); // timer has moved on by 4 ticks from $a000
         Assert.AreEqual(0x9f, emulator.Memory[0x9f05]);
 
-        Assert.AreEqual(0xc0, emulator.Memory[0x9f0d]);
+        Assert.AreEqual(0x40, emulator.Memory[0x9f0d]);    // T1's flag, not enabled, so no bit 7
 
         Assert.IsTrue(emulator.Via.Timer1_Running); // writing to a latch doesn't start timer
     }
@@ -218,7 +218,7 @@ public class Timer1
                 ",
                 emulator);
 
-        Assert.AreEqual(0b11000000, emulator.Memory[0x9f0d]);
+        Assert.AreEqual(0b01000000, emulator.Memory[0x9f0d]);  // T1's flag, disabled, so no bit 7
         Assert.AreEqual(0b10000000, emulator.Memory[0x9f0e]);
         Assert.IsFalse(emulator.Via.Interrupt);
         Assert.IsFalse(emulator.Via.Timer1_Running);

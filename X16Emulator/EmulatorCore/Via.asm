@@ -37,13 +37,6 @@ via_init proc
 	or al, 080h
 	mov byte ptr [rsi + V_IER], al
 	
-	mov al, byte ptr [rsi + V_IFR]
-	mov bl, al
-	or bl, 080h
-	test al, al
-	cmovne rax, rbx
-	mov byte ptr [rsi + V_IFR], al
-
 	;mov al, byte ptr [rdx].state.via_register_a_outvalue
 	;mov byte ptr [rsi + V_PRA], al
 	;mov byte ptr [rsi + V_ORA], al
@@ -61,8 +54,29 @@ via_init proc
 	mov byte ptr [rsi+V_PRA], r12b
 	mov byte ptr [rsi+V_ORA], r12b
 
-	ret
+	jmp via_update_irq						; IFR's IRQ bit and the interrupt, from what's in memory
 via_init endp
+
+; The VIA's IRQ, from IFR and IER: when a flag is set that's enabled, IFR bit 7 is set (it shows the IRQ, W65C22
+; datasheet) and so is INTERRUPT_VIA in interrupt_hit. Called whenever either can change, a timer running out or a
+; register access, rather than after every instruction, as VERA's are (BitMagic #165). rsi is memory. Uses eax, ecx.
+via_update_irq proc
+	movzx eax, byte ptr [rsi + V_IFR]
+	and eax, 7fh
+	movzx ecx, byte ptr [rsi + V_IER]
+	test ecx, eax							; IER's bit 7 is always set, but IFR's is masked off
+	jz no_irq
+
+	or eax, 80h
+	mov byte ptr [rsi + V_IFR], al
+	or dword ptr [rdx].state.interrupt_hit, INTERRUPT_VIA
+	ret
+
+no_irq:
+	mov byte ptr [rsi + V_IFR], al
+	and dword ptr [rdx].state.interrupt_hit, 0ffffffefh		; ~INTERRUPT_VIA
+	ret
+via_update_irq endp
 
 via_write_state proc
 	mov rsi, [rdx].state.memory_ptr
@@ -88,6 +102,10 @@ via_write_state endp
 ; rbx last cpu clock -- this doesn't appear to be true, need to get and keep this delta else where
 ; ----
 ; use rcx to keep track of if nmi is set
+;
+; Runs after every instruction, so it's aligned: the emulator's speed moved by 9% either way with where this landed, and
+; aligned it's at the fast end, 9% faster than before (BitMagic #165). Only called, so the padding is never run.
+align 16
 via_step proc	
 	xor rbx, rbx
 	;movzx rcx, byte ptr [rdx].state.nmi
@@ -165,25 +183,14 @@ via_step proc
 
 	timer2_alldone:
 
-	movzx ecx, byte ptr[rsi + V_IER]
-	and cl, 7fh
-	and cl, dil
-	setnz cl							; change to 1 if non zero
-	shl ecx, 4							; adjust to INTERRUPT_VIA
-	;mov [rdx].state.via_interrupt, ecx
-	mov eax, dword ptr [rdx].state.interrupt_hit
-	and eax, 0ffffffefh					; ~INTERRUPT_VIA 
-	or eax, ecx
-	mov dword ptr [rdx].state.interrupt_hit, eax		
-
-	and dil, 7fh						; mask of irq bits
-	mov rax, 80h
-	cmovz rax, rbx
-	or dil, al
-
-	mov byte ptr [rsi + V_IFR], dil		; mask on interrupt bit if irq is high
-	
+	; only a timer running out changes the IRQ here
+	cmp dil, byte ptr [rsi + V_IFR]
+	jne timer_flagged
 	ret
+
+timer_flagged:
+	mov byte ptr [rsi + V_IFR], dil
+	jmp via_update_irq
 via_step endp
 
 ; rbx: address that was updated
@@ -197,15 +204,8 @@ via_timer1_counter_l endp
 
 ; reading T1C_L resets t1 interrupt flag
 via_timer1_counter_l_read proc
-	mov al, byte ptr [rsi+V_IFR]
-	and al, 00111111b
-	mov bl, al
-	or bl, 80h
-	test al, al
-	cmovne rax, rbx
-
-	mov byte ptr [rsi+V_IFR], al
-	ret
+	and byte ptr [rsi+V_IFR], 10111111b	; clear T1's flag
+	jmp via_update_irq
 via_timer1_counter_l_read endp
 
 via_timer1_counter_h proc
@@ -224,16 +224,9 @@ via_timer1_latch_l proc
 via_timer1_latch_l endp
 
 via_timer1_latch_h proc	
-	; does not copy the value, but does set the IFR flag	
-	mov r13b, byte ptr [rsi+V_IFR]		; set timer 1 bit on IFR
-	and r13b, 00111111b
-	mov bl, r13b
-	or bl, 80h
-	test r13b, r13b
-	cmovne r13, rbx
-	mov byte ptr [rsi+V_IFR], r13b
-
-	ret
+	; writing T1L_H clears T1's flag, it doesn't copy the latch to the counter
+	and byte ptr [rsi+V_IFR], 10111111b
+	jmp via_update_irq
 via_timer1_latch_h endp
 
 via_timer2_latch_l proc
@@ -275,15 +268,10 @@ via_acl endp
 
 via_ifr proc
 	movzx r13, byte ptr [rsi+rbx]		; get value written
-	xor rdi, rdi
-	xor r13, 0ffh						; invert
-	mov rax, 80h						; turn on bit 7, as we mask this on if there is a value
-	and r12, r13						; and with original value. should clear bits that were written
-	cmovne rdi, rax						; set high bit if the and results in value
-	or r12, rdi							; set high bit
-
-	mov byte ptr [rsi+rbx], r12b		; write back
-	ret
+	not r13d							; writing a 1 clears that flag
+	and r12d, r13d						; the value before, less those
+	mov byte ptr [rsi+rbx], r12b
+	jmp via_update_irq					; bit 7 and the interrupt
 via_ifr endp
 
 via_ier proc
@@ -296,7 +284,7 @@ via_ier proc
 	or r12, 80h		; bit 7 is always set
 	mov byte ptr [rsi+rbx], r12b
 
-	ret
+	jmp via_update_irq
 
 unset:
 	xor r13, 0ffh
@@ -304,8 +292,7 @@ unset:
 	and r12, 7fh
 	or r12, 80h		; bit 7 is always set
 	mov byte ptr [rsi+rbx], r12b
-
-	ret
+	jmp via_update_irq
 via_ier endp
 
 ; Serial Bus

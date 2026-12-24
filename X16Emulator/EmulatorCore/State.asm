@@ -18,6 +18,7 @@ BREAKPOINT_VRAM		equ 000010b
 BREAKPOINT_STACK    equ 000100b
 BREAKPOINT_VSYNC    equ 001000b
 BREAKPOINT_BEAM     equ 010000b
+BREAKPOINT_SPI      equ 100000b  ; a command sent to the SD card while it was reading a block, see spi_command_mid_reply
 
 BEAM_BREAKPOINT_COUNT   equ 32
 BEAM_BREAKPOINT_END     equ 0ffffffffh  ; unused table entry
@@ -372,8 +373,8 @@ state struct
 	;interrupt_vsync_hit		byte ?
 	;interrupt_spcol_hit		byte ?
 
-	spacer_a				byte ?
-	spacer_b				byte ?
+	spi_misuse_stops		byte ?	; set by the debugger: a command sent to the SD card mid read stops (BREAKPOINT_SPI)
+	spi_misuse_command		byte ?	; that command's number, for the debugger's message
 	spacer_c				byte ?
 	drawing					byte ?
 

@@ -918,8 +918,8 @@ public class Emulator : IDisposable
         //public byte Interrupt_Vsync_Hit = 0;
         //public byte Interrupt_SpCol_Hit = 0;
 
-        public byte SpacerA = 0;
-        public byte SpacerB = 0;
+        public byte Spi_Misuse_Stops = 0;     // set by the host: a command sent to the SD card mid read stops (BreakpointSourceType.Spi)
+        public byte Spi_Misuse_Command = 0;   // that command's number
         public byte SpacerC = 0;
 
         // Rendering data
@@ -1121,7 +1121,8 @@ public class Emulator : IDisposable
         Vram = 0x02,
         Stack = 0x04,
         Vsync = 0x08,
-        Beam = 0x10
+        Beam = 0x10,
+        Spi = 0x20      // a command sent to the SD card while it was reading a block, when Spi_Misuse_Stops is set
     }
 
     // Pinned rather than a plain field: native code (ym_wrapper) caches a raw state*
@@ -1263,6 +1264,13 @@ public class Emulator : IDisposable
     public bool RenderReady { get => _state.RenderReady != 0; set => _state.RenderReady = (byte)(value ? 0x01 : 0x00); }
 
     public bool Brk_Causes_Stop { get => _state.Brk_Causes_stop != 0; set => _state.Brk_Causes_stop = (uint)(value ? 0x01 : 0x00); }
+
+    /// <summary>
+    /// Stop when a command is sent to the SD card while it's reading a block (BreakpointSourceType.Spi). The card rejects
+    /// any but CMD12 and drops the read, a bug a program can't see. SpiMisuseCommand is the command, once it has.
+    /// </summary>
+    public bool SpiMisuseStops { get => _state.Spi_Misuse_Stops != 0; set => _state.Spi_Misuse_Stops = (byte)(value ? 0x01 : 0x00); }
+    public byte SpiMisuseCommand => _state.Spi_Misuse_Command;
 
     public Control Control { get => (Control)_state.Control; set => _state.Control = (uint)value; }
     public FrameControl FrameControl { get => (FrameControl)_state.Frame_Control; set => _state.Frame_Control = (uint)value; }
@@ -2194,6 +2202,7 @@ public class Emulator : IDisposable
         state.Frame_Control = current.Frame_Control;
         state.Stepping = current.Stepping;
         state.Brk_Causes_stop = current.Brk_Causes_stop;
+        state.Spi_Misuse_Stops = current.Spi_Misuse_Stops;
         state.Headless = current.Headless;
         state.EnableWifi = current.EnableWifi;
         state.FxFixed = current.FxFixed;

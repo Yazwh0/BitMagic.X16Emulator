@@ -679,4 +679,310 @@ public class Structs
             .padvar private byte x
         .endstruct"), "always public");
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Unions
+
+    [TestMethod]
+    public async Task Union_FieldsShareAnOffset()
+    {
+        var result = await Compile(@"
+        .struct Value
+            .padvar byte kind
+            .union
+                .padvar byte  small
+                .padvar ushort big
+                .padvar byte[3] bytes
+            .endunion
+            .padvar byte after
+        .endstruct
+            stp");
+
+        Assert.AreEqual(1, Value(result, "App:Main:Value:small"));
+        Assert.AreEqual(1, Value(result, "App:Main:Value:big"));
+        Assert.AreEqual(1, Value(result, "App:Main:Value:bytes"));
+        Assert.AreEqual(4, Value(result, "App:Main:Value:after"));
+        Assert.AreEqual(5, Value(result, "App:Main:Value:size"));
+    }
+
+    [TestMethod]
+    public async Task Union_InstanceFields()
+    {
+        var result = await Compile(@"
+        .struct Value
+            .union
+                .padvar byte  small
+                .padvar ushort big
+            .endunion
+        .endstruct
+            .padvar Value v
+            .padvar byte after
+            stp");
+
+        Assert.AreEqual(0x810, Value(result, "App:Main:v:small"));
+        Assert.AreEqual(0x810, Value(result, "App:Main:v:big"));
+        Assert.AreEqual(0x812, Value(result, "App:Main:after"));
+    }
+
+    [TestMethod]
+    public async Task Union_VarValueGoesToTheFirstField()
+    {
+        var result = await Compile(@"
+        .struct Value
+            .padvar byte kind
+            .union
+                .padvar ushort big
+                .padvar byte  small
+            .endunion
+            .padvar byte after
+        .endstruct
+            .var Value v = 1, $1234, 9");
+
+        CollectionAssert.AreEqual(new byte[] { 1, 0x34, 0x12, 9 }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Union_Errors()
+    {
+        StringAssert.Contains(await CompileFails(@"
+            .union
+            .endunion"), "inside a '.struct'");
+
+        StringAssert.Contains(await CompileFails(@"
+        .struct S
+            .union
+            .union
+        .endstruct"), "another union");
+
+        StringAssert.Contains(await CompileFails(@"
+        .struct S
+            .padvar byte x
+            .union
+        .endstruct"), "no '.endunion'");
+
+        StringAssert.Contains(await CompileFails(@"
+        .struct S
+            .padvar byte x
+            .union
+            .endunion
+        .endstruct"), "no fields");
+
+        StringAssert.Contains(await CompileFails(@"
+        .struct S
+            .padvar byte x
+            .endunion
+        .endstruct"), "without a '.union'");
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The machine's registers
+
+    [TestMethod]
+    public async Task Machine_VeraRegisters()
+    {
+        var result = await Compile(@"
+            stz VERA:ADDRx_L
+            lda VERA:DATA0
+            sta VERA:CTRL
+            lda VERA:L1_HSCROLL_H
+            lda VERA:SPI_CTRL");
+
+        CollectionAssert.AreEqual(new byte[] {
+            0x9C, 0x20, 0x9F,
+            0xAD, 0x23, 0x9F,
+            0x8D, 0x25, 0x9F,
+            0xAD, 0x38, 0x9F,
+            0xAD, 0x3F, 0x9F }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_VeraDcselBanksShareAnAddress()
+    {
+        var result = await Compile(@"
+            lda VERA:DC_VIDEO
+            lda VERA:DC_HSTART
+            lda VERA:FX_CTRL
+            lda VERA:FX_POLY_FILL_H
+            lda VERA:SCANLINE_L");
+
+        CollectionAssert.AreEqual(new byte[] {
+            0xAD, 0x29, 0x9F,
+            0xAD, 0x29, 0x9F,
+            0xAD, 0x29, 0x9F,
+            0xAD, 0x2C, 0x9F,
+            0xAD, 0x28, 0x9F }, Code(result));
+
+        Assert.AreEqual(32, Value(result, "App:VeraRegisters:size"));
+    }
+
+    [TestMethod]
+    public async Task Machine_ViaRegisters()
+    {
+        var result = await Compile(@"
+            lda VIA1:PRB
+            sta VIA1:IER
+            lda VIA1:T1L_H");
+
+        CollectionAssert.AreEqual(new byte[] {
+            0xAD, 0x00, 0x9F,
+            0x8D, 0x0E, 0x9F,
+            0xAD, 0x07, 0x9F }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_EveryFlatRegisterHasTheSameAddress()
+    {
+        var result = await Compile(@"
+            stp");
+
+        var names = result.State.Globals.GetChildVariables("App").ToDictionary(i => i.Name, i => i.Value);
+
+        foreach (var (name, variable) in names.Where(i => i.Key.StartsWith("App:VERA:")))
+        {
+            var flat = "App:" + name["App:VERA:".Length..];
+            Assert.AreEqual(names[flat].Value, variable.Value, name);
+        }
+
+        foreach (var (name, variable) in names.Where(i => i.Key.StartsWith("App:VIA1:")))
+        {
+            var flat = "App:V_" + name["App:VIA1:".Length..];
+            Assert.AreEqual(names[flat].Value, variable.Value, name);
+        }
+
+        Assert.IsTrue(((AsmVariable)names["App:VERA"]).HideInVariables);
+        Assert.IsTrue(((AsmVariable)names["App:VERA:CTRL"]).HideInVariables);
+    }
+
+    [TestMethod]
+    public async Task Machine_TypeUsableForOwnInstance()
+    {
+        var result = await Compile(@"
+            .constvar VeraRegisters other = $9F40
+            lda other:CTRL");
+
+        CollectionAssert.AreEqual(new byte[] { 0xAD, 0x45, 0x9F }, Code(result));
+    }
+
+    // Existing code keeps working: the flat names are unchanged, and the code's own names hide the machine's.
+    [TestMethod]
+    public async Task Machine_FlatNamesUnchanged()
+    {
+        var result = await Compile(@"
+            lda DATA0
+            sta CTRL
+            lda V_PRB
+            lda #DC_SEL_2");
+
+        CollectionAssert.AreEqual(new byte[] { 0xAD, 0x23, 0x9F, 0x8D, 0x25, 0x9F, 0xAD, 0x00, 0x9F, 0xA9, 0x04 }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_OwnConstNamedVera()
+    {
+        var result = await Compile(@"
+        .const VERA = $9F20
+            lda VERA
+            lda #<VERA");
+
+        CollectionAssert.AreEqual(new byte[] { 0xAD, 0x20, 0x9F, 0xA9, 0x20 }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_OwnProcNamedVera()
+    {
+        var result = await Compile(@"
+            jsr VERA
+            lda VERA:CTRL
+            stp
+        .proc VERA
+        .const CTRL = $1234
+            rts
+        .endproc");
+
+        // jsr to the proc, and VERA:CTRL is the proc's constant, not the register
+        CollectionAssert.AreEqual(new byte[] { 0x20, 0x17, 0x08, 0xAD, 0x34, 0x12 }, Code(result)[..6]);
+    }
+
+    [TestMethod]
+    public async Task Machine_OwnLabelNamedVia1_ForwardReference()
+    {
+        var result = await Compile(@"
+            jmp VIA1
+            stp
+        .VIA1:
+            lda VIA1:PRB");
+
+        // the label, defined after it's used, not the VIA at $9F00; VIA1:PRB is still the register
+        CollectionAssert.AreEqual(new byte[] { 0x4C, 0x14, 0x08, 0xDB, 0xAD, 0x00, 0x9F }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_OwnStructNamedVera()
+    {
+        var result = await Compile(@"
+        .struct VeraRegisters
+            .padvar byte a
+            .padvar byte b
+        .endstruct
+            .constvar VeraRegisters VERA = $1000
+            lda VERA:b");
+
+        CollectionAssert.AreEqual(new byte[] { 0xAD, 0x01, 0x10 }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_YmRegisters()
+    {
+        var result = await Compile(@"
+            lda #$08
+            sta YM:ADDRESS
+            stz YM:DATA");
+
+        CollectionAssert.AreEqual(new byte[] { 0xA9, 0x08, 0x8D, 0x40, 0x9F, 0x9C, 0x41, 0x9F }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Machine_KernalRegisters_ZeroPage()
+    {
+        var result = await Compile(@"
+            lda KERNAL:r0L
+            sta KERNAL:r0H
+            lda KERNAL:r15H
+            lda (KERNAL:r1),y
+            ldx #<KERNAL:r2");
+
+        CollectionAssert.AreEqual(new byte[] {
+            0xA5, 0x02,
+            0x85, 0x03,
+            0xA5, 0x21,
+            0xB1, 0x04,
+            0xA2, 0x06 }, Code(result));
+
+        Assert.AreEqual(VariableDataType.Ushort, Find(result, "App:KERNAL:r0").VariableDataType);
+    }
+
+    // a wildcard that found the code's own name before still does, though VERA:CTRL now matches it too
+    [TestMethod]
+    public async Task Machine_WildcardStillFindsOwnName()
+    {
+        var result = await Compile(@"
+        .scope lib
+        .const CTRL = $1234
+        .endscope
+            lda App::CTRL");
+
+        CollectionAssert.AreEqual(new byte[] { 0xAD, 0x34, 0x12 }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Offsets_NotNamesForAnAddress()
+    {
+        var result = await Compile(Sprite + @"
+            stp");
+
+        // Sprite:frame is 4, but $04 isn't 'Sprite:frame'; nor is $05 VeraRegisters:CTRL
+        var main = result.State.Procedure.Variables;
+        Assert.IsFalse(main.TryGetValue(5, null!, out var five) && five is AsmVariable { StructOffset: true });
+        Assert.IsFalse(main.TryGetValue(9, null!, out var nine) && nine is AsmVariable { StructOffset: true });
+    }
 }

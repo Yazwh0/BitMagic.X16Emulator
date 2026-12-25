@@ -80,7 +80,7 @@ public class Structs
         var result = await Compile(Sprite + @"
             stp");
 
-        Assert.AreEqual(9, Value(result, "App:Main:Sprite:size"));
+        Assert.AreEqual(9, Value(result, "App:Main:Sprite:structsize"));
         Assert.AreEqual(9, Value(result, "App:Main:Sprite"));
         Assert.AreEqual(0, Value(result, "App:Main:Sprite:x"));
         Assert.AreEqual(2, Value(result, "App:Main:Sprite:y"));
@@ -93,7 +93,7 @@ public class Structs
     {
         var result = await Compile(Sprite + @"
             ldy #Sprite:frame
-            lda #Sprite:size * 2");
+            lda #Sprite:structsize * 2");
 
         CollectionAssert.AreEqual(new byte[] { 0xA0, 0x04, 0xA9, 18 }, Code(result));
     }
@@ -213,7 +213,7 @@ public class Structs
             jmp start
             .padvar Sprite[8] enemies
         .start:
-            lda enemies:frame + Sprite:size * 3");
+            lda enemies:frame + Sprite:structsize * 3");
 
         // enemies at $813, element 3's frame at $813 + 27 + 4
         CollectionAssert.AreEqual(new byte[] { 0xAD, 0x32, 0x08 }, Code(result)[(3 + 72)..]);
@@ -234,7 +234,7 @@ public class Structs
             .padvar Thing t
             stp");
 
-        Assert.AreEqual(3, Value(result, "App:Main:Thing:size"));
+        Assert.AreEqual(3, Value(result, "App:Main:Thing:structsize"));
         Assert.AreEqual(1, Value(result, "App:Main:Thing:pos"));
         Assert.AreEqual(2, Value(result, "App:Main:Thing:pos:y"));
         Assert.AreEqual(0x811, Value(result, "App:Main:t:pos"));
@@ -268,7 +268,7 @@ public class Structs
             .padvar Node head
             stp");
 
-        Assert.AreEqual(3, Value(result, "App:Main:Node:size"));
+        Assert.AreEqual(3, Value(result, "App:Main:Node:structsize"));
         Assert.AreEqual(VariableDataType.StructPtr, Find(result, "App:Main:head:next").VariableDataType);
     }
 
@@ -325,7 +325,7 @@ public class Structs
             rts
         .endproc");
 
-        Assert.AreEqual(2, Value(result, "App:Main:game:Point:size"));
+        Assert.AreEqual(2, Value(result, "App:Main:game:Point:structsize"));
         Assert.AreEqual(0x811, Value(result, "App:Main:game:p:y"));
     }
 
@@ -619,12 +619,30 @@ public class Structs
     }
 
     [TestMethod]
-    public async Task Error_FieldCalledSize()
+    public async Task Error_FieldCalledStructsize()
     {
         StringAssert.Contains(await CompileFails(@"
         .struct Bad
-            .padvar byte size
-        .endstruct"), "'size'");
+            .padvar byte structsize
+        .endstruct"), "'structsize'");
+    }
+
+    // a field can be called size, eg the size of a sprite
+    [TestMethod]
+    public async Task FieldCalledSize()
+    {
+        var result = await Compile(@"
+        .struct SpriteAttr
+            .padvar ushort address
+            .padvar ushort x
+            .padvar ushort y
+            .padvar byte   flags
+            .padvar byte   size
+        .endstruct
+            stp");
+
+        Assert.AreEqual(7, Value(result, "App:Main:SpriteAttr:size"));
+        Assert.AreEqual(8, Value(result, "App:Main:SpriteAttr:structsize"));
     }
 
     [TestMethod]
@@ -702,7 +720,7 @@ public class Structs
         Assert.AreEqual(1, Value(result, "App:Main:Value:big"));
         Assert.AreEqual(1, Value(result, "App:Main:Value:bytes"));
         Assert.AreEqual(4, Value(result, "App:Main:Value:after"));
-        Assert.AreEqual(5, Value(result, "App:Main:Value:size"));
+        Assert.AreEqual(5, Value(result, "App:Main:Value:structsize"));
     }
 
     [TestMethod]
@@ -812,7 +830,7 @@ public class Structs
             0xAD, 0x2C, 0x9F,
             0xAD, 0x28, 0x9F }, Code(result));
 
-        Assert.AreEqual(32, Value(result, "App:VeraRegisters:size"));
+        Assert.AreEqual(32, Value(result, "App:VeraRegisters:structsize"));
     }
 
     [TestMethod]
@@ -972,6 +990,38 @@ public class Structs
             lda App::CTRL");
 
         CollectionAssert.AreEqual(new byte[] { 0xAD, 0x34, 0x12 }, Code(result));
+    }
+
+    // a sign then a number is a number, not a relative label: -1, -$10, +2, -(1 + 1)
+    [TestMethod]
+    public async Task NegativeNumbers()
+    {
+        var result = await Compile(@"
+        .struct Move
+            .padvar sbyte dx
+            .padvar sbyte dy
+            .padvar sbyte dz
+            .padvar sbyte dw
+        .endstruct
+            .var Move m = -1, -$10, +2, -(1 + 1)
+            .byte -1
+            .var sbyte s = -3");
+
+        CollectionAssert.AreEqual(new byte[] { 0xFF, 0xF0, 0x02, 0xFE, 0xFF, 0xFD }, Code(result));
+    }
+
+    // relative labels still work
+    [TestMethod]
+    public async Task RelativeLabelsUnchanged()
+    {
+        var result = await Compile(@"
+        .:  dex
+            bne -
+            beq +
+            nop
+        .:  stp");
+
+        CollectionAssert.AreEqual(new byte[] { 0xCA, 0xD0, 0xFD, 0xF0, 0x01, 0xEA, 0xDB }, Code(result));
     }
 
     [TestMethod]

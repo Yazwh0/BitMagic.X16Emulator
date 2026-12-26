@@ -1024,6 +1024,87 @@ public class Structs
         CollectionAssert.AreEqual(new byte[] { 0xCA, 0xD0, 0xFD, 0xF0, 0x01, 0xEA, 0xDB }, Code(result));
     }
 
+    // ---------------------------------------------------------------------------------------
+    // .vramvar
+
+    private const string SpriteAttr = @"
+        .struct SpriteAttr
+            .padvar ushort address
+            .padvar ushort x
+            .padvar ushort y
+            .padvar byte   flags
+            .padvar byte   size
+        .endstruct
+";
+
+    [TestMethod]
+    public async Task Vramvar_NamesAndAddresses()
+    {
+        var result = await Compile(SpriteAttr + @"
+            .vramvar SpriteAttr[128] sprites = $1FC00
+            .vramvar byte[4096] tiles = $0000
+            stp");
+
+        Assert.AreEqual(0x1FC00, Value(result, "App:Main:sprites"));
+        Assert.AreEqual(0x1FC02, Value(result, "App:Main:sprites:x"));
+
+        var sprites = (AsmVariable)Find(result, "App:Main:sprites");
+        Assert.IsTrue(sprites.Vram);
+        Assert.IsFalse(sprites.HideInVariables);
+        Assert.IsTrue(((AsmVariable)Find(result, "App:Main:sprites:x")).Vram);
+        Assert.IsTrue(((AsmVariable)Find(result, "App:Main:tiles")).Vram);
+
+        // nothing reserved
+        CollectionAssert.AreEqual(new byte[] { 0xDB }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Vramvar_AddressInExpressions()
+    {
+        var result = await Compile(SpriteAttr + @"
+            .vramvar SpriteAttr[128] sprites = $1FC00
+            lda #<(sprites:x + SpriteAttr:structsize * 3)
+            sta VERA:ADDRx_L
+            lda #>(sprites:x + SpriteAttr:structsize * 3)
+            sta VERA:ADDRx_M
+            lda #((sprites >> 16) | $10)
+            sta VERA:ADDRx_H");
+
+        CollectionAssert.AreEqual(new byte[] {
+            0xA9, 0x1A, 0x8D, 0x20, 0x9F,
+            0xA9, 0xFC, 0x8D, 0x21, 0x9F,
+            0xA9, 0x11, 0x8D, 0x22, 0x9F }, Code(result));
+    }
+
+    [TestMethod]
+    public async Task Vramvar_NotUsableAsACpuAddress()
+    {
+        StringAssert.Contains(await CompileFails(SpriteAttr + @"
+            .vramvar SpriteAttr sprite = $1FC00
+            lda sprite:x"), "is in VRAM");
+
+        StringAssert.Contains(await CompileFails(@"
+            .vramvar byte[16] tiles = $0000
+            sta tiles,x"), "is in VRAM");
+    }
+
+    [TestMethod]
+    public async Task Vramvar_NeedsAnAddress()
+    {
+        StringAssert.Contains(await CompileFails(@"
+            .vramvar byte tile"), "needs the address in VRAM");
+    }
+
+    [TestMethod]
+    public async Task Vramvar_NotANameForACpuAddress()
+    {
+        var result = await Compile(@"
+            .vramvar byte[16] tiles = $0810
+            stp");
+
+        Assert.IsFalse(result.State.Procedure.Variables.TryGetValue(0x810, null!, out var v) && v is AsmVariable { Vram: true });
+    }
+
     [TestMethod]
     public async Task Offsets_NotNamesForAnAddress()
     {

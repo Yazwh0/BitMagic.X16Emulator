@@ -134,7 +134,7 @@ public class SaveStateTests
 
         emulator.SetOptions(new EmulatorOptions { HistorySize = emulator.Options.HistorySize * 2 });
 
-        Assert.ThrowsException<ArgumentException>(() => emulator.RestoreState(saved));
+        Assert.ThrowsExactly<ArgumentException>(() => emulator.RestoreState(saved));
     }
 
     [TestMethod]
@@ -327,7 +327,7 @@ public class SaveStateTests
         }
 
         file.Position = 0;
-        Assert.ThrowsException<InvalidDataException>(() => SavedStateFile.Read(file));
+        Assert.ThrowsExactly<InvalidDataException>(() => SavedStateFile.Read(file));
     }
 
     private static void RunHits(Emulator emulator, int count)

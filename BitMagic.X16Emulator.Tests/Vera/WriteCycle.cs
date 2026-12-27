@@ -67,7 +67,7 @@ public class WriteCycle
     /// <summary>
     /// The clock still goes up by the instruction's cycles, whether the write is to IO, RAM or ROM.
     /// </summary>
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("sta DATA0")]
     [DataRow("sta $0400")]
     [DataRow("sta $c000")]

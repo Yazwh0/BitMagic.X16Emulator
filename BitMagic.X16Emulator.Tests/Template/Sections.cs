@@ -387,7 +387,7 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task UnknownKind()
     {
-        await Assert.ThrowsExceptionAsync<ImportNotFoundException>(() => X16TestHelper.BuildTemplateFiles(Files(
+        await Assert.ThrowsExactlyAsync<ImportNotFoundException>(() => X16TestHelper.BuildTemplateFiles(Files(
             ("main.bmasm", "import Data=\"data.bmasm\";\n" + Header + "    stp\n"),
             ("data.bmasm", "file nosuchview\n"))));
     }

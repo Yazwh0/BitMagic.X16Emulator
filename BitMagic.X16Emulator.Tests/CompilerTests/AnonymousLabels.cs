@@ -79,7 +79,7 @@ public class AnonymousLabels
     [TestMethod]
     public async Task SharedOpcode_Forward_NoOtherLabel_ThrowsOnCompile()
     {
-        await Assert.ThrowsExceptionAsync<RelativeLabelException>(() =>
+        await Assert.ThrowsExactlyAsync<RelativeLabelException>(() =>
             X16TestHelper.EmulateChanges(@"
                 .machine CommanderX16R40
                 .org $810

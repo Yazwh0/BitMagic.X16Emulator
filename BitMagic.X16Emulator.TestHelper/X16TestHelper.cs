@@ -47,16 +47,34 @@ public static class X16TestHelper
     public static async Task<(Emulator Emulator, Snapshot.Snapshot Snapshot)> EmulateTemplateChanges(string code, Emulator? emulator = null, bool dontChangeEmulatorOptions = false, Emulator.EmulatorResult expectedResult = Emulator.EmulatorResult.DebugOpCode)
     {
         var project = new Project();
-        var engine = CsasmEngine.CreateEngine();
 
         project.Code = new StaticTextFile(code, Path.Combine(Directory.GetCurrentDirectory(), "unittest.bmasm"));
 
-        var templateResult = await engine.ProcessFile(project.Code, "unittest.bmasm", new TemplateOptions(), new NullLogger());
+        var templateResult = await BuildTemplate(project.Code, "unittest.bmasm", new TemplateOptions(), new NullLogger());
 
         //templateResult.Parent = project.Code;
         project.Code = templateResult;
 
         return await Emulate(project, emulator, dontChangeEmulatorOptions, expectedResult);
+    }
+
+    private static readonly SemaphoreSlim _templateLock = new(1, 1);
+
+    /// <summary>
+    /// Runs the template engine, one at a time: it can't build two at once, as they share the bin folder and the names of
+    /// the libraries it loads, and a new MSTest project runs its tests in parallel.
+    /// </summary>
+    internal static async Task<MacroAssembler.ProcessResult> BuildTemplate(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger)
+    {
+        await _templateLock.WaitAsync();
+        try
+        {
+            return await CsasmEngine.CreateEngine().ProcessFile(source, filename, options, logger);
+        }
+        finally
+        {
+            _templateLock.Release();
+        }
     }
 
     /// <summary>
@@ -80,7 +98,7 @@ public static class X16TestHelper
 
         var options = new TemplateOptions { BinFolder = Path.Combine(folder, "bin"), Rebuild = true };
 
-        return await CsasmEngine.CreateEngine().ProcessFile(source, source.Path, options, logger ?? new NullLogger());
+        return await BuildTemplate(source, source.Path, options, logger ?? new NullLogger());
     }
 
     /// <summary>

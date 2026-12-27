@@ -229,4 +229,19 @@ public class X16TestTests
 
         Assert.AreEqual(5, run.Byte("main:value"));
     }
+
+    // a new MSTest project runs its tests in parallel
+    [TestMethod]
+    public async Task Templates_InParallel()
+    {
+        var runs = await Task.WhenAll(Enumerable.Range(1, 8).Select(i => Task.Run(() => X16Test.Template($$"""
+            import BM="BM.bmasm";
+            .machine CommanderX16R40
+            .org $810
+                lda #@({{i}} * 2)
+                stp
+            """).Run())));
+
+        CollectionAssert.AreEqual(new[] { 2, 4, 6, 8, 10, 12, 14, 16 }, runs.Select(i => (int)i.Emulator.A).ToArray());
+    }
 }

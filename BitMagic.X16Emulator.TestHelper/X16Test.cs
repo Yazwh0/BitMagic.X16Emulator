@@ -318,8 +318,7 @@ public sealed class X16Test
         if (template)
         {
             var source = new StaticTextFile(code, Path.Combine(Directory.GetCurrentDirectory(), "unittest.bmasm"));
-            var engine = CsasmEngine.CreateEngine();
-            project.Code = await engine.ProcessFile(source, "unittest.bmasm", new TemplateOptions(), new NullLogger());
+            project.Code = await X16TestHelper.BuildTemplate(source, "unittest.bmasm", new TemplateOptions(), new NullLogger());
         }
         else
         {

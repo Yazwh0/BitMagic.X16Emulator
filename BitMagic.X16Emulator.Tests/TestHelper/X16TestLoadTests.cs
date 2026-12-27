@@ -39,7 +39,7 @@ public class X16TestLoadTests
     [TestMethod]
     public async Task Load_BankedRam_BadAddressFails()
     {
-        var e = await Assert.ThrowsExceptionAsync<AssertFailedException>(() =>
+        var e = await Assert.ThrowsExactlyAsync<AssertFailedException>(() =>
             X16Test.Code(".machine CommanderX16R40\n.org $810\nstp").Load([1], MemoryAreas.BankedRam, 0x019000).Run());
 
         StringAssert.Contains(e.Message, "$A000-$BFFF");
@@ -199,7 +199,7 @@ public class X16TestRunTests
     {
         var run = await X16Test.Code(Loop).Run();
 
-        var e = Assert.ThrowsException<AssertFailedException>(() => run.RunTo("loop"));
+        var e = Assert.ThrowsExactly<AssertFailedException>(() => run.RunTo("loop"));
         StringAssert.Contains(e.Message, "before getting to 'loop'");
     }
 

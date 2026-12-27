@@ -43,9 +43,9 @@ public class BeamBreakpoints
     [TestMethod]
     public void Offset_OutOfRange_Throws()
     {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(800, 0));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(0, 525));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(-1, 0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(800, 0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(0, 525));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Emulator.BeamOffset(-1, 0));
     }
 
     [TestMethod]
@@ -177,7 +177,7 @@ public class BeamBreakpoints
     {
         using var emulator = new Emulator();
 
-        Assert.ThrowsException<ArgumentException>(() =>
+        Assert.ThrowsExactly<ArgumentException>(() =>
             emulator.SetBeamBreakpoints(Enumerable.Range(0, Emulator.BeamBreakpointCount + 1).Select(i => (uint)i * Line)));
     }
 
@@ -186,7 +186,7 @@ public class BeamBreakpoints
     {
         using var emulator = new Emulator();
 
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
             emulator.SetBeamBreakpoints([Emulator.BeamCyclesPerFrame]));
     }
 }

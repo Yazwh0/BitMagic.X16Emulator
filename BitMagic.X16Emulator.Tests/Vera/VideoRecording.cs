@@ -121,7 +121,7 @@ public class VideoRecording
         using var emulator = Create();
         var path = Path.Combine(Path.GetTempPath(), $"bm_video_{Guid.NewGuid():N}.mp4");
 
-        var e = Assert.ThrowsException<InvalidOperationException>(() =>
+        var e = Assert.ThrowsExactly<InvalidOperationException>(() =>
             new VideoRecorder(emulator, path, new VideoRecorderOptions { FfmpegPath = Path.Combine(Path.GetTempPath(), "no-such-ffmpeg.exe") }));
 
         StringAssert.Contains(e.Message, "no-such-ffmpeg");

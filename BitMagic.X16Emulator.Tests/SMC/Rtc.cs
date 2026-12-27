@@ -537,7 +537,7 @@ public class Rtc
         emulator.StartRtc("host");
         Assert.IsTrue(Math.Abs((emulator.RtcDateTime - before).TotalSeconds) < 5, "the host's local time");
 
-        Assert.ThrowsException<ArgumentException>(() => emulator.StartRtc("tomorrow"));
+        Assert.ThrowsExactly<ArgumentException>(() => emulator.StartRtc("tomorrow"));
     }
 
     private static byte Bcd(int value) => (byte)(value / 10 * 16 + value % 10);

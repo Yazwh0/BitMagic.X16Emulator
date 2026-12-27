@@ -136,7 +136,7 @@ public class Bitmap_1Bpp
     }
 
     // VERA (R48 and earlier) ignores the palette offset for 1bpp bitmaps, so it's the same as no offset; FxFixed applies it.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(false, "bitmap_1bpp_l0_box_normal.png")]
     [DataRow(true, "bitmap_1bpp_l0_box_paletteoffset_normal.png")]
     public async Task Box_Normal_PaletteOffset_Layer0(bool fxFixed, string image)
@@ -1059,7 +1059,7 @@ public class Bitmap_1Bpp
     }
 
     // VERA (R48 and earlier) ignores the palette offset for 1bpp bitmaps, so it's the same as no offset; FxFixed applies it.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(false, "bitmap_1bpp_l1_box_normal.png")]
     [DataRow(true, "bitmap_1bpp_l1_box_paletteoffset_normal.png")]
     public async Task Box_Normal_PaletteOffset_Layer1(bool fxFixed, string image)

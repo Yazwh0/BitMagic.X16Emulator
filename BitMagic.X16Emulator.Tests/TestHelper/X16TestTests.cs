@@ -51,7 +51,7 @@ public class X16TestTests
     {
         var run = await X16Test.Code(Counter).Run();
 
-        var e = Assert.ThrowsException<AssertFailedException>(() => run.Address("nothing"));
+        var e = Assert.ThrowsExactly<AssertFailedException>(() => run.Address("nothing"));
         StringAssert.Contains(e.Message, "'nothing' isn't a name in the build");
     }
 
@@ -74,7 +74,7 @@ public class X16TestTests
 
         run.Run();
 
-        Assert.ThrowsException<AssertFailedException>(() =>
+        Assert.ThrowsExactly<AssertFailedException>(() =>
             run.Compare().Is("counter", 3).IgnoreVera().IgnoreVia().AssertNoOtherChanges());
     }
 
@@ -204,7 +204,7 @@ public class X16TestTests
 
         try
         {
-            var e = await Assert.ThrowsExceptionAsync<AssertFailedException>(() => X16Test.FromSnapshot(snapshot).WithRom(rom).Run());
+            var e = await Assert.ThrowsExactlyAsync<AssertFailedException>(() => X16Test.FromSnapshot(snapshot).WithRom(rom).Run());
             StringAssert.Contains(e.Message, "different ROM");
         }
         finally

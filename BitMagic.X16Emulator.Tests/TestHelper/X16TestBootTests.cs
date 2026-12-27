@@ -158,7 +158,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_MissingRomFails()
     {
-        var e = await Assert.ThrowsExceptionAsync<AssertFailedException>(() =>
+        var e = await Assert.ThrowsExactlyAsync<AssertFailedException>(() =>
             X16Test.Code(".machine CommanderX16R40\n.org $810\nstp").Booted().WithRom(@"C:\nowhere\rom.bin").Run());
 
         StringAssert.Contains(e.Message, "not found");

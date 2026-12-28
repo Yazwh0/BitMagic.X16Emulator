@@ -54,6 +54,15 @@ MEMORY_WRITE_VALUE  equ   0110000b          ; write this everytime
 MEMORY_EXECUTION    equ  01000000b          ; execution points
 MEMORY_READ         equ 010000000b          ; read this session
 
+; The next two bytes are the debugger's. The last is for CPUs with settings that change what the code does, eg the 65816's
+; register sizes, and is about the instruction that starts there. See CodeSettings in C#.
+MEMORY_SETTINGS     equ 3                   ; where it is
+SETTINGS_NEEDS      equ  00000011b          ; the settings that have to be right. Set by the debugger, as the next two are
+SETTINGS_VALUES     equ  00001100b          ; what they should be
+SETTINGS_KERNAL     equ  00010000b          ; it's the kernal's, which needs more than its settings to be right
+SETTINGS_RAN        equ  00100000b          ; it's been run, with the settings in the top two bits the last time
+SETTINGS_RAN_SHIFT  equ  6
+
 INTERRUPT_VSYNC      equ 000000001b
 INTERRUPT_LINE       equ 000000010b
 INTERRUPT_SPCOL      equ 000000100b
@@ -863,6 +872,8 @@ abandon_instruction::
     mov rax, [rdx].state.debug_pos
     movzx r11, word ptr [rax].cpu_history.pc
     mov r14, qword ptr [rax].cpu_history.clock
+    sub rax, [rdx].state.history_ptr            ; it hasn't run, so it isn't history
+    mov [rdx].state.history_pos, rax
 
 breakpoint_exit:
     mov dword ptr [rdx].state.exit_code, EXIT_BREAKPOINT

@@ -2803,7 +2803,13 @@ c02_x40_rti proc
     mov byte ptr [rbp].cpu_65c02.stackpointer, bl	; Store stack pointer
 
     add r14, 6							; Clock 
-    
+
+    ; check for stack breakpoint, as rts does
+    mov rdi, qword ptr [rdx].state.stackbreakpoint_ptr
+    movzx rax, byte ptr [rdi + rbx]
+    mov byte ptr [rdi + rbx], 0
+    mov dword ptr [rdx].state.stack_breakpoint_hit, eax
+
     jmp opcode_done
 c02_x40_rti endp
 

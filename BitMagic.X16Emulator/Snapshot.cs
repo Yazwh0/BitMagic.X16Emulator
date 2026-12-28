@@ -46,8 +46,11 @@ public static class CpuRegisterExtensions
     // but for this, which the CPU spells as the debugger always has
     public static CpuFlags Id(this CpuFlag flag) => flag.Name == "Interupt" ? CpuFlags.InterruptDisable : Enum.Parse<CpuFlags>(flag.Name, true);
 
-    public static CpuRegister Register(this EmulatorCpu cpu, Registers register) => cpu.Registers.FirstOrDefault(i => i.Id() == register)
+    public static CpuRegister Register(this EmulatorCpu cpu, Registers register) => cpu.WholeRegisters().FirstOrDefault(i => i.Id() == register)
         ?? throw new ArgumentException($"The {cpu.Name} doesn't have a {register} register.", nameof(register));
+
+    // a change to a part of one would only be the same change again
+    internal static IEnumerable<CpuRegister> WholeRegisters(this EmulatorCpu cpu) => cpu.Registers.Where(i => !i.IsPart);
 
     public static CpuFlag Flag(this EmulatorCpu cpu, CpuFlags flag) => cpu.Flags.FirstOrDefault(i => i.Id() == flag)
         ?? throw new ArgumentException($"The {cpu.Name} doesn't have a {flag} flag.", nameof(flag));
@@ -83,7 +86,7 @@ public class Snapshot
 
     public void Snap()
     {
-        _registers = _emulator.Cpu.Registers.Select(i => i.Get()).ToArray();
+        _registers = _emulator.Cpu.WholeRegisters().Select(i => i.Get()).ToArray();
         _flags = _emulator.Cpu.Flags.Select(i => i.Get()).ToArray();
         _clock = _emulator.Clock;
 
@@ -98,7 +101,7 @@ public class Snapshot
         var toReturn = new SnapshotResultTest(_emulator);
 
         // the PC always changes, so it isn't one
-        foreach (var (register, original) in _emulator.Cpu.Registers.Zip(_registers))
+        foreach (var (register, original) in _emulator.Cpu.WholeRegisters().Zip(_registers))
             if (register.Get() != original && register.Id() != Registers.Pc)
                 toReturn.Add(new RegisterChange() { Register = register.Id(), OriginalValue = original, NewValue = register.Get() });
 

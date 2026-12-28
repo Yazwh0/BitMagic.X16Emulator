@@ -1132,18 +1132,25 @@ public class Emulator : IDisposable
         Stack = 0x04,
         Vsync = 0x08,
         Beam = 0x10,
-        Spi = 0x20      // a command sent to the SD card while it was reading a block, when Spi_Misuse_Stops is set
+        Spi = 0x20,     // a command sent to the SD card while it was reading a block, when Spi_Misuse_Stops is set
+        Settings = 0x40 // the CPU isn't set how the instruction at the PC needs, when StopWhenNotAsNeeded is set
     }
 
     // Pinned rather than a plain field: native code (ym_wrapper) caches a raw state*
     // pointer beyond the lifetime of any single P/Invoke call, so this struct's address
-    // must never move under a GC compaction. A single-element array pinned for the
-    // lifetime of this object gives a stable address while `_state` keeps behaving like
+    // must never move under a GC compaction. A pinned array that lasts as long as this
+    // object gives a stable address while `_state` keeps behaving like
     // an ordinary field everywhere it's already used (assignment, `ref` passing, etc.)
     // via this ref-returning property.
-    private readonly CpuState[] _stateStorage = new CpuState[1];
-    private GCHandle _stateHandle;
-    private ref CpuState _state => ref _stateStorage[0];
+    private readonly byte[] _stateStorage = GC.AllocateArray<byte>(CacheLine + StateInLine + Marshal.SizeOf<CpuState>(), pinned: true);
+    private readonly unsafe CpuState* _statePtr;
+    private unsafe ref CpuState _state => ref *_statePtr;
+
+    // Where the state starts in a cache line, which decides which of its fields share one. It has to be the same each time:
+    // a 65816 is about 20% slower anywhere else, on a Zen 4. It's been measured rather than worked out, so if fields the main
+    // loop uses move, try the other multiples of 8.
+    private const int CacheLine = 64;
+    private const int StateInLine = 40;
     public CpuState State => _state;
 
     public bool DebugMode { get; set; } // lets users of the enumlator know the application is in debug mode.
@@ -1289,6 +1296,13 @@ public class Emulator : IDisposable
     /// </summary>
     public bool SpiMisuseStops { get => _state.Spi_Misuse_Stops != 0; set => _state.Spi_Misuse_Stops = (byte)(value ? 0x01 : 0x00); }
     public byte SpiMisuseCommand => _state.Spi_Misuse_Command;
+
+    /// <summary>
+    /// Stop before an instruction that needs the CPU set another way, eg one that's compiled for a 16 bit accumulator when it's
+    /// 8 bit. What each needs is in Breakpoints, see CodeSettings.
+    /// </summary>
+    public bool StopWhenNotAsNeeded { get => _stopWhenNotAsNeeded; set => _cpu.ChecksNeeds = _stopWhenNotAsNeeded = value; }
+    private bool _stopWhenNotAsNeeded;
 
     public Control Control { get => (Control)_state.Control; set => _state.Control = (uint)value; }
     public FrameControl FrameControl { get => (FrameControl)_state.Frame_Control; set => _state.Frame_Control = (uint)value; }
@@ -1556,7 +1570,8 @@ public class Emulator : IDisposable
         MuteAudio = Options.MuteAudio;
         HotKeys = Options.HotKeys;
 
-        _stateHandle = GCHandle.Alloc(_stateStorage, GCHandleType.Pinned);
+        var storage = (ulong)Marshal.UnsafeAddrOfPinnedArrayElement(_stateStorage, 0);
+        _statePtr = (CpuState*)((storage + CacheLine - 1 & ~(CacheLine - 1ul)) + StateInLine);
 
         _state = new CpuState();
 
@@ -2219,6 +2234,7 @@ public class Emulator : IDisposable
         if (!string.Equals(_cpu.Name, options.Cpu, StringComparison.OrdinalIgnoreCase))
         {
             var cpu = EmulatorCpu.Create(options.Cpu);
+            cpu.ChecksNeeds = _stopWhenNotAsNeeded;
             _cpu.Free();
             _cpu = cpu;
             _state.CpuPtr = _cpu.StatePtr;
@@ -2315,9 +2331,6 @@ public class Emulator : IDisposable
         NativeMemory.Free((void*)_psg_ptr);
         NativeMemory.Free((void*)_debug_sprite_colours_ptr);
         NativeMemory.Free((void*)_beam_breakpoint_ptr);
-
-        if (_stateHandle.IsAllocated)
-            _stateHandle.Free();
     }
 }
 

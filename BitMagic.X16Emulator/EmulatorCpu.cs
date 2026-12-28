@@ -5,7 +5,32 @@ namespace BitMagic.X16Emulator;
 /// <summary>
 /// A register, for anything that shows or changes registers without knowing which CPU it is. Set ignores any extra bits.
 /// </summary>
-public sealed record CpuRegister(string Name, int Bits, Func<uint> Get, Action<uint> Set);
+public sealed record CpuRegister(string Name, int Bits, Func<uint> Get, Action<uint> Set)
+{
+    /// <summary>How many bits of it the CPU is using, if that changes. eg the 65816's accumulator can be 8 or 16.</summary>
+    public Func<int>? GetSize { get; init; }
+
+    /// <summary>It's part of another register, under its own name. eg the high half of the 65816's accumulator is B.</summary>
+    public bool IsPart { get; init; }
+
+    public int Size => GetSize?.Invoke() ?? Bits;
+
+    /// <summary>The part of it that the CPU is using. Changing it leaves the rest as it is.</summary>
+    public uint Value
+    {
+        get => Get() & Mask;
+        set => Set((Get() & ~Mask) | (value & Mask));
+    }
+
+    private uint Mask => (1u << Size) - 1;
+}
+
+/// <summary>What a register was when an instruction ran, for the part of it that the CPU was using.</summary>
+public readonly record struct CpuRegisterValue(string Name, uint Value, int Bits)
+{
+    /// <summary>In hex, without a $.</summary>
+    public override string ToString() => Value.ToString($"X{(Bits + 3) / 4}");
+}
 
 /// <summary>
 /// A flag. Bit is where it is in the status register, when that's pushed and in the history, and Letter is its short name.
@@ -41,6 +66,9 @@ public abstract class EmulatorCpu
     /// <summary>In the order to show them. Not the flags, which are in Flags.</summary>
     public abstract IReadOnlyList<CpuRegister> Registers { get; }
 
+    /// <summary>The registers in a history entry, always the same ones. Not the PC, which every CPU has.</summary>
+    public abstract IReadOnlyList<CpuRegisterValue> HistoryRegisters(in EmulatorHistory entry);
+
     /// <summary>In the order to show them, high bit first.</summary>
     public abstract IReadOnlyList<CpuFlag> Flags { get; }
 
@@ -58,6 +86,9 @@ public abstract class EmulatorCpu
     public abstract bool Overflow { get; set; }
     public abstract bool Negative { get; set; }
 
+    /// <summary>The status register, as it's pushed.</summary>
+    public byte Status => (byte)Flags.Sum(i => i.Get() ? 1 << i.Bit : 0);
+
     /// <summary>The addresses its stack can be in, which Emulator.StackInfo and StackBreakpoints are for.</summary>
     public abstract int StackStart { get; }
     public abstract int StackSize { get; }
@@ -69,6 +100,9 @@ public abstract class EmulatorCpu
 
     /// <summary>The index after the last one that could have anything on the stack now.</summary>
     public abstract int StackEnd { get; }
+
+    /// <summary>See Emulator.StopWhenNotAsNeeded. For a CPU with no settings there's nothing to check.</summary>
+    internal virtual bool ChecksNeeds { get => false; set { } }
 
     /// <summary>Its state, as the core has it.</summary>
     public abstract Span<byte> StateData { get; }
@@ -160,6 +194,8 @@ public sealed unsafe class Cpu65c02 : EmulatorCpu
     public override string Name => Name65c02;
     public override IReadOnlyList<CpuRegister> Registers { get; }
     public override IReadOnlyList<CpuFlag> Flags { get; }
+    public override IReadOnlyList<CpuRegisterValue> HistoryRegisters(in EmulatorHistory entry) =>
+        [new("A", entry.A, 8), new("X", entry.X, 8), new("Y", entry.Y, 8), new("SP", entry.SP, 8)];
 
     public override uint Pc { get => _state->Pc; set => _state->Pc = (ushort)value; }
     public override uint StackPointer { get => _state->StackPointer; set => _state->StackPointer = (ushort)value; }

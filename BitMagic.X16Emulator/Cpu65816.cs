@@ -25,6 +25,9 @@ public sealed unsafe class Cpu65816 : EmulatorCpu
         // the core works these out when it starts, so they aren't part of StateData
         public ulong Opcodes;
         public ulong DirectClock;
+
+        // set by the debugger, so not part of it either
+        public byte CheckNeeds;
     }
 
     private const byte FlagNegative = 0x80;
@@ -48,9 +51,10 @@ public sealed unsafe class Cpu65816 : EmulatorCpu
 
         Registers =
         [
-            new("A", 16, () => A, value => A = value),
-            new("X", 16, () => X, value => X = value),
-            new("Y", 16, () => Y, value => Y = value),
+            new("A", 16, () => A, value => A = value) { GetSize = () => Memory8Bit ? 8 : 16 },
+            new("B", 8, () => A >> 8, value => A = (A & 0xff) | (value & 0xff) << 8) { IsPart = true },
+            new("X", 16, () => X, value => X = value) { GetSize = () => Index8Bit ? 8 : 16 },
+            new("Y", 16, () => Y, value => Y = value) { GetSize = () => Index8Bit ? 8 : 16 },
             new("PC", 16, () => Pc, value => Pc = value),
             new("SP", 16, () => StackPointer, value => StackPointer = value),
             new("D", 16, () => D, value => D = value),
@@ -79,6 +83,23 @@ public sealed unsafe class Cpu65816 : EmulatorCpu
     public override string Name => Name65816;
     public override IReadOnlyList<CpuRegister> Registers { get; }
     public override IReadOnlyList<CpuFlag> Flags { get; }
+    public override IReadOnlyList<CpuRegisterValue> HistoryRegisters(in EmulatorHistory entry)
+    {
+        var index = (entry.Flags & FlagIndex) != 0 ? 8 : 16;
+
+        return
+        [
+            (entry.Flags & FlagMemory) != 0 ? new("A", entry.A, 8) : new("A", (uint)(entry.A | entry.AHigh << 8), 16),
+            new("B", entry.AHigh, 8),
+            new("X", (uint)(entry.X | entry.XHigh << 8), index),
+            new("Y", (uint)(entry.Y | entry.YHigh << 8), index),
+            new("SP", (uint)(entry.SP | entry.SPHigh << 8), 16),
+            new("D", entry.D, 16),
+            new("DBR", entry.Dbr, 8),
+            new("PBR", entry.Pbr, 8),
+            new("E", entry.Emulation, 1)
+        ];
+    }
 
     public override uint Pc { get => _state->Pc; set => _state->Pc = (ushort)value; }
     /// <summary>All 16 bits. In emulation mode the high half is always 1.</summary>
@@ -124,6 +145,8 @@ public sealed unsafe class Cpu65816 : EmulatorCpu
     public override int StackEnd => StackPointer >> 8 == 1 ? 0x200 : Math.Min((int)StackPointer + 0x101, StackSize);
 
     public override Span<byte> StateData => new(_state, (int)Marshal.OffsetOf<Registers65816>(nameof(Registers65816.Opcodes)));
+
+    internal override bool ChecksNeeds { get => _state->CheckNeeds != 0; set => _state->CheckNeeds = (byte)(value ? 1 : 0); }
 
     internal override uint CoreType => 1;
     internal override string StateName => StateName65816;

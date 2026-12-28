@@ -685,23 +685,20 @@ static class Program
 
                     var cpu = CpuFactory.GetCpu(Emulator.Cpu.Name);
                     var toOutput = new List<string>();
+                    var widths = Emulator.Cpu.HistoryRegisters(default).Select(i => i.Name.Length + (Emulator.Cpu.Registers.First(j => j.Name == i.Name).Bits + 3) / 4 + 3).ToArray();
                     for (var i = 0; i < steps; i++)
                     {
                         var entry = history[idx];
                         var instruction = cpu.GetInstruction([entry.OpCode, (byte)entry.Params, (byte)(entry.Params >> 8), entry.ParamsHigh]);
-                        var opCode = (instruction == null ? "???" : $"{instruction.Code.ToLower()} {instruction.Mode.Text(entry.Parameters, entry.PC, instruction.OpCode.Count, cpu.SettingsFromFlags(entry.Flags))}").PadRight(15);
+                        var opCode = (instruction == null ? "???" : $"{instruction.Code.ToLower()} {instruction.Mode.Text(entry.Parameters, entry.PC, instruction.OpCode.Count, CpuSettings.FromFlags(cpu.Settings, entry.Flags))}").PadRight(15);
 
                         toOutput.Add($"Ram:${entry.RamBank:X2} Rom:${entry.RomBank:X2} ${entry.PC:X4} " +
-                            $"A:{Register("A", entry.A, entry.AHigh)} X:{Register("X", entry.X, entry.XHigh)} Y:{Register("Y", entry.Y, entry.YHigh)} SP:{Register("SP", entry.SP, entry.SPHigh)} " +
+                            string.Concat(Emulator.Cpu.HistoryRegisters(entry).Zip(widths, (i, width) => $"{i.Name}:${i} ".PadRight(width))) +
                             $"{Emulator.Cpu.FlagsText(entry.Flags)} - ${entry.OpCode:X2}: {opCode}");
                         if (idx <= 0)
                             idx = 1024;
                         idx--;
                     }
-
-                    string Register(string name, byte low, byte high) =>
-                        Emulator.Cpu.Registers.First(i => i.Name == name).Bits == 16 ? $"${high:X2}{low:X2}" : $"${low:X2}";
-
                     toOutput.Reverse();
                     foreach (var l in toOutput)
                     {

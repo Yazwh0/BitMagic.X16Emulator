@@ -19,6 +19,7 @@ BREAKPOINT_STACK    equ 000100b
 BREAKPOINT_VSYNC    equ 001000b
 BREAKPOINT_BEAM     equ 010000b
 BREAKPOINT_SPI      equ 100000b  ; a command sent to the SD card while it was reading a block, see spi_command_mid_reply
+BREAKPOINT_SETTINGS equ 1000000b ; the CPU isn't set how the code at the PC needs, see cpu_65816_step
 
 BEAM_BREAKPOINT_COUNT   equ 32
 BEAM_BREAKPOINT_END     equ 0ffffffffh  ; unused table entry

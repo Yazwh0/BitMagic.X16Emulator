@@ -33,4 +33,6 @@ cpu_65816 struct
 	opcodes					qword ?		; the opcode table for the mode and register sizes
 	direct_clock			qword ?		; the extra cycle an instruction takes if the direct page isn't at the start of a page
 
+	check_needs				byte ?		; stop at an instruction that needs the CPU set another way. Set by the debugger
+
 cpu_65816 ends

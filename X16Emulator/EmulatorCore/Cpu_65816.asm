@@ -115,9 +115,47 @@ cpu_65816_step proc
     c816_status
     mov byte ptr [rdi].cpu_history.flags, al
 
+    mov rbx, qword ptr [rdx].state.breakpoint_ptr
+    lea rbx, [rbx + r11 * 4 + MEMORY_SETTINGS]
+    shr eax, 4                                          ; the settings are X as bit 0, and M as bit 1
+    and eax, 3
+    movzx ecx, byte ptr [rbx]
+    test ecx, SETTINGS_NEEDS + SETTINGS_KERNAL
+    jnz check_needs
+
+run:
+    and ecx, SETTINGS_NEEDS + SETTINGS_VALUES + SETTINGS_KERNAL
+    shl eax, SETTINGS_RAN_SHIFT
+    lea eax, [eax + ecx + SETTINGS_RAN]
+    mov byte ptr [rbx], al
+
     add r11w, 1                                         ; past the opcode
 
     c816_jump_opcode r12
+
+check_needs:
+    cmp byte ptr [rbp].cpu_65816.check_needs, 0
+    je run
+    cmp dword ptr [rdx].state.ignore_breakpoint, 0      ; it's already stopped here
+    jne run
+
+    mov edi, ecx
+    shr edi, 2
+    xor edi, eax                                        ; the ones that aren't what they should be
+    and edi, ecx
+    test edi, SETTINGS_NEEDS
+    jnz not_as_needed
+
+    test ecx, SETTINGS_KERNAL
+    jz run
+    cmp word ptr [rbp].cpu_65816.register_d, 0
+    jne not_as_needed
+    cmp byte ptr [rbp].cpu_65816.stackpointer + 1, 1
+    je run
+
+not_as_needed:
+    or [rdx].state.breakpoint_source, BREAKPOINT_SETTINGS
+    jmp abandon_instruction                             ; before it's run
 cpu_65816_step endp
 
 ; An interrupt is waiting to be taken, unless they're disabled. rcx is cpu_waiting

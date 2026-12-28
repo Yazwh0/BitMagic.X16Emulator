@@ -43,7 +43,7 @@ public class Descriptions
         var cpu = CpuFactory.GetCpu(name);
         var instruction = cpu.GetInstruction([(byte)opCode])!;
 
-        Assert.AreEqual(expected, instruction.Mode.Text(0x561234, 0x810, instruction.OpCode.Count, cpu.SettingsFromFlags((byte)flags)));
+        Assert.AreEqual(expected, instruction.Mode.Text(0x561234, 0x810, instruction.OpCode.Count, CpuSettings.FromFlags(cpu.Settings, (byte)flags)));
     }
 
     [TestMethod]
@@ -85,6 +85,27 @@ public class Descriptions
                 Assert.IsTrue(instruction.Documented);
                 Assert.AreEqual(opCode.Flow, instruction.Flow);
             }
+    }
+
+    // an immediate's size is from what's known at its address, or else followed from the code before it
+    [TestMethod]
+    [DataRow("A9 01 00 60", "", "lda #$01 | brk | rts")]
+    [DataRow("C2 20 A9 01 00 A2 02", "", "rep #$20 | lda #$0001 | ldx #$02")]
+    [DataRow("C2 30 A9 01 00 E2 20 A9 02 A2 03 00", "", "rep #$30 | lda #$0001 | sep #$20 | lda #$02 | ldx #$0003")]
+    [DataRow("C2 20 A9 01 00 60 A9 02", "", "rep #$20 | lda #$0001 | rts | lda #$02")]
+    [DataRow("A9 01 00 A9 02 00", "0", "lda #$0001 | lda #$0002")]
+    [DataRow("C2 20 A9 01 A9 02", "2:8", "rep #$20 | lda #$01 | lda #$02")]
+    public void Disassembled_SizesOfImmediates(string bytes, string known, string expected)
+    {
+        var cpu = Get("WDC65c816");
+        var data = bytes.Split(' ').Select(i => Convert.ToByte(i, 16)).ToArray();
+        var at = known == "" ? -1 : int.Parse(known.Split(':')[0]);
+        var settings = CpuSettings.Unknown(cpu.Settings).With(cpu.Settings[0], known.EndsWith(":8") ? 0 : 1);
+
+        var items = new Decompiler.Decompiler(cpu).Decompile(data, 0x1000, 0x2000, 0, new Dictionary<int, string>(),
+            knownSettings: i => i == at ? settings : CpuSettings.Unknown(cpu.Settings)).Items.Values.Where(i => i.HasInstruction);
+
+        Assert.AreEqual(expected, string.Join(" | ", items.Select(i => i.Instruction[(i.Instruction.IndexOf("*/") + 3)..].Trim())));
     }
 
     // an opcode can be more than one byte, where the first is a prefix. Nothing has one yet

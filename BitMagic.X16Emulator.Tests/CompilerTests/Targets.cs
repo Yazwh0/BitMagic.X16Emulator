@@ -1,6 +1,8 @@
+using BitMagic.Common;
 using BitMagic.Compiler;
 using BitMagic.Compiler.Exceptions;
 using BitMagic.Compiler.Files;
+using BitMagic.Cpu;
 using BitMagic.Machines;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -74,6 +76,39 @@ public class Targets
         await Fails(".machine CommanderX16\nnop", Target.Get("NoMachine", null), "being built for the NoMachine", "Put \"machine\": \"CommanderX16\" in the project file.");
         await Fails(".cpu WDC65c02\n.cpu WDC65c816\nnop", null, "already set to WDC65c02");
     }
+
+    // for a loader, which has to run on whatever's there
+    [TestMethod]
+    public async Task ForMoreThanOneCpu_ItsWhatTheyAllHave()
+    {
+        var target = Target.GetCommon(null, ["65c02", "WDC65c816"]);
+        Assert.AreEqual("WDC65c02/WDC65c816", target.Cpu.Name);
+
+        var result = await Build("lda #1\nldx #2\nstz $30\n.loop:\nbra loop", target);
+        CollectionAssert.AreEqual(new byte[] { 0xa9, 0x01, 0xa2, 0x02, 0x64, 0x30, 0x80, 0xfe }, result.Data["Main"].ToArray()[2..]);
+
+        await Fails("xba", target, "This is for the WDC65c02 and WDC65c816, and only the WDC65c816 has 'xba'.");
+        await Fails("rmb0 $30", target, "only the WDC65c02 has 'rmb0'.");
+        await Fails(".a16", target, "'a16' is for the WDC65c816");
+    }
+
+    // the 65CE02 has other instructions with some of the 65816's opcodes
+    [TestMethod]
+    public void ForMoreThanOneCpu_TheBytesHaveToBeTheSame()
+    {
+        var all = Target.GetCommon(null, ["WDC65c02", "WDC65c816", "CSG65ce02"]).Cpu;
+
+        Assert.IsNull(all.GetInstruction([0x02]));
+        Assert.AreEqual("LDA", all.GetInstruction([0xa9, 1])!.Code);
+        foreach (var i in all.Instructions)
+            foreach (var cpu in new[] { "WDC65c02", "WDC65c816", "CSG65ce02" })
+                Assert.AreEqual((i.Code, i.Mode.Format, i.Length), Description(CpuFactory.GetCpu(cpu).GetInstruction(i.OpCode.ToArray())!));
+
+        static (string, string, int) Description(CpuInstruction i) => (i.Code, i.Mode.Format, i.Length);
+    }
+
+    [TestMethod]
+    public void OneInAList_IsJustThatCpu() => Assert.AreSame(CpuFactory.GetCpu("WDC65c816"), Target.GetCommon(null, ["65c816", "WDC65c816"]).Cpu);
 
     // code for another CPU says which, and how to change it
     [TestMethod]

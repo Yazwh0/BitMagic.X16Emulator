@@ -1455,6 +1455,7 @@ c816_do_rti macro
     endif
     mov eax, edi
     call c816_set_status
+    c816_stack_breakpoint
     c816_end 7 - c816_e
 endm
 

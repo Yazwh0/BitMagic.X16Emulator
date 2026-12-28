@@ -8,16 +8,14 @@ public class DEX
     [TestMethod]
     public async Task Dex()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dex
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xca, emulator.Memory[0x810]);
@@ -30,16 +28,14 @@ public class DEX
     [TestMethod]
     public async Task Dex_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 1;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dex
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 1)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xca, emulator.Memory[0x810]);
@@ -52,16 +48,14 @@ public class DEX
     [TestMethod]
     public async Task Dex_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dex
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xca, emulator.Memory[0x810]);
@@ -74,16 +68,14 @@ public class DEX
     [TestMethod]
     public async Task Dex_ToNegative()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dex
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xca, emulator.Memory[0x810]);

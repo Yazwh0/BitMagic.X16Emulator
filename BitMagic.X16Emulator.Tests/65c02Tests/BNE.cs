@@ -9,17 +9,15 @@ public class BNE
     [TestMethod]
     public async Task Bne_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bne exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd0, emulator.Memory[0x810]);
@@ -32,9 +30,7 @@ public class BNE
     [TestMethod]
     public async Task Bne_Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -44,8 +40,8 @@ public class BNE
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd0, emulator.Memory[0x8a0]);
@@ -58,19 +54,17 @@ public class BNE
     [TestMethod]
     public async Task Bne_NoJump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bne exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd0, emulator.Memory[0x810]);
@@ -83,9 +77,7 @@ public class BNE
     [TestMethod]
     public async Task Bne_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -94,8 +86,8 @@ public class BNE
                 stp
             .test:
                 bne exit
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd0, emulator.Memory[0x816]);

@@ -13,16 +13,14 @@ public class STX
     [TestMethod]
     public async Task ZeroPage()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stx $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0x44)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x86, emulator.Memory[0x810]);
@@ -37,17 +35,18 @@ public class STX
     [TestMethod]
     public async Task ZeroPageY()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-        emulator.Y = 0x10;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stx $10, Y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x44;
+                e.Y = 0x10;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x96, emulator.Memory[0x810]);
@@ -63,17 +62,18 @@ public class STX
     [TestMethod]
     public async Task ZeroPageY_Wrap()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-        emulator.Y = 0x70;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stx $a0, Y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x44;
+                e.Y = 0x70;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x96, emulator.Memory[0x810]);
@@ -88,16 +88,14 @@ public class STX
     [TestMethod]
     public async Task Absolute()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stx $100
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0x44)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x8e, emulator.Memory[0x810]);
@@ -114,20 +112,21 @@ public class STX
     [TestMethod]
     public async Task Absolute_RomToRam()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-
-        emulator.RomBank[0x00] = 0x8e;
-        emulator.RomBank[0x01] = 0x00;
-        emulator.RomBank[0x02] = 0x01;
-        emulator.RomBank[0x03] = 0xdb;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
-                jmp $c000",
-                emulator);
+                jmp $c000")
+            .Setup(e =>
+            {
+                e.X = 0x44;
+
+                e.RomBank[0x00] = 0x8e;
+                e.RomBank[0x01] = 0x00;
+                e.RomBank[0x02] = 0x01;
+                e.RomBank[0x03] = 0xdb;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x44, emulator.Memory[0x100]);
@@ -137,20 +136,21 @@ public class STX
     [TestMethod]
     public async Task Absolute_BRamToRam()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-
-        emulator.RamBank[0x00] = 0x8e;
-        emulator.RamBank[0x01] = 0x00;
-        emulator.RamBank[0x02] = 0x01;
-        emulator.RamBank[0x03] = 0xdb;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
-                jmp $a000",
-                emulator);
+                jmp $a000")
+            .Setup(e =>
+            {
+                e.X = 0x44;
+
+                e.RamBank[0x00] = 0x8e;
+                e.RamBank[0x01] = 0x00;
+                e.RamBank[0x02] = 0x01;
+                e.RamBank[0x03] = 0xdb;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x44, emulator.Memory[0x100]);
@@ -160,20 +160,21 @@ public class STX
     [TestMethod]
     public async Task Absolute_RomToBRam()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x44;
-
-        emulator.RomBank[0x00] = 0x8e;
-        emulator.RomBank[0x01] = 0x00;
-        emulator.RomBank[0x02] = 0xa1;
-        emulator.RomBank[0x03] = 0xdb;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
-                jmp $c000",
-                emulator);
+                jmp $c000")
+            .Setup(e =>
+            {
+                e.X = 0x44;
+
+                e.RomBank[0x00] = 0x8e;
+                e.RomBank[0x01] = 0x00;
+                e.RomBank[0x02] = 0xa1;
+                e.RomBank[0x03] = 0xdb;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x44, emulator.RamBank[0x100]);
@@ -183,17 +184,15 @@ public class STX
     [TestMethod]
     public async Task ReadOnly_Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x0000] = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 ldx #$ff
                 stx $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x0000] = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.RomBank[0x0000]);
     }

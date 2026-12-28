@@ -9,19 +9,17 @@ public class BCS
     [TestMethod]
     public async Task Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bcs exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xb0, emulator.Memory[0x810]);
@@ -34,11 +32,7 @@ public class BCS
     [TestMethod]
     public async Task Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -48,8 +42,10 @@ public class BCS
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 9); // 3 for bne + 2 for lda + 1 page change, + 3 for jmp
@@ -59,19 +55,17 @@ public class BCS
     [TestMethod]
     public async Task NoJump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bcs exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x813, 2);
@@ -81,10 +75,7 @@ public class BCS
     [TestMethod]
     public async Task Jump_Backward()
     {
-        using var emulator = new Emulator();
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -93,8 +84,10 @@ public class BCS
                 stp
             .test:
                 bcs exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 8); // 3 for bne + 2 for lda + 3 for jmp

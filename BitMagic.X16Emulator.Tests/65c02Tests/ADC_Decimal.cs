@@ -8,17 +8,18 @@ public class ADC_Decimal
     [TestMethod]
     public async Task Imm()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x02;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 adc #$03
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x02;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x69, emulator.Memory[0x810]);
@@ -32,17 +33,18 @@ public class ADC_Decimal
     [TestMethod]
     public async Task Imm_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x97;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 adc #$03
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x97;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x69, emulator.Memory[0x810]);
@@ -56,17 +58,18 @@ public class ADC_Decimal
     [TestMethod]
     public async Task To_Overflow()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x98;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 adc #$03
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x98;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x69, emulator.Memory[0x810]);

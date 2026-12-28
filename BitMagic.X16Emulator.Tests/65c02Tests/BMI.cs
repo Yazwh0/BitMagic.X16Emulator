@@ -9,18 +9,17 @@ public class BMI
     [TestMethod]
     public async Task Bmi_Jump_Forward()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bmi exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x30, emulator.Memory[0x810]);
@@ -33,10 +32,7 @@ public class BMI
     [TestMethod]
     public async Task Bmi_FromBit_Jump_Forward()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$80
@@ -47,8 +43,10 @@ public class BMI
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0xff, 0x00, 0x00);
@@ -58,10 +56,7 @@ public class BMI
     [TestMethod]
     public async Task Bmi_Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -71,8 +66,10 @@ public class BMI
                 .org $900
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x30, emulator.Memory[0x8a0]);
@@ -85,19 +82,17 @@ public class BMI
     [TestMethod]
     public async Task Bmi_NoJump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Negative = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bmi exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x30, emulator.Memory[0x810]);
@@ -110,10 +105,7 @@ public class BMI
     [TestMethod]
     public async Task Bmi_Jump_Backward()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -122,8 +114,10 @@ public class BMI
                 stp
             .test:
                 bmi exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x30, emulator.Memory[0x816]);

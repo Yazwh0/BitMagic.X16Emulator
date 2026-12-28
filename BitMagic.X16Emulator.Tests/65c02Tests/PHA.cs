@@ -13,16 +13,14 @@ public class PHA
     [TestMethod]
     public async Task Pha()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 pha
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x48, emulator.Memory[0x810]);
@@ -36,18 +34,19 @@ public class PHA
     [TestMethod]
     public async Task Pha_FromRom()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        emulator.RomBank[0x0000] = 0x48;
-        emulator.RomBank[0x0001] = 0xdb;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
-                jmp $c000",
-                emulator);
+                jmp $c000")
+            .Setup(e =>
+            {
+                e.A = 0xff;
+
+                e.RomBank[0x0000] = 0x48;
+                e.RomBank[0x0001] = 0xdb;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x1fd]);
 
@@ -59,11 +58,7 @@ public class PHA
     [TestMethod]
     public async Task Pha_Full()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810       
                 ldx #$ff
@@ -73,8 +68,10 @@ public class PHA
                 pha
                 dec
                 bne loop
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         for (var i = 0x100; i < 0x200; i++)

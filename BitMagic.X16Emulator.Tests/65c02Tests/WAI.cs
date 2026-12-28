@@ -8,16 +8,7 @@ public class WAI
     [TestMethod]
     public async Task Interrupts_Enabled()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptDisable = false;
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -27,8 +18,18 @@ public class WAI
                 stp
 
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptDisable = false;
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.IsTrue(emulator.Clock > 0x1000);         // we're waiting for an interrupt, so this will take some time
@@ -39,16 +40,7 @@ public class WAI
     [TestMethod]
     public async Task Interrupts_Disabled()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptDisable = true;
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -58,8 +50,18 @@ public class WAI
                 stp
 
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptDisable = true;
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.IsTrue(emulator.Clock > 0x1000);         // we're waiting for an interrupt, so this will take some time

@@ -8,16 +8,14 @@ public class RMB
     [TestMethod]
     public async Task RMB0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb0 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x07, emulator.Memory[0x810]);
@@ -31,16 +29,14 @@ public class RMB
     [TestMethod]
     public async Task RMB1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb1 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x17, emulator.Memory[0x810]);
@@ -54,16 +50,14 @@ public class RMB
     [TestMethod]
     public async Task RMB2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb2 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x27, emulator.Memory[0x810]);
@@ -77,16 +71,14 @@ public class RMB
     [TestMethod]
     public async Task RMB3()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb3 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x37, emulator.Memory[0x810]);
@@ -100,16 +92,14 @@ public class RMB
     [TestMethod]
     public async Task RMB4()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb4 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x47, emulator.Memory[0x810]);
@@ -123,16 +113,14 @@ public class RMB
     [TestMethod]
     public async Task RMB5()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb5 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x57, emulator.Memory[0x810]);
@@ -146,16 +134,14 @@ public class RMB
     [TestMethod]
     public async Task RMB6()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb6 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x67, emulator.Memory[0x810]);
@@ -169,16 +155,14 @@ public class RMB
     [TestMethod]
     public async Task RMB7()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 rmb7 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x77, emulator.Memory[0x810]);

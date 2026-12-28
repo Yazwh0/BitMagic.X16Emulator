@@ -8,16 +8,14 @@ public class CPX
     [TestMethod]
     public async Task Imm_Equal()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe0, emulator.Memory[0x810]);
@@ -31,16 +29,14 @@ public class CPX
     [TestMethod]
     public async Task Imm_LessThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx #$20
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x813, 2);
@@ -50,16 +46,14 @@ public class CPX
     [TestMethod]
     public async Task Imm_GreaterThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx #$05
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x813, 2);
@@ -69,17 +63,18 @@ public class CPX
     [TestMethod]
     public async Task Abs_Equal()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x1234] = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x1234] = 0x10;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xec, emulator.Memory[0x810]);
@@ -94,17 +89,18 @@ public class CPX
     [TestMethod]
     public async Task Abs_LessThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x1234] = 0x20;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x1234] = 0x20;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x814, 4);
@@ -114,17 +110,18 @@ public class CPX
     [TestMethod]
     public async Task Abs_GreaterThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x1234] = 0x05;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x1234] = 0x05;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x814, 4);
@@ -134,17 +131,18 @@ public class CPX
     [TestMethod]
     public async Task Zp_Equal()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x12] = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x12] = 0x10;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe4, emulator.Memory[0x810]);
@@ -158,17 +156,18 @@ public class CPX
     [TestMethod]
     public async Task Zp_LessThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x12] = 0x20;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x12] = 0x20;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x813, 3);
@@ -178,17 +177,18 @@ public class CPX
     [TestMethod]
     public async Task Zp_GreaterThan()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x12] = 0x05;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpx $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x12] = 0x05;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x10, 0x00, 0x813, 3);

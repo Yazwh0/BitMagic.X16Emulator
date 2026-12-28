@@ -8,16 +8,14 @@ public class TYA
     [TestMethod]
     public async Task Tya()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tya
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x98, emulator.Memory[0x810]);
@@ -30,20 +28,21 @@ public class TYA
     [TestMethod]
     public async Task Tya_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 2;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tya
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Y = 2;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Decimal = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -51,17 +50,18 @@ public class TYA
     [TestMethod]
     public async Task Tya_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 1;
-        emulator.Y = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tya
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 1;
+                e.Y = 0;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x98, emulator.Memory[0x810]);
@@ -74,16 +74,14 @@ public class TYA
     [TestMethod]
     public async Task Tya_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tya
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x98, emulator.Memory[0x810]);

@@ -13,14 +13,12 @@ public class NOP
     [TestMethod]
     public async Task Nop()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 nop
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xea, emulator.Memory[0x810]);

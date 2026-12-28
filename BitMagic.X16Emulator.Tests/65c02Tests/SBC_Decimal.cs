@@ -8,18 +8,19 @@ public class SBC_Decimal
     [TestMethod]
     public async Task Imm()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x03;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc #$02
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x03;
+                e.Carry = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe9, emulator.Memory[0x810]);
@@ -33,18 +34,19 @@ public class SBC_Decimal
     [TestMethod]
     public async Task Imm_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x03;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc #$03
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x03;
+                e.Carry = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe9, emulator.Memory[0x810]);
@@ -58,18 +60,19 @@ public class SBC_Decimal
     [TestMethod]
     public async Task Imm_Overflow()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x03;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc #$04
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x03;
+                e.Carry = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe9, emulator.Memory[0x810]);

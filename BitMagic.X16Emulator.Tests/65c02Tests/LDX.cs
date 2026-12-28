@@ -13,11 +13,12 @@ public class LDX
     [TestMethod]
     public async Task Immediate()
     {
-        using var emulator = await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$44
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xa2, emulator.Memory[0x810]);
@@ -31,18 +32,21 @@ public class LDX
     [TestMethod]
     public async Task Immediate_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.InterruptDisable = true;
-        emulator.Overflow = true;
             
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$44
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = true;
+                e.Decimal = true;
+                e.InterruptDisable = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x44, 0x00, 0x813, 2);
@@ -52,11 +56,12 @@ public class LDX
     [TestMethod]
     public async Task Immediate_ZeroFlag()
     {
-        using var emulator = await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$0
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xa2, emulator.Memory[0x810]);
@@ -70,11 +75,12 @@ public class LDX
     [TestMethod]
     public async Task Immediate_NegativeFlag()
     {
-        using var emulator = await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$ff
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xa2, emulator.Memory[0x810]);
@@ -88,15 +94,14 @@ public class LDX
     [TestMethod]
     public async Task ZeroPage()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x44;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $10
-                stp", emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x44)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xa6, emulator.Memory[0x810]);
@@ -110,19 +115,21 @@ public class LDX
     [TestMethod]
     public async Task ZeroPage_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x44;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.InterruptDisable = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $10
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x10] = 0x44;
+                e.Carry = true;
+                e.Decimal = true;
+                e.InterruptDisable = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x44, 0x00, 0x813, 3);
@@ -132,16 +139,18 @@ public class LDX
     [TestMethod]
     public async Task ZeroPageY()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x44;
-        emulator.Y = 2;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $10, Y
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x44;
+                e.Y = 2;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xb6, emulator.Memory[0x810]);
@@ -155,16 +164,18 @@ public class LDX
     [TestMethod]
     public async Task ZeroPageY_Wrap()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x44;
-        emulator.Y = 0x72;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $a0, Y
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x44;
+                e.Y = 0x72;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xb6, emulator.Memory[0x810]);
@@ -178,15 +189,14 @@ public class LDX
     [TestMethod]
     public async Task Absolute()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x400] = 0x44;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $400
-                stp", emulator);
+                stp")
+            .Setup(e => e.Memory[0x400] = 0x44)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xae, emulator.Memory[0x810]);
@@ -201,16 +211,18 @@ public class LDX
     [TestMethod]
     public async Task AbsoluteY()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x402] = 0x44;
-        emulator.Y = 2;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx $400, Y
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x402] = 0x44;
+                e.Y = 2;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xbe, emulator.Memory[0x810]);

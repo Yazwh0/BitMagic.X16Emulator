@@ -8,14 +8,12 @@ public class PHP
     [TestMethod]
     public async Task Php_NoFlags()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x08, emulator.Memory[0x810]);
@@ -29,9 +27,7 @@ public class PHP
     [TestMethod]
     public async Task Php_Full()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$ff
@@ -42,8 +38,8 @@ public class PHP
                 dec
                 bne loop
                 php
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x32, emulator.Memory[0x100]);
@@ -61,16 +57,14 @@ public class PHP
     [TestMethod]
     public async Task Php_Carry()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x31, emulator.Memory[0x1fd]);
@@ -81,16 +75,14 @@ public class PHP
     [TestMethod]
     public async Task Php_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xb0, emulator.Memory[0x1fd]);
@@ -101,16 +93,14 @@ public class PHP
     [TestMethod]
     public async Task Php_Zero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x32, emulator.Memory[0x1fd]);
@@ -121,16 +111,14 @@ public class PHP
     [TestMethod]
     public async Task Php_InterruptDisable()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptDisable = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.InterruptDisable = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x34, emulator.Memory[0x1fd]);
@@ -141,16 +129,14 @@ public class PHP
     [TestMethod]
     public async Task Php_Decimal()
     {
-        using var emulator = new Emulator();
-
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Decimal = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x38, emulator.Memory[0x1fd]);
@@ -161,16 +147,14 @@ public class PHP
     [TestMethod]
     public async Task Php_Overflow()
     {
-        using var emulator = new Emulator();
-
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Overflow = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x70, emulator.Memory[0x1fd]);
@@ -181,21 +165,22 @@ public class PHP
     [TestMethod]
     public async Task Php_All()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-        emulator.Negative = true;
-        emulator.Carry= true;
-        emulator.Decimal = true;
-        emulator.InterruptDisable = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 php
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Zero = true;
+                e.Negative = true;
+                e.Carry= true;
+                e.Decimal = true;
+                e.InterruptDisable = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xff, emulator.Memory[0x1fd]);

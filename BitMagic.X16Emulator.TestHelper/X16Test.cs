@@ -27,12 +27,17 @@ public sealed class X16Test
 {
     private string? _code;
     private bool _template;
+    private IReadOnlyDictionary<string, string>? _templateFiles;
+    private string _templateMain = "";
     private X16TestState? _state;
     private string? _snapshotFile;
     private string? _romFile;
     private bool _boot;
     private string? _bootCode;
     private bool _bootTemplate;
+    private bool _wifi;
+    private MockZiModemHost? _modem;
+    private readonly List<Action<Emulator>> _setup = new();
     private readonly List<(MemoryAreas Area, int Address, byte[] Data)> _loads = new();
     private readonly List<(string Path, byte[] Data)> _sdCardFiles = new();
     private Emulator.EmulatorResult _expected = Emulator.EmulatorResult.DebugOpCode;
@@ -48,6 +53,13 @@ public sealed class X16Test
     /// Runs this code through the template engine first, so it can use C#, imports and libraries.
     /// </summary>
     public static X16Test Template(string code) => new X16Test().WithCode(code, true);
+
+    /// <summary>
+    /// Writes these files, by name, to a new folder and runs the template engine on the main one, so it can import the
+    /// others. The template's result is the run's <see cref="X16TestRun.Template"/>.
+    /// </summary>
+    public static X16Test TemplateFiles(IReadOnlyDictionary<string, string> files, string main = "main.bmasm") =>
+        new X16Test().WithTemplateFiles(files, main);
 
     /// <summary>
     /// Starts from a state saved by an earlier run. With no code, it carries on from where that run stopped.
@@ -88,6 +100,42 @@ public sealed class X16Test
 
         _code = code;
         _template = template;
+        _templateFiles = null;
+        return this;
+    }
+
+    /// <summary>
+    /// The code to run, as <see cref="TemplateFiles"/>.
+    /// </summary>
+    public X16Test WithTemplateFiles(IReadOnlyDictionary<string, string> files, string main = "main.bmasm")
+    {
+        if (!files.ContainsKey(main))
+            throw new ArgumentException($"There's no {main} in the files", nameof(files));
+
+        _templateFiles = files;
+        _templateMain = main;
+        _code = null;
+        return this;
+    }
+
+    /// <summary>
+    /// Changes the machine before the run, eg its registers, memory or breakpoints. Done after the state and any data
+    /// are loaded, and before the code is, which then sets the PC. Can be used more than once, they're done in order.
+    /// </summary>
+    public X16Test Setup(Action<Emulator> setup)
+    {
+        _setup.Add(setup);
+        return this;
+    }
+
+    /// <summary>
+    /// Fits the WiFi card, at $9FE0. There's no real modem on it: give a <see cref="MockZiModemHost"/> to send bytes to
+    /// the X16 and see what it sends back.
+    /// </summary>
+    public X16Test Wifi(MockZiModemHost? modem = null)
+    {
+        _wifi = true;
+        _modem = modem;
         return this;
     }
 
@@ -203,20 +251,39 @@ public sealed class X16Test
     /// </summary>
     public async Task<X16TestRun> Run()
     {
-        if (_code == null && _state == null && _snapshotFile == null && _bootCode == null)
+        if (_code == null && _templateFiles == null && _state == null && _snapshotFile == null && _bootCode == null)
             throw new InvalidOperationException("Nothing to run: give some code, a state, a snapshot or boot setup code.");
 
-        var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = new MockZiModemHost().Exports });
+        var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = (_modem ?? new MockZiModemHost()).Exports });
+
+        try
+        {
+            return await Run(emulator);
+        }
+        catch
+        {
+            emulator.Dispose(); // there's no run to do it
+            throw;
+        }
+    }
+
+    private async Task<X16TestRun> Run(Emulator emulator)
+    {
         emulator.Brk_Causes_Stop = true;
+        emulator.EnableWifi = _wifi;
 
         X16TestNames? names = null;
+        MacroAssembler.ProcessResult? template = null;
 
         if (_boot)
         {
             var rom = X16TestBoot.RequireRom(_romFile);
             X16TestBoot.LoadRom(emulator, rom);
 
-            var setup = _bootCode != null ? await Compile(_bootCode, _bootTemplate) : null;
+            CompileResult? setup = null;
+            if (_bootCode != null)
+                (setup, template) = await Compile(_bootCode, _bootTemplate);
+
             var program = X16TestBoot.Program(setup);
 
             // the kernal keeps what it read from the card when it booted, so the test gets the same card
@@ -245,9 +312,14 @@ public sealed class X16Test
         foreach (var (area, address, data) in _loads)
             LoadMemory(emulator, area, address, data);
 
-        if (_code != null)
+        foreach (var setup in _setup)
+            setup(emulator);
+
+        if (_code != null || _templateFiles != null)
         {
-            var build = await Compile(_code, _template);
+            (var build, template) = _templateFiles != null ?
+                await CompileFiles(_templateFiles, _templateMain) :
+                await Compile(_code!, _template);
             names = new X16TestNames(build);
 
             var prg = build.Data["Main"].ToArray();
@@ -258,7 +330,7 @@ public sealed class X16Test
             emulator.Pc = 0x810;
         }
 
-        var run = new X16TestRun(emulator, names);
+        var run = new X16TestRun(emulator, names, template);
         run.RunUntil(_expected);
 
         return run;
@@ -311,23 +383,26 @@ public sealed class X16Test
     private static bool SameRom(SnapshotFileContents contents, Emulator emulator) =>
         string.Equals(contents.Info.RomSha256, emulator.RomHash(), StringComparison.OrdinalIgnoreCase);
 
-    internal static async Task<CompileResult> Compile(string code, bool template)
+    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> Compile(string code, bool template)
     {
-        var project = new Project();
+        if (!template)
+            return (await Compile(new StaticTextFile(code, "unittest.bmasm")), null);
 
-        if (template)
-        {
-            var source = new StaticTextFile(code, Path.Combine(Directory.GetCurrentDirectory(), "unittest.bmasm"));
-            project.Code = await X16TestHelper.BuildTemplate(source, "unittest.bmasm", new TemplateOptions(), new NullLogger());
-        }
-        else
-        {
-            project.Code = new StaticTextFile(code, "unittest.bmasm");
-        }
+        var source = new StaticTextFile(code, Path.Combine(Directory.GetCurrentDirectory(), "unittest.bmasm"));
+        var result = await X16TestTemplate.Build(source, "unittest.bmasm", new TemplateOptions(), new NullLogger());
 
-        var compiler = new Compiler.Compiler(project, new(), new NullLogger());
-        return await compiler.Compile();
+        return (await Compile(result), result);
     }
+
+    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> CompileFiles(IReadOnlyDictionary<string, string> files, string main)
+    {
+        var result = await X16TestTemplate.Build(files, main);
+
+        return (await Compile(result), result);
+    }
+
+    private static Task<CompileResult> Compile(SourceFileBase source) =>
+        new Compiler.Compiler(new Project { Code = source }, new(), new NullLogger()).Compile();
 }
 
 /// <summary>
@@ -351,9 +426,10 @@ public sealed class X16TestState
 
 /// <summary>
 /// A run of an <see cref="X16Test"/>: the emulator, stopped, the names from the build and a snapshot of the machine
-/// from before the run, for <see cref="Compare"/>.
+/// from before the run, for <see cref="Compare"/>. Dispose of it when the test's done, as the emulator's memory isn't
+/// the garbage collector's to free.
 /// </summary>
-public sealed class X16TestRun
+public sealed class X16TestRun : IDisposable
 {
     private static readonly ConditionalWeakTable<SnapshotResultTest, X16TestRun> _comparisons = new();
 
@@ -369,14 +445,22 @@ public sealed class X16TestRun
     /// </summary>
     public CompileResult? Build => Names?.Build;
 
+    /// <summary>
+    /// What the template engine made of the code, if it was used.
+    /// </summary>
+    public MacroAssembler.ProcessResult? Template { get; }
+
     internal X16TestNames? Names { get; }
 
-    internal X16TestRun(Emulator emulator, X16TestNames? names)
+    internal X16TestRun(Emulator emulator, X16TestNames? names, MacroAssembler.ProcessResult? template)
     {
         Emulator = emulator;
         Names = names;
+        Template = template;
         Snapshot = emulator.Snapshot();
     }
+
+    public void Dispose() => Emulator.Dispose();
 
     /// <summary>
     /// Carries on to the next stp (or result), with the comparison starting from here.

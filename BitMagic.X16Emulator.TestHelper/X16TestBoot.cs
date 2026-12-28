@@ -188,7 +188,7 @@ public static class X16TestBoot
     {
         using var sdCard = CreateSdCard(program, sdCardFiles);
 
-        var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = new MockZiModemHost().Exports });
+        using var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = new MockZiModemHost().Exports });
         emulator.Brk_Causes_Stop = true;
         LoadRom(emulator, romFile);
         emulator.LoadSdCard(sdCard);

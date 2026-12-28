@@ -13,17 +13,18 @@ public class PLA
     [TestMethod]
     public async Task Pla()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x20;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 pla
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x20;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x68, emulator.Memory[0x810]);
@@ -37,19 +38,20 @@ public class PLA
     [TestMethod]
     public async Task Pla_FromRom()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x20;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        emulator.RomBank[0x0000] = 0x68;
-        emulator.RomBank[0x0001] = 0xdb;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
-                jmp $c000",
-                emulator);
+                jmp $c000")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x20;
+                e.StackPointer = 0x1fe; // one item on the stack
+
+                e.RomBank[0x0000] = 0x68;
+                e.RomBank[0x0001] = 0xdb;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x20, 0x00, 0x00, 0xc002);
@@ -59,21 +61,22 @@ public class PLA
     [TestMethod]
     public async Task Pla_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x20;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.InterruptDisable = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 pla
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x20;
+                e.StackPointer = 0x1fe; // one item on the stack
+                e.Carry = true;
+                e.Decimal = true;
+                e.InterruptDisable = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertFlags(false, false, true, true, true, true);
@@ -82,17 +85,18 @@ public class PLA
     [TestMethod]
     public async Task Pla_Zero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x00;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 pla
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x00;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x68, emulator.Memory[0x810]);
@@ -106,17 +110,18 @@ public class PLA
     [TestMethod]
     public async Task Pla_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0xff;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 pla
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0xff;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x68, emulator.Memory[0x810]);

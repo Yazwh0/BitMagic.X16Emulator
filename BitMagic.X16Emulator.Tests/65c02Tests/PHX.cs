@@ -13,16 +13,14 @@ public class PHX
     [TestMethod]
     public async Task Phx()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 phx
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xda, emulator.Memory[0x810]);
@@ -36,11 +34,7 @@ public class PHX
     [TestMethod]
     public async Task Phx_Full()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810                
                 ldx #$ff
@@ -49,8 +43,10 @@ public class PHX
                 phx
                 dex
                 bne loop
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         for (var i = 0x100; i < 0x200; i++)

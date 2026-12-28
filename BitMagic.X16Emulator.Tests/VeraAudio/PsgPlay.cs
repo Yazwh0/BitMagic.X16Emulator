@@ -21,18 +21,7 @@ public class PsgPlay
     /// </summary>
     private static async Task Play(int voice, ushort frequency, uint leftRight, uint volume, int waveform, int width = WIDTH)
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Address = PSG_BASE + VOICE * voice + WAVE_WIDTH;
-        emulator.VeraAudio.PsgVoices[voice].Frequency = frequency;
-        emulator.VeraAudio.PsgVoices[voice].LeftRight = leftRight;
-        emulator.VeraAudio.PsgVoices[voice].Volume = volume;
-        emulator.A = (byte)(width + (waveform << 6));
-        emulator.Clock_AudioNext = 10; // enough for the sta DATA0
-        emulator.X = 0xff;
-        emulator.Y = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DATA0
@@ -41,8 +30,20 @@ public class PsgPlay
                 bne loop
                 dey
                 bne loop
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Address = PSG_BASE + VOICE * voice + WAVE_WIDTH;
+                e.VeraAudio.PsgVoices[voice].Frequency = frequency;
+                e.VeraAudio.PsgVoices[voice].LeftRight = leftRight;
+                e.VeraAudio.PsgVoices[voice].Volume = volume;
+                e.A = (byte)(width + (waveform << 6));
+                e.Clock_AudioNext = 10; // enough for the sta DATA0
+                e.X = 0xff;
+                e.Y = 0x10;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var reference = new PsgReference();
         var ch = reference.Voices[voice];

@@ -13,17 +13,18 @@ public class PLY
     [TestMethod]
     public async Task Ply()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x20;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ply
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x20;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x7a, emulator.Memory[0x810]);
@@ -37,21 +38,22 @@ public class PLY
     [TestMethod]
     public async Task Ply_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x20;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.InterruptDisable = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ply
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x20;
+                e.StackPointer = 0x1fe; // one item on the stack
+                e.Carry = true;
+                e.Decimal = true;
+                e.InterruptDisable = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertFlags(false, false, true, true, true, true);
@@ -60,17 +62,18 @@ public class PLY
     [TestMethod]
     public async Task Ply_Zero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x00;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ply
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x00;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x7a, emulator.Memory[0x810]);
@@ -84,17 +87,18 @@ public class PLY
     [TestMethod]
     public async Task Ply_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0xff;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ply
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0xff;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x7a, emulator.Memory[0x810]);

@@ -46,7 +46,7 @@ internal static class SdSpi
     {
         emulator.LoadSdCard(card);
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -107,8 +107,9 @@ internal static class SdSpi
                     lda $24
                     ora $25
                     rts
-                .endproc",
-                emulator, expectedResult: expectedResult);
+                .endproc")
+            .Expect(expectedResult)
+            .Run(emulator);
 
         return emulator.Memory.Slice(Capture, CaptureLength).ToArray();
     }

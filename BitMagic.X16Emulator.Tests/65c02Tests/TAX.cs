@@ -8,16 +8,14 @@ public class TAX
     [TestMethod]
     public async Task Tax()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tax
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xaa, emulator.Memory[0x810]);
@@ -30,20 +28,21 @@ public class TAX
     [TestMethod]
     public async Task Tax_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 2;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tax
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 2;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Decimal = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -51,17 +50,18 @@ public class TAX
     [TestMethod]
     public async Task Tax_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 1;
-        emulator.A = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tax
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 1;
+                e.A = 0;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xaa, emulator.Memory[0x810]);
@@ -74,16 +74,14 @@ public class TAX
     [TestMethod]
     public async Task Tax_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 tax
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xaa, emulator.Memory[0x810]);

@@ -8,17 +8,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 2;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 2;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -28,17 +29,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step3()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 4;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 4;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -48,17 +50,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step4()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 8;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 8;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -68,17 +71,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step5()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 16;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 16;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -88,17 +92,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step6()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 32;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 32;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -108,17 +113,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step7()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 64;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 64;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -128,17 +134,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step8()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 128;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 128;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -148,17 +155,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step9()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 256;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 256;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -168,17 +176,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepA()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 512;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 512;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -188,17 +197,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepB()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 40;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 40;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -208,17 +218,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepC()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 80;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 80;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -228,17 +239,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepD()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 160;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 160;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -248,17 +260,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepE()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 320;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 320;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -268,17 +281,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_StepF()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 640;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 640;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -289,17 +303,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -2;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -2;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -309,17 +324,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus3()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -4;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -4;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -329,17 +345,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus4()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -8;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -8;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -349,17 +366,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus5()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -16;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -16;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -369,17 +387,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus6()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -32;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -32;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -389,17 +408,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus7()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -64;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -64;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -409,17 +429,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus8()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -128;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -128;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -429,17 +450,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_Minus9()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -256;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -256;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -449,17 +471,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusA()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -512;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -512;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -469,17 +492,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusB()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -40;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -40;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -489,17 +513,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusC()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -80;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -80;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -509,17 +534,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusD()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -160;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -160;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -529,17 +555,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusE()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -320;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -320;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
@@ -549,17 +576,18 @@ public class Data1_Initialise
     [TestMethod]
     public async Task Initial_Data_Step_MinusF()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = -640;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = -640;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
         Assert.AreEqual(0x00, emulator.Memory[0x9F21]);

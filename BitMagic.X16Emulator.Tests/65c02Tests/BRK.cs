@@ -60,18 +60,19 @@ public class Brk
     [TestMethod]
     public async Task Brk_Causes_Stop()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = false;
-
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 brk
-                ",
-                emulator, expectedResult: Emulator.EmulatorResult.BrkHit);
+                ")
+            .Setup(e =>
+            {
+                e.Nmi = false;
+
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Expect(Emulator.EmulatorResult.BrkHit)
+            .Run();
     }
 }

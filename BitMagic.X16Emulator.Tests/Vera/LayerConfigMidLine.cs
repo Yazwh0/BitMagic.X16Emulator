@@ -14,9 +14,7 @@ public class LayerConfigMidLine
     [TestMethod]
     public async Task OneBpp16Wide_To_FourBpp_MidLine()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
                 lda #$11
@@ -41,7 +39,8 @@ public class LayerConfigMidLine
                 dey
                 bne loop
 
-                stp", emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // got to the stp, at $836, without a crash
         emulator.AssertState(Pc: 0x837);

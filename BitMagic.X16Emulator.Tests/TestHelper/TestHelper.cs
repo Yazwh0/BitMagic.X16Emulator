@@ -9,7 +9,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankChanges()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -17,7 +17,9 @@ public class TestHelper
                 stp
 
                 sta $a001
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -31,7 +33,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_RangeChange()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -46,7 +48,9 @@ public class TestHelper
                 sta $a006
                 sta $a007
                 sta $a008
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -71,7 +75,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_ValueChange()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -86,7 +90,9 @@ public class TestHelper
                 sta $a006
                 sta $a007
                 sta $a008
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -107,7 +113,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_ValueChangeMissing()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -122,7 +128,9 @@ public class TestHelper
                 sta $a006
                 sta $a007
                 sta $a008
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -152,7 +160,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_ValueChangeHole()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -162,7 +170,9 @@ public class TestHelper
                 sta $a001
                 sta $a002
                 sta $a004
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -178,7 +188,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_WithHoles()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -193,7 +203,9 @@ public class TestHelper
                 sta $a008
                 sta $a009
                 sta $a00a
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -218,7 +230,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_WithHoles_CanChangeValue()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -233,7 +245,9 @@ public class TestHelper
                 sta $a008
                 sta $a009
                 sta $a00a
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -248,7 +262,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_WithHoles_CanChangeValue_OneOffEnd()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -264,7 +278,9 @@ public class TestHelper
                 sta $a009
                 sta $a00a
                 sta $a00b
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 
@@ -289,7 +305,7 @@ public class TestHelper
     [TestMethod]
     public async Task RamBankRangeChanges_WithHoles_CanChangeValue_OneOffStart()
     {
-        var (emulator, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #2
@@ -305,7 +321,9 @@ public class TestHelper
                 sta $a008
                 sta $a009
                 sta $a00a
-                stp");
+                stp").Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
 

@@ -8,9 +8,7 @@ public class JMP
     [TestMethod]
     public async Task Absolute ()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $900
@@ -18,8 +16,8 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x4c, emulator.Memory[0x810]);
@@ -34,16 +32,14 @@ public class JMP
     [TestMethod]
     public async Task Absolute_RomBank()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x00] = 0xdb;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $c000
-                ",
-                emulator);
+                ")
+            .Setup(e => e.RomBank[0x00] = 0xdb)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0xc001);
@@ -53,18 +49,16 @@ public class JMP
     [TestMethod]
     public async Task Absolute_RomBank_Change()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000] = 0xdb;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
                 sta $01
                 jmp $c000
-                ",
-                emulator);
+                ")
+            .Setup(e => e.RomBank[0x4000] = 0xdb)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x01, 0x00, 0x00, 0xc001);
@@ -74,12 +68,7 @@ public class JMP
     [TestMethod]
     public async Task Indirect()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0xa00] = 0x00;
-        emulator.Memory[0xa01] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp ($a00)
@@ -87,8 +76,14 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Memory[0xa00] = 0x00;
+                e.Memory[0xa01] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x6c, emulator.Memory[0x810]);
@@ -103,12 +98,7 @@ public class JMP
     [TestMethod]
     public async Task Indirect_RomBank()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x00] = 0x00;
-        emulator.RomBank[0x01] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp ($c000)
@@ -116,8 +106,14 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.RomBank[0x00] = 0x00;
+                e.RomBank[0x01] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x01, 0x00, 0x00, 0x903);
@@ -128,12 +124,7 @@ public class JMP
     [TestMethod]
     public async Task Indirect_RomBank_Change()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000] = 0x00;
-        emulator.RomBank[0x4001] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
@@ -143,8 +134,14 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.RomBank[0x4000] = 0x00;
+                e.RomBank[0x4001] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x01, 0x00, 0x00, 0x903);
@@ -154,12 +151,7 @@ public class JMP
     [TestMethod]
     public async Task IndX()
     {
-        using var emulator = new Emulator();
-        emulator.X = 0x10;
-        emulator.Memory[0xa10] = 0x00;
-        emulator.Memory[0xa11] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp ($a00,x)
@@ -167,8 +159,15 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0xa10] = 0x00;
+                e.Memory[0xa11] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x7c, emulator.Memory[0x810]);
@@ -183,12 +182,7 @@ public class JMP
     [TestMethod]
     public async Task IndX_RomBank()
     {
-        using var emulator = new Emulator();
-        emulator.X = 0x10;
-        emulator.RomBank[0x10] = 0x00;
-        emulator.RomBank[0x11] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp ($c000,x)
@@ -196,8 +190,15 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.RomBank[0x10] = 0x00;
+                e.RomBank[0x11] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x01, 0x10, 0x00, 0x903);
@@ -207,12 +208,7 @@ public class JMP
     [TestMethod]
     public async Task IndX_RomBank_Change()
     {
-        using var emulator = new Emulator();
-        emulator.X = 0x10;
-        emulator.RomBank[0x4010] = 0x00;
-        emulator.RomBank[0x4011] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
@@ -222,8 +218,15 @@ public class JMP
                 .org $900
                 lda #$01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.RomBank[0x4010] = 0x00;
+                e.RomBank[0x4011] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x01, 0x10, 0x00, 0x903);

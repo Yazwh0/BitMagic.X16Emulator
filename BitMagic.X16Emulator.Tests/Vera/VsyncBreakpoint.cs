@@ -26,15 +26,18 @@ public class VsyncBreakpoint
     [TestMethod]
     public async Task Stop_KeepsTheIrq()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-        emulator.Vera.Frame_Count_Breakpoint = 1;
-
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Program)
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+                e.Vera.Frame_Count_Breakpoint = 1;
+            })
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         for (var i = 0; i < 8; i++)
         {

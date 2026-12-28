@@ -23,9 +23,7 @@ public class UnusedIo
     [DataRow("$9fff")]
     public async Task Reads_Zero(string address)
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate($@"
+        using var run = await X16Test.Code($@"
                 .machine CommanderX16R42
                 .org $810
                 lda {address}
@@ -40,7 +38,8 @@ public class UnusedIo
                 ldx #$ff
                 lda {address}-$ff, x
                 sta $33
-                stp", emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         for (var i = 0x30; i <= 0x33; i++)
             Assert.AreEqual(0, emulator.Memory[i], $"${i:X2}");
@@ -49,13 +48,13 @@ public class UnusedIo
     [TestMethod]
     public async Task Whatever_Memory_Is_Filled_With()
     {
-        using var emulator = new Emulator();
-        emulator.FillMemory(0x55);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R42
                 .org $810
-                stp", emulator);
+                stp")
+            .Setup(e => e.FillMemory(0x55))
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x55, emulator.Memory[0x9eff]);
         for (var i = 0x9f42; i < 0xa000; i++)

@@ -8,16 +8,14 @@ public class TXS
     [TestMethod]
     public async Task Txs()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txs
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x9a, emulator.Memory[0x810]);
@@ -30,18 +28,19 @@ public class TXS
     [TestMethod]
     public async Task Txs_NoFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 2;
-        emulator.Zero = true;
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txs
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 2;
+                e.Zero = true;
+                e.Negative = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x9a, emulator.Memory[0x810]);

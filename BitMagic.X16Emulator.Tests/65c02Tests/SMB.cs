@@ -8,16 +8,14 @@ public class SMB
     [TestMethod]
     public async Task SMB0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb0 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x87, emulator.Memory[0x810]);
@@ -31,16 +29,14 @@ public class SMB
     [TestMethod]
     public async Task SMB1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb1 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x97, emulator.Memory[0x810]);
@@ -54,16 +50,14 @@ public class SMB
     [TestMethod]
     public async Task SMB2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb2 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xa7, emulator.Memory[0x810]);
@@ -77,16 +71,14 @@ public class SMB
     [TestMethod]
     public async Task SMB3()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb3 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xb7, emulator.Memory[0x810]);
@@ -100,16 +92,14 @@ public class SMB
     [TestMethod]
     public async Task SMB4()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb4 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc7, emulator.Memory[0x810]);
@@ -123,16 +113,14 @@ public class SMB
     [TestMethod]
     public async Task SMB5()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb5 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd7, emulator.Memory[0x810]);
@@ -146,16 +134,14 @@ public class SMB
     [TestMethod]
     public async Task SMB6()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb6 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xe7, emulator.Memory[0x810]);
@@ -169,16 +155,14 @@ public class SMB
     [TestMethod]
     public async Task SMB7()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 smb7 $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf7, emulator.Memory[0x810]);

@@ -9,19 +9,17 @@ public class BEQ
     [TestMethod]
     public async Task Beq_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 beq exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf0, emulator.Memory[0x810]);
@@ -34,11 +32,7 @@ public class BEQ
     [TestMethod]
     public async Task Beq_Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -48,8 +42,10 @@ public class BEQ
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf0, emulator.Memory[0x8a0]);
@@ -62,19 +58,17 @@ public class BEQ
     [TestMethod]
     public async Task Beq_NoJump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 beq exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf0, emulator.Memory[0x810]);
@@ -87,11 +81,7 @@ public class BEQ
     [TestMethod]
     public async Task Beq_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -100,8 +90,10 @@ public class BEQ
                 stp
             .test:
                 beq exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf0, emulator.Memory[0x816]);

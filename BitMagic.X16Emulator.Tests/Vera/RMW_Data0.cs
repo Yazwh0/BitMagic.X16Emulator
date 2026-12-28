@@ -43,12 +43,11 @@ public class RMW_Data0
         using var emulator = Setup();
         emulator.X = 0x23;
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {instruction}
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         AssertVram(emulator, 2, (byte)value, 3);
     }
@@ -62,12 +61,11 @@ public class RMW_Data0
         using var emulator = Setup();
         emulator.X = 0x24;
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {instruction}
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         AssertVram(emulator, 2, (byte)value, 3);
     }
@@ -83,12 +81,11 @@ public class RMW_Data0
         emulator.X = 0x23;
         emulator.Y = 0x23;
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {instruction}
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         AssertVram(emulator, 1, (byte)value, 2);   // one dummy read of the port, then the write
     }
@@ -104,12 +101,11 @@ public class RMW_Data0
         emulator.X = 0x24;
         emulator.Y = 0x24;
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {instruction}
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         AssertVram(emulator, 0, (byte)value, 1);
     }

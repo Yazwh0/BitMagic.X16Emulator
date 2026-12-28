@@ -8,18 +8,16 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_Read_1()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x2000] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
                 sta $00
                 ldx $a000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RamBank[0x2000] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -27,18 +25,16 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_Read_2()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x4000] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$02
                 sta $00
                 ldx $a000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RamBank[0x4000] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -46,18 +42,16 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_Read_255()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x2000 * 255] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$ff
                 sta $00
                 ldx $a000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RamBank[0x2000 * 255] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -65,17 +59,15 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_Inc()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x2000] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 inc $00
                 ldx $a000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RamBank[0x2000] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -83,14 +75,7 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_Read_All()
     {
-        using var emulator = new Emulator();
-
-        for (var i = 0; i < 256; i++)
-        {
-            emulator.RamBank[0x2000 * i + i] = 0xff;
-        }
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 ldx #0
@@ -107,8 +92,16 @@ public class RamBank
             .fail:
                 ldy #01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                for (var i = 0; i < 256; i++)
+                {
+                    e.RamBank[0x2000 * i + i] = 0xff;
+                }
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         if (emulator.Y != 0)
         {
@@ -128,14 +121,7 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_PreRomChange_Read_All()
     {
-        using var emulator = new Emulator();
-
-        for (var i = 0; i < 256; i++)
-        {
-            emulator.RamBank[0x2000 * i + i] = 0xff;
-        }
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #1
@@ -157,8 +143,16 @@ public class RamBank
             .fail:
                 ldy #01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                for (var i = 0; i < 256; i++)
+                {
+                    e.RamBank[0x2000 * i + i] = 0xff;
+                }
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         if (emulator.Y != 0)
         {
@@ -178,14 +172,7 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_RomChange_Read_All()
     {
-        using var emulator = new Emulator();
-
-        for (var i = 0; i < 256; i++)
-        {
-            emulator.RamBank[0x2000 * i + i] = 0xff;
-        }
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
 
@@ -205,8 +192,16 @@ public class RamBank
             .fail:
                 ldy #01
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                for (var i = 0; i < 256; i++)
+                {
+                    e.RamBank[0x2000 * i + i] = 0xff;
+                }
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         if (emulator.Y != 0)
         {
@@ -226,11 +221,7 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_SwitchRead()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x2000] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$02
@@ -238,8 +229,10 @@ public class RamBank
                 lda #$01
                 sta $00
                 ldx $a000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RamBank[0x2000] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -248,9 +241,7 @@ public class RamBank
     [TestMethod]
     public async Task RamBank_GetBanks()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
 
@@ -282,8 +273,8 @@ public class RamBank
                 stx $a000
 
                 tya; number of RAM banks
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0x00); // 2048 apparently.
     }

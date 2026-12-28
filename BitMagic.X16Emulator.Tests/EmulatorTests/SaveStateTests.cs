@@ -44,7 +44,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         RunHits(emulator, 20);
 
         var saved = emulator.SaveState();
@@ -78,7 +78,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         RunHits(emulator, 10);
 
         var saved = emulator.SaveState();
@@ -106,7 +106,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
 
         var saved = emulator.SaveState();
 
@@ -143,7 +143,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         RunHits(emulator, 10);
 
         using var file = new MemoryStream();
@@ -261,7 +261,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         RunHits(emulator, 10);
         Assert.AreNotEqual(0ul, emulator.HistoryPosition);
 
@@ -297,7 +297,7 @@ public class SaveStateTests
         using var emulator = Create();
         emulator.Breakpoints[Loop] = 1;
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         RunHits(emulator, 10);
         var position = emulator.HistoryPosition;
         var history = emulator.History.ToArray();

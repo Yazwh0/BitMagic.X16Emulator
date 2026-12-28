@@ -8,19 +8,20 @@ public class Ctrl
     [TestMethod]
     public async Task Set_Addr()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x11111;
-        emulator.Vera.Data1_Address = 0x12222;
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta CTRL
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x11111;
+                e.Vera.Data1_Address = 0x12222;
+                e.A = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Vera.AddrSel);
         Assert.AreEqual(0x01, emulator.Memory[0x9F25]);
@@ -33,20 +34,21 @@ public class Ctrl
     [TestMethod]
     public async Task UnSet_Addr()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x11111;
-        emulator.Vera.Data1_Address = 0x12222;
-        emulator.Vera.AddrSel = false;
-        emulator.A = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta CTRL
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x11111;
+                e.Vera.Data1_Address = 0x12222;
+                e.Vera.AddrSel = false;
+                e.A = 0x00;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.AddrSel);
         Assert.AreEqual(0x00, emulator.Memory[0x9F25]);
@@ -59,19 +61,20 @@ public class Ctrl
     [TestMethod]
     public async Task Set_All()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x11111;
-        emulator.Vera.Data1_Address = 0x12222;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta CTRL
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x11111;
+                e.Vera.Data1_Address = 0x12222;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // bit 7 resets VERA (Reset.cs), so it's off the bus and CTRL reads 0
         Assert.IsTrue(emulator.Vera.Resetting);

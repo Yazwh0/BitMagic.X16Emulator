@@ -8,16 +8,14 @@ public class TXA
     [TestMethod]
     public async Task Txa()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txa
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x8a, emulator.Memory[0x810]);
@@ -30,20 +28,21 @@ public class TXA
     [TestMethod]
     public async Task Txa_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 2;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Decimal = true;
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txa
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 2;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Decimal = true;
+                e.Overflow = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -51,17 +50,18 @@ public class TXA
     [TestMethod]
     public async Task Txa_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 1;
-        emulator.X = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txa
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 1;
+                e.X = 0;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x8a, emulator.Memory[0x810]);
@@ -74,16 +74,14 @@ public class TXA
     [TestMethod]
     public async Task Txa_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 txa
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.X = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x8a, emulator.Memory[0x810]);

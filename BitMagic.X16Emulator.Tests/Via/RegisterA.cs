@@ -8,13 +8,11 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_Defaults()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Via.Register_A_OutValue);
         Assert.AreEqual(0xff, emulator.Via.Register_A_InValue);
@@ -24,15 +22,17 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xab;
-        emulator.Via.Register_A_InValue = 0x89;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xab;
+                e.Via.Register_A_InValue = 0x89;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xab, emulator.Memory[0x9f01]);
         Assert.AreEqual(0xab, emulator.Memory[0x9f0f]);
@@ -43,18 +43,20 @@ public class Register_A
     [TestMethod]
     public async Task DataDirectionRegister_Set_NothingOut()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0x00;
-        emulator.Via.Register_A_InValue = 0xff;
-        emulator.Memory[0x9f03] = 0x00;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_DDRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0x00;
+                e.Via.Register_A_InValue = 0xff;
+                e.Memory[0x9f03] = 0x00;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x9f03]);
         Assert.AreEqual(0x00, emulator.Memory[0x9f01]);
@@ -64,18 +66,20 @@ public class Register_A
     [TestMethod]
     public async Task DataDirectionRegister_Set_DataOut()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xaa;
-        emulator.Via.Register_A_InValue = 0xff;
-        emulator.Memory[0x9f03] = 0x00;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_DDRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xaa;
+                e.Via.Register_A_InValue = 0xff;
+                e.Memory[0x9f03] = 0x00;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x9f03]);
         Assert.AreEqual(0xaa, emulator.Memory[0x9f01]);
@@ -86,18 +90,20 @@ public class Register_A
     [TestMethod]
     public async Task DataDirectionRegister_SetPartial_DataOut_InNonFF()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xaa;
-        emulator.Via.Register_A_InValue = 0x55;
-        emulator.Memory[0x9f03] = 0x00;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_DDRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xaa;
+                e.Via.Register_A_InValue = 0x55;
+                e.Memory[0x9f03] = 0x00;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x0f, emulator.Memory[0x9f03]);
         Assert.AreEqual(0x0a, emulator.Memory[0x9f01]);
@@ -107,18 +113,20 @@ public class Register_A
     [TestMethod]
     public async Task DataDirectionRegister_Set_DataOut_Partial()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xaa;
-        emulator.Via.Register_A_InValue = 0xff;
-        emulator.Memory[0x9f03] = 0x00;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_DDRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xaa;
+                e.Via.Register_A_InValue = 0xff;
+                e.Memory[0x9f03] = 0x00;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x0f, emulator.Memory[0x9f03]);
         Assert.AreEqual(0x0a, emulator.Memory[0x9f01]);
@@ -149,18 +157,20 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_Set()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0x00;
-        emulator.Via.Register_A_InValue = 0xff;
-        emulator.Memory[0x9f03] = 0xff; // all output
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_PRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0x00;
+                e.Via.Register_A_InValue = 0xff;
+                e.Memory[0x9f03] = 0xff; // all output
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x9f01]);
         Assert.AreEqual(0xff, emulator.Memory[0x9f0f]); // ORA should mirror DRA
@@ -170,17 +180,19 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_Clear()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xff;
-        emulator.Via.Register_A_InValue = 0xff;
-        emulator.Memory[0x9f03] = 0xff; // all output
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz V_PRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xff;
+                e.Via.Register_A_InValue = 0xff;
+                e.Memory[0x9f03] = 0xff; // all output
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9f01]);
         Assert.AreEqual(0x00, emulator.Memory[0x9f0f]);
@@ -212,17 +224,19 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_Clear_PartialOutput_NothingIn()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xff;
-        emulator.Via.Register_A_InValue = 0x00;
-        emulator.Memory[0x9f03] = 0x0f; 
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz V_PRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xff;
+                e.Via.Register_A_InValue = 0x00;
+                e.Memory[0x9f03] = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9f01]);
         Assert.AreEqual(0x00, emulator.Memory[0x9f0f]); // ORA should mirror DRA
@@ -277,17 +291,19 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_Clear_PartialOutput_DataIn()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xff;
-        emulator.Via.Register_A_InValue = 0xaa;
-        emulator.Memory[0x9f03] = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz V_PRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xff;
+                e.Via.Register_A_InValue = 0xaa;
+                e.Memory[0x9f03] = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xa0, emulator.Memory[0x9f01]);
         Assert.AreEqual(0xa0, emulator.Memory[0x9f0f]); // ORA should mirror DRA
@@ -298,18 +314,20 @@ public class Register_A
     [TestMethod]
     public async Task RegisterA_RW_Set()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Register_A_OutValue = 0xff;
-        emulator.Via.Register_A_InValue = 0x00;
-        emulator.Memory[0x9f03] = 0xff; // all output
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 trb V_PRA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Register_A_OutValue = 0xff;
+                e.Via.Register_A_InValue = 0x00;
+                e.Memory[0x9f03] = 0xff; // all output
+                e.A = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfe, emulator.Memory[0x9f01]);
         Assert.AreEqual(0xfe, emulator.Memory[0x9f0f]); // ORA should mirror DRA

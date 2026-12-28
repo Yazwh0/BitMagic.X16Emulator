@@ -13,16 +13,14 @@ public class STZ
     [TestMethod]
     public async Task ZeroPage()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stz $10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x10] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x64, emulator.Memory[0x810]);
@@ -37,17 +35,18 @@ public class STZ
     [TestMethod]
     public async Task ZeroPageX()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x10;
-        emulator.Memory[0x20] = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stz $10, X
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x10;
+                e.Memory[0x20] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x74, emulator.Memory[0x810]);
@@ -62,17 +61,18 @@ public class STZ
     [TestMethod]
     public async Task ZeroPageX_Wrap()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x70;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stz $a0, X
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x70;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x74, emulator.Memory[0x810]);
@@ -87,16 +87,14 @@ public class STZ
     [TestMethod]
     public async Task Absolute()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x100] = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stz $100
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x100] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x9c, emulator.Memory[0x810]);
@@ -112,17 +110,18 @@ public class STZ
     [TestMethod]
     public async Task AbsoluteX()
     {
-        using var emulator = new Emulator();
-
-        emulator.X = 0x05;
-        emulator.Memory[0x105] = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 stz $100, X
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.X = 0x05;
+                e.Memory[0x105] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x9e, emulator.Memory[0x810]);
@@ -138,16 +137,14 @@ public class STZ
     [TestMethod]
     public async Task ReadOnly_Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x0000] = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x0000] = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.RomBank[0x0000]);
     }
@@ -155,17 +152,18 @@ public class STZ
     [TestMethod]
     public async Task ReadOnly_AbsX()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x0002] = 0x10;
-        emulator.X = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz $c000, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.RomBank[0x0002] = 0x10;
+                e.X = 0x02;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.RomBank[0x0002]);
     }

@@ -9,17 +9,15 @@ public class BRA
     [TestMethod]
     public async Task Bra_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bra exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x80, emulator.Memory[0x810]);
@@ -32,9 +30,7 @@ public class BRA
     [TestMethod]
     public async Task Bra_Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -44,8 +40,8 @@ public class BRA
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x80, emulator.Memory[0x8a0]);
@@ -58,9 +54,7 @@ public class BRA
     [TestMethod]
     public async Task Bra_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -69,8 +63,8 @@ public class BRA
                 stp
             .test:
                 bra exit
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x80, emulator.Memory[0x816]);

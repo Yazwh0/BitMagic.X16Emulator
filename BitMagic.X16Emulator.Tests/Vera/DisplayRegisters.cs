@@ -8,17 +8,18 @@ public class DisplayRegisters
     [TestMethod]
     public async Task DC_HStart()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 1;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_HSTART 
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 1;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Layer0Enable);
         Assert.AreEqual(false, emulator.Vera.Layer1Enable);
@@ -31,17 +32,18 @@ public class DisplayRegisters
     [TestMethod]
     public async Task DC_HStop()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 1;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_HSTOP  
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 1;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x3fc, emulator.Vera.Dc_HStop);
 
@@ -51,17 +53,18 @@ public class DisplayRegisters
     [TestMethod]
     public async Task DC_VStart()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 1;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VSTART
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 1;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x1fe, emulator.Vera.Dc_VStart);
 
@@ -71,17 +74,18 @@ public class DisplayRegisters
     [TestMethod]
     public async Task DC_VStop()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 1;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VSTOP
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 1;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Dc_Border);
         Assert.AreEqual(0x1fe, emulator.Vera.Dc_VStop);
@@ -92,17 +96,18 @@ public class DisplayRegisters
     [TestMethod]
     public async Task DC_Border()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 0;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_BORDER
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 0;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Vera.Dc_Border);
         Assert.AreEqual(480, emulator.Vera.Dc_VStop);

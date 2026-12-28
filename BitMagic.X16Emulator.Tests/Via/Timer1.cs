@@ -8,14 +8,13 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Count()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1234;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Via.Timer1_Counter = 0x1234)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x34, emulator.Memory[0x9f04]);
         Assert.AreEqual(0x12, emulator.Memory[0x9f05]);
@@ -24,14 +23,13 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Latch()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Latch = 0x1234;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Via.Timer1_Latch = 0x1234)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x34, emulator.Memory[0x9f06]);
         Assert.AreEqual(0x12, emulator.Memory[0x9f07]);
@@ -40,16 +38,15 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Latch_Read()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Latch = 0x1234;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda V_T1L_L
                 ldx V_T1L_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Via.Timer1_Latch = 0x1234)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(0x34, 0x12);
     }
@@ -57,15 +54,14 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Count_Change()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1234;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Via.Timer1_Counter = 0x1234)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x32, emulator.Memory[0x9f04]); // -2 for nop
         Assert.AreEqual(0x12, emulator.Memory[0x9f05]);
@@ -74,17 +70,16 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Count_Check()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 lda V_T1_L
                 ldx V_T1_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Via.Timer1_Counter = 0x1000)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(0xfe, 0x0f);
     }
@@ -92,16 +87,18 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Count_Write_L()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1234;
-        emulator.A = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_T1_L
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1234;
+                e.A = 0x10;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.Memory[0x9f06]);
 
@@ -112,17 +109,19 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Count_Write_H()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1234;
-        emulator.A = 0xa0;
-        emulator.Memory[0x9f0d] = 0x40;                 // set LFR high
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_T1_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1234;
+                e.A = 0xa0;
+                e.Memory[0x9f0d] = 0x40;                 // set LFR high
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xa0, emulator.Memory[0x9f07]);
 
@@ -137,17 +136,19 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Latch_Write_H()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1234;
-        emulator.A = 0xa0;
-        emulator.Memory[0x9f0d] = 0x40;                 // set LFR high
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_T1L_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1234;
+                e.A = 0xa0;
+                e.Memory[0x9f0d] = 0x40;                 // set LFR high
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xa0, emulator.Memory[0x9f07]);
 
@@ -162,18 +163,8 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Interrupt_OneShot()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-        emulator.Via.Timer1_Latch = 0x1000;
-        emulator.Via.Interrupt_Timer1 = true;
-        emulator.Via.Timer1_Continous = false;
-        emulator.A = 0x10;
-
-        emulator.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
-        emulator.RomBank[0x3fff] = 0x09;
-
         // IRQ is level triggered, so the handler stops rather than return into the same interrupt
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_T1_H
@@ -181,8 +172,20 @@ public class Timer1
                 stp
                 .org $900
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1000;
+                e.Via.Timer1_Latch = 0x1000;
+                e.Via.Interrupt_Timer1 = true;
+                e.Via.Timer1_Continous = false;
+                e.A = 0x10;
+
+                e.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x901);
         Assert.AreEqual(0b11000000, emulator.Memory[0x9f0d]);
@@ -194,17 +197,7 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Interrupt_OneShot_ClearIen()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-        emulator.Via.Timer1_Latch = 0x1000;
-        emulator.Via.Interrupt_Timer1 = true;
-        emulator.Via.Timer1_Continous = false;
-        emulator.A = 0x10;
-
-        emulator.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -215,8 +208,20 @@ public class Timer1
                 stp
                 .org $900
                 rti
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1000;
+                e.Via.Timer1_Latch = 0x1000;
+                e.Via.Interrupt_Timer1 = true;
+                e.Via.Timer1_Continous = false;
+                e.A = 0x10;
+
+                e.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b01000000, emulator.Memory[0x9f0d]);  // T1's flag, disabled, so no bit 7
         Assert.AreEqual(0b10000000, emulator.Memory[0x9f0e]);
@@ -228,17 +233,7 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Interrupt_OneShot_ClearT1Lh()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-        emulator.Via.Timer1_Latch = 0x1000;
-        emulator.Via.Interrupt_Timer1 = true;
-        emulator.Via.Timer1_Continous = false;
-        emulator.A = 0x10;
-
-        emulator.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -249,8 +244,20 @@ public class Timer1
                 stp
                 .org $900
                 rti
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1000;
+                e.Via.Timer1_Latch = 0x1000;
+                e.Via.Interrupt_Timer1 = true;
+                e.Via.Timer1_Continous = false;
+                e.A = 0x10;
+
+                e.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b00000000, emulator.Memory[0x9f0d]);
         Assert.AreEqual(0b11000000, emulator.Memory[0x9f0e]);
@@ -262,17 +269,7 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Interrupt_OneShot_ClearT1Cl()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-        emulator.Via.Timer1_Latch = 0x1000;
-        emulator.Via.Interrupt_Timer1 = true;
-        emulator.Via.Timer1_Continous = false;
-        emulator.A = 0x10;
-
-        emulator.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei             ; wai still wakes, but the IRQ isn't taken
@@ -282,8 +279,20 @@ public class Timer1
                 stp
                 .org $900
                 rti
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1000;
+                e.Via.Timer1_Latch = 0x1000;
+                e.Via.Interrupt_Timer1 = true;
+                e.Via.Timer1_Continous = false;
+                e.A = 0x10;
+
+                e.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b00000000, emulator.Memory[0x9f0d]);
         Assert.AreEqual(0b11000000, emulator.Memory[0x9f0e]);
@@ -295,17 +304,7 @@ public class Timer1
     [TestMethod]
     public async Task Timer1_Interrupt_Continuous()
     {
-        using var emulator = new Emulator();
-        emulator.Via.Timer1_Counter = 0x1000;
-        emulator.Via.Timer1_Latch = 0x1000;
-        emulator.Via.Interrupt_Timer1 = true;
-        emulator.Via.Timer1_Continous = true;
-        emulator.A = 0x10;
-
-        emulator.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_T1_H
@@ -313,8 +312,20 @@ public class Timer1
                 stp
                 .org $900
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Via.Timer1_Counter = 0x1000;
+                e.Via.Timer1_Latch = 0x1000;
+                e.Via.Interrupt_Timer1 = true;
+                e.Via.Timer1_Continous = true;
+                e.A = 0x10;
+
+                e.RomBank[0x3ffe] = 0x00; // VIA1 drives IRQ on the X16
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x901);
         Assert.AreEqual(0b11000000, emulator.Memory[0x9f0d]); // IFR is set

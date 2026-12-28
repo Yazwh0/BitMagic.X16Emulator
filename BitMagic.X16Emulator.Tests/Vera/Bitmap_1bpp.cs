@@ -8,9 +8,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_Normal_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -128,8 +126,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_normal.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_normal.png");
@@ -141,10 +139,7 @@ public class Bitmap_1Bpp
     [DataRow(true, "bitmap_1bpp_l0_box_paletteoffset_normal.png")]
     public async Task Box_Normal_PaletteOffset_Layer0(bool fxFixed, string image)
     {
-        using var emulator = new Emulator();
-        emulator.FxFixed = fxFixed;
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -265,8 +260,10 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.FxFixed = fxFixed)
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_paletteoffset_normal.png");
         emulator.CompareImage($@"Vera\Images\{image}");
@@ -275,9 +272,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_Normal_AddressChange_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -395,8 +390,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_normal_addresschange.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_normal_addresschange.png");
@@ -405,9 +400,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_ScaledDown_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -525,8 +518,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_scaleddown.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_scaleddown.png");
@@ -535,9 +528,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_ScaledUp_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -655,8 +646,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_box_scaledup.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_box_scaledup.png");
@@ -665,11 +656,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_Normal_Layer0()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -761,8 +748,10 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_normal.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_normal.png");
@@ -771,11 +760,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_ScaledUp_Layer0()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -867,8 +852,10 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_scaledup.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_scaledup.png");
@@ -878,11 +865,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_ScaledDown_Layer0()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -921,8 +904,10 @@ public class Bitmap_1Bpp
                         wai
 
                         stp
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l0_scaleddown.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l0_scaleddown.png");
@@ -931,9 +916,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_Normal_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1051,8 +1034,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_normal.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_normal.png");
@@ -1064,10 +1047,7 @@ public class Bitmap_1Bpp
     [DataRow(true, "bitmap_1bpp_l1_box_paletteoffset_normal.png")]
     public async Task Box_Normal_PaletteOffset_Layer1(bool fxFixed, string image)
     {
-        using var emulator = new Emulator();
-        emulator.FxFixed = fxFixed;
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1188,8 +1168,10 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.FxFixed = fxFixed)
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_paletteoffset_normal.png");
         emulator.CompareImage($@"Vera\Images\{image}");
@@ -1198,9 +1180,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_Normal_AddressChange_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1318,8 +1298,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_normal_addresschange.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_normal_addresschange.png");
@@ -1328,9 +1308,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_ScaledDown_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1448,8 +1426,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_scaleddown.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_scaleddown.png");
@@ -1458,9 +1436,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Box_ScaledUp_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1578,8 +1554,8 @@ public class Bitmap_1Bpp
 
                         rts
                     .endproc
-                    ",
-                emulator);
+                    ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_box_scaledup.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_box_scaledup.png");
@@ -1588,11 +1564,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_Normal_Layer1()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1631,8 +1603,10 @@ public class Bitmap_1Bpp
                         wai
 
                         stp
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_normal.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_normal.png");
@@ -1641,11 +1615,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_ScaledUp_Layer1()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1684,8 +1654,10 @@ public class Bitmap_1Bpp
                         wai
 
                         stp
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_scaledup.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_scaledup.png");
@@ -1695,11 +1667,7 @@ public class Bitmap_1Bpp
     [TestMethod]
     public async Task Image_ScaledDown_Layer1()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0);
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                     .machine CommanderX16R40
                     .org $810
                         sei
@@ -1738,8 +1706,10 @@ public class Bitmap_1Bpp
                         wai
 
                         stp
-                    ",
-                emulator);
+                    ")
+            .Setup(e => e.LoadImage(@"Vera\Images\testimage_1bpp.png", ImageHelper.ColourDepthImage.Depth_1bpp, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_1bpp_l1_scaleddown.png");
         emulator.CompareImage(@"Vera\Images\bitmap_1bpp_l1_scaleddown.png");

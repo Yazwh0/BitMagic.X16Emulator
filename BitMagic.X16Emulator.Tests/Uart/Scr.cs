@@ -14,17 +14,17 @@ public class Scr
     [TestMethod]
     public async Task Scr_HoldsWrittenValue()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$5a
                 sta $9fe7
                 lda #$00       ; clobber A so the readback is meaningful
                 lda $9fe7
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x5a, Pc: 0x81b);
         Assert.AreEqual((byte)0x5a, emulator.Memory[0x9fe7]);
@@ -33,17 +33,17 @@ public class Scr
     [TestMethod]
     public async Task Scr_HoldsFullByte()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$ff
                 sta $9fe7
                 lda #$00
                 lda $9fe7
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xff, Pc: 0x81b);
     }
@@ -51,9 +51,7 @@ public class Scr
     [TestMethod]
     public async Task Scr_SecondWriteReplacesTheFirst()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$5a
@@ -62,8 +60,10 @@ public class Scr
                 sta $9fe7
                 lda #$00
                 lda $9fe7
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xa5, Pc: 0x820);
         Assert.AreEqual((byte)0xa5, emulator.Memory[0x9fe7]);

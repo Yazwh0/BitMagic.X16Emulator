@@ -340,8 +340,8 @@ public class StillFrames
         var everyFrames = Record(every, () => everyDrawn++);
         DrawEveryFrame(every);
 
-        await X16TestHelper.Emulate(Program(change), plain);
-        await X16TestHelper.Emulate(Program(change), every);
+        await X16Test.Code(Program(change)).Run(plain);
+        await X16Test.Code(Program(change)).Run(every);
 
         Assert.IsTrue(frames.Hashes.Count >= FramesInAll);
         Assert.AreEqual(everyFrames.Hashes.Count, everyDrawn, "Every frame should have been drawn.");
@@ -447,7 +447,7 @@ public class StillFrames
     private static async Task<Emulator> Still()
     {
         var emulator = Busy();
-        await X16TestHelper.Emulate(Program("nop"), emulator);
+        await X16Test.Code(Program("nop")).Run(emulator);
         emulator.Memory[0x400] = 0x4c; // jmp $400
         emulator.Memory[0x401] = 0x00;
         emulator.Memory[0x402] = 0x04;

@@ -15,13 +15,13 @@ public class Msr
     [TestMethod]
     public async Task Msr_InitialState_CtsAndDsrAsserted()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x811);
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
@@ -31,14 +31,14 @@ public class Msr
     [TestMethod]
     public async Task Msr_ReadByCpu_ReturnsCtsAndDsr()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9fe6
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: CtsAndDsr, Pc: 0x814);
     }
@@ -48,15 +48,15 @@ public class Msr
     {
         // Reading MSR clears the delta bits (0-3). CTS/DSR are in the top nibble, so the
         // delta-clear must leave them untouched -- a second read still sees the same value.
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9fe6
                 lda $9fe6
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: CtsAndDsr, Pc: 0x817);
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
@@ -67,16 +67,16 @@ public class Msr
     public async Task Msr_WriteWithAllBitsSet_IsIgnored()
     {
         // MSR is read-only on a real 16550 -- uart_msr_write restores the pre-write byte.
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$ff
                 sta $9fe6
                 lda $9fe6
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: CtsAndDsr, Pc: 0x819);
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
@@ -86,16 +86,16 @@ public class Msr
     [TestMethod]
     public async Task Msr_WriteWithAllBitsClear_IsIgnored()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$00
                 sta $9fe6
                 lda $9fe6
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: CtsAndDsr, Pc: 0x819);
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],

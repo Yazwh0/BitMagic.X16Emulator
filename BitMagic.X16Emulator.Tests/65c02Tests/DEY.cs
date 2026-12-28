@@ -8,16 +8,14 @@ public class DEY
     [TestMethod]
     public async Task Dey()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dey
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x88, emulator.Memory[0x810]);
@@ -30,16 +28,14 @@ public class DEY
     [TestMethod]
     public async Task Dey_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 1;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dey
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 1)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x88, emulator.Memory[0x810]);
@@ -52,16 +48,14 @@ public class DEY
     [TestMethod]
     public async Task Dey_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dey
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x88, emulator.Memory[0x810]);
@@ -74,16 +68,14 @@ public class DEY
     [TestMethod]
     public async Task Dey_ToNegative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dey
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x88, emulator.Memory[0x810]);

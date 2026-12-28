@@ -39,7 +39,7 @@ public class VeraFlashTests
 
     private static async Task<byte[]> Run(Emulator emulator, params string[] steps)
     {
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -66,8 +66,7 @@ public class VeraFlashTests
                     inc $23
                 .done:
                     rts
-                .endproc",
-                emulator);
+                .endproc").Run(emulator);
 
         return emulator.Memory.Slice(Capture, 0x400).ToArray();
     }

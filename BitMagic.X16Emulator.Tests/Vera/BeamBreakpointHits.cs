@@ -25,11 +25,15 @@ public class BeamBreakpointHits
     [TestMethod]
     public async Task Line_HitsEveryFrame()
     {
-        using var emulator = new Emulator();
-        emulator.InterruptMask = InterruptSource.None;
-        emulator.SetBeamBreakpoints([Emulator.BeamOffset(0, 240)]);
-
-        await X16TestHelper.Emulate(Loop, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Loop)
+            .Setup(e =>
+            {
+                e.InterruptMask = InterruptSource.None;
+                e.SetBeamBreakpoints([Emulator.BeamOffset(0, 240)]);
+            })
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         for (var frame = 0; frame < 10; frame++)
         {
@@ -49,12 +53,8 @@ public class BeamBreakpointHits
     [TestMethod]
     public async Task CloseTogether_AcrossVsync_AllHitOnce()
     {
-        using var emulator = new Emulator();
-        emulator.InterruptMask = InterruptSource.None;
-
         // the last cycle before vsync, then the first few after it, closer together than an instruction
         uint[] offsets = [Emulator.BeamOffset(799, 479), Emulator.BeamOffset(0, 480), Emulator.BeamOffset(3, 480), Emulator.BeamOffset(6, 480), Emulator.BeamOffset(0, 300)];
-        emulator.SetBeamBreakpoints(offsets);
 
         var targets = new List<ulong>();
         for (var frame = -1; frame < 6; frame++)
@@ -65,7 +65,15 @@ public class BeamBreakpointHits
                     targets.Add((ulong)target);
             }
 
-        await X16TestHelper.Emulate(Loop, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Loop)
+            .Setup(e =>
+            {
+                e.InterruptMask = InterruptSource.None;
+                e.SetBeamBreakpoints(offsets);
+            })
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         // each exit covers the targets passed since the previous one, like the debugger works it out
         ulong previous = 0;
@@ -120,11 +128,11 @@ public class BeamBreakpointHits
                 rti";
 
         using var plain = Create();
-        await X16TestHelper.Emulate(program, plain);
+        await X16Test.Code(program).Run(plain);
 
         using var withBreakpoints = Create();
         withBreakpoints.SetBeamBreakpoints([Emulator.BeamOffset(799, 479), Emulator.BeamOffset(0, 480), Emulator.BeamOffset(1, 480), Emulator.BeamOffset(0, 100), Emulator.BeamOffset(400, 479)]);
-        await X16TestHelper.Emulate(program, withBreakpoints, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(program).Expect(Emulator.EmulatorResult.Breakpoint).Run(withBreakpoints);
 
         var hits = 1;
         Emulator.EmulatorResult result;

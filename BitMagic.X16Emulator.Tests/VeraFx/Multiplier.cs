@@ -9,18 +9,20 @@ public class Multiplier
     [TestMethod]
     public async Task SetMultiplierFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x10;
-        emulator.Vera.DcSel = 2;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x10;
+                e.Vera.DcSel = 2;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -33,18 +35,20 @@ public class Multiplier
     [TestMethod]
     public async Task ClearMultiplierFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.MultiplierEnable = true;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 stz FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.MultiplierEnable = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -57,19 +61,21 @@ public class Multiplier
     [TestMethod]
     public async Task ClearAccumulator_FxMult()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.Accumulator = 1;
-        emulator.A = 0b10000000;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.Accumulator = 1;
+                e.A = 0b10000000;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -82,18 +88,20 @@ public class Multiplier
     [TestMethod]
     public async Task ClearAccumulator_FxAccumReset()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 1;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM_RESET
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 1;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -107,20 +115,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_Accumulate()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.Accumulator = 0;
-        emulator.A = 0b01010000; // accumulate, multiplier on
-        emulator.VeraFx.Cache = 0x01010202;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.Accumulator = 0;
+                e.A = 0b01010000; // accumulate, multiplier on
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -133,20 +143,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_AccumulateAdd()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.A = 0b01010000; // accumulate, multiplier on
-        emulator.VeraFx.Cache = 0x01010202;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.Accumulator = 0x123;
+                e.A = 0b01010000; // accumulate, multiplier on
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -160,21 +172,23 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_AccumulateSub()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.A = 0b01110000; // accumulate, subtract, multiplier on
-        emulator.VeraFx.Cache = 0x01010202;
-        emulator.VeraFx.AccumulateDirection = 0;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.Accumulator = 0x123;
+                e.A = 0b01110000; // accumulate, subtract, multiplier on
+                e.VeraFx.Cache = 0x01010202;
+                e.VeraFx.AccumulateDirection = 0;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -187,18 +201,20 @@ public class Multiplier
     [TestMethod]
     public async Task ClearAccumulation_Accumulate()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0x123;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM_RESET
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0x123;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -211,20 +227,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_FxAccum()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0x01010202;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -237,20 +255,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_FxAccum_Add()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0x01010202;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0x123;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -263,20 +283,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_FxAccum_Neg_Add()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0xfffffffe;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0xffff0002;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0xfffffffe;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0xffff0002;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -289,21 +311,23 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_FxAccum_Sub()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0x40000;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0x01010202;
-        emulator.VeraFx.AccumulateDirection = 1;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0x40000;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0x01010202;
+                e.VeraFx.AccumulateDirection = 1;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -318,20 +342,21 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_MultiplierOff_LoadsCache()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.VeraFx.MultiplierEnable = false;
-        emulator.VeraFx.Cache = 0x01010202;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0x123;
+                e.VeraFx.MultiplierEnable = false;
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 
@@ -342,21 +367,22 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulation_MultiplierOff_FxFixed_AddsProduct()
     {
-        using var emulator = new Emulator();
-
-        emulator.FxFixed = true;
-        emulator.Vera.DcSel = 6;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.VeraFx.MultiplierEnable = false;
-        emulator.VeraFx.Cache = 0x01010202;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda FX_ACCUM
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.FxFixed = true;
+                e.Vera.DcSel = 6;
+                e.VeraFx.Accumulator = 0x123;
+                e.VeraFx.MultiplierEnable = false;
+                e.VeraFx.Cache = 0x01010202;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 
@@ -366,19 +392,21 @@ public class Multiplier
     [TestMethod]
     public async Task SetAccumulatDirection()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.AccumulateDirection = 0;
-        emulator.A = 0b00100000;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.AccumulateDirection = 0;
+                e.A = 0b00100000;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -391,18 +419,20 @@ public class Multiplier
     [TestMethod]
     public async Task ClearAccumulatDirection()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 2;
-        emulator.VeraFx.AccumulateDirection = 1;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 stz FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 2;
+                e.VeraFx.AccumulateDirection = 1;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -415,23 +445,25 @@ public class Multiplier
     [TestMethod]
     public async Task MultiplyWithAccumulatorAdd()
     {
-        using var emulator = new Emulator();
-
-        emulator.VeraFx.AccumulateDirection = 0;
-        emulator.VeraFx.Accumulator = 0x123;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0x01010202; // 0x101 * 0x201
-        emulator.VeraFx.CacheWrite = true; // write to vram
-        emulator.Vera.Data0_Address = 0x00;
-        (new byte[] { 0xff, 0xff, 0xff, 0xff }).CopyTo(emulator.Vera.Vram.Slice(0));
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 stz DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VeraFx.AccumulateDirection = 0;
+                e.VeraFx.Accumulator = 0x123;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0x01010202; // 0x101 * 0x201
+                e.VeraFx.CacheWrite = true; // write to vram
+                e.Vera.Data0_Address = 0x00;
+                (new byte[] { 0xff, 0xff, 0xff, 0xff }).CopyTo(e.Vera.Vram.Slice(0));
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -447,23 +479,25 @@ public class Multiplier
     [TestMethod]
     public async Task MultiplyWithAccumulatorSub()
     {
-        using var emulator = new Emulator();
-
-        emulator.VeraFx.AccumulateDirection = 1;
-        emulator.VeraFx.Accumulator = 0x40000;
-        emulator.VeraFx.MultiplierEnable = true;
-        emulator.VeraFx.Cache = 0x01010202; // 0x101 * 0x201
-        emulator.VeraFx.CacheWrite = true; // write to vram
-        emulator.Vera.Data0_Address = 0x00;
-        (new byte[] { 0xff, 0xff, 0xff, 0xff }).CopyTo(emulator.Vera.Vram.Slice(0));
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 stz DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VeraFx.AccumulateDirection = 1;
+                e.VeraFx.Accumulator = 0x40000;
+                e.VeraFx.MultiplierEnable = true;
+                e.VeraFx.Cache = 0x01010202; // 0x101 * 0x201
+                e.VeraFx.CacheWrite = true; // write to vram
+                e.Vera.Data0_Address = 0x00;
+                (new byte[] { 0xff, 0xff, 0xff, 0xff }).CopyTo(e.Vera.Vram.Slice(0));
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();

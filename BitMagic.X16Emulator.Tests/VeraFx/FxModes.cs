@@ -22,13 +22,12 @@ public class FxModes
         var emulator = NewEmulator();
         setup?.Invoke(emulator);
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 {code}
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         emulator.EmulateWithTimeout();
         return emulator;
@@ -155,7 +154,7 @@ public class FxModes
     {
         using var emulator = NewEmulator();
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -170,8 +169,7 @@ public class FxModes
                 lda DATA1       ; X1 99, X2 112, ADDR1 = 320 + 99
                 ldx $9f2b       ; fill length 13
                 ldy $9f2c
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         emulator.EmulateWithTimeout();
 
@@ -544,7 +542,7 @@ public class FxModes
     {
         using var emulator = NewEmulator();
 
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -568,8 +566,7 @@ public class FxModes
                 lda DATA1
                 stp
                 lda DATA1
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         emulator.EmulateWithTimeout();      // the setup
 

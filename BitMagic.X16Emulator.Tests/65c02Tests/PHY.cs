@@ -13,16 +13,14 @@ public class PHY
     [TestMethod]
     public async Task Phx()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 phy
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x5a, emulator.Memory[0x810]);
@@ -36,11 +34,7 @@ public class PHY
     [TestMethod]
     public async Task Phy_Full()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xff;
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 ldx #$ff
@@ -50,8 +44,10 @@ public class PHY
                 phy
                 dey
                 bne loop
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         for (var i = 0x100; i < 0x200; i++)

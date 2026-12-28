@@ -8,20 +8,21 @@ public class CPY_Data0
     [TestMethod]
     public async Task Abs_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Y = 0xee;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpy DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Y = 0xee;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(true, false, false, true);
 
@@ -36,20 +37,21 @@ public class CPY_Data0
     [TestMethod]
     public async Task Abs_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 1;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Y = 0xee;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cpy DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 1;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Y = 0xee;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(true, false, false, true);
 

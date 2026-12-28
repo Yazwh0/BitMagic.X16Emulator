@@ -9,9 +9,7 @@ public class Background
     [TestMethod]
     public async Task Area()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -19,8 +17,8 @@ public class Background
                 sta ISR             ; clear VSYNC first: VERA sets it every frame, whatever IEN says
                 sta IEN
                 wai            
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_area.png");
     }
@@ -28,9 +26,7 @@ public class Background
     [TestMethod]
     public async Task Colour()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -46,8 +42,8 @@ public class Background
                     wai
                     sta ISR     ; clear interrupt and wait for second frame
                     wai
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_colour.png");
     }
@@ -55,9 +51,7 @@ public class Background
     [TestMethod]
     public async Task VStart()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -83,8 +77,8 @@ public class Background
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
                     wai
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_vstart.png");
     }
@@ -92,9 +86,7 @@ public class Background
     [TestMethod]
     public async Task VStop()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -120,8 +112,8 @@ public class Background
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
                     wai
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_vstop.png");
     }
@@ -129,9 +121,7 @@ public class Background
     [TestMethod]
     public async Task HStart()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -157,8 +147,8 @@ public class Background
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
                     wai
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_hstart.png");
     }
@@ -166,9 +156,7 @@ public class Background
     [TestMethod]
     public async Task HStop()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -194,8 +182,8 @@ public class Background
                     wai
                     sta ISR         ; clear interrupt and wait for second frame
                     wai
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.CompareImage(@"Vera\Images\background_hstop.png");
     }

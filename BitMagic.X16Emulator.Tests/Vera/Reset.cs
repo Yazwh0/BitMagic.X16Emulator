@@ -17,10 +17,7 @@ public class Reset
     [TestMethod]
     public async Task OffTheBus()
     {
-        using var emulator = new Emulator();
-        emulator.Vera.Vram[0] = 0x42;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$80
@@ -38,8 +35,10 @@ public class Reset
                 sta ADDRx_L
                 sta IEN
                 inc ADDRx_M
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Vera.Vram[0] = 0x42)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.IsTrue(emulator.Vera.Resetting);
         Assert.AreEqual(0, emulator.Memory[0x02]);
@@ -62,7 +61,7 @@ public class Reset
 
         var start = emulator.Clock;
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -93,8 +92,7 @@ public class Reset
                 lda #$80
                 sta CTRL
 " + WaitForVera + @"
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         Assert.IsFalse(emulator.Vera.Resetting);
 
@@ -117,10 +115,10 @@ public class Reset
 
         // the palette is the default again, and the sprite attributes VERA has are 0, but VRAM still has what was there
         using var fresh = new Emulator();
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp", fresh);
+                stp").Run(fresh);
         CollectionAssert.AreEqual(MemoryMarshal.AsBytes(fresh.Palette).ToArray(), MemoryMarshal.AsBytes(emulator.Palette).ToArray());
         Assert.AreEqual(0u, emulator.Sprites[0].Depth);
         Assert.AreEqual(0x99, emulator.Vera.Vram[0x1234]);
@@ -138,15 +136,8 @@ public class Reset
     [TestMethod]
     public async Task NoInterrupts()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
         // a vsync interrupt is waiting when VERA resets, then the CPU takes interrupts: there are none, then or after
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -171,8 +162,16 @@ public class Reset
                 bne y_loop
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreNotEqual(0x901, emulator.Pc);
         Assert.IsFalse(emulator.Vera.Resetting);
@@ -185,9 +184,7 @@ public class Reset
     [DataRow(false)]
     public async Task Dark(bool reset)
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
@@ -211,8 +208,8 @@ public class Reset
                 bne x_loop
                 dey
                 bne y_loop
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(reset, emulator.Vera.Resetting);
 
@@ -239,18 +236,16 @@ public class Reset
     [TestMethod]
     public async Task Snapshot()
     {
-        using var emulator = new Emulator();
-
         // stops while VERA's resetting, then waits for it to come back
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$80
                 sta CTRL
                 stp
 " + WaitForVera + @"
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.IsTrue(emulator.Vera.Resetting);
         var saved = emulator.SaveState();

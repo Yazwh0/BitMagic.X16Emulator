@@ -8,16 +8,18 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_Clear()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0d] = 0x01;
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0d] = 0x01;
+                e.A = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9f0d]);
     }
@@ -25,16 +27,18 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_ClearAll()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0d] = 0x7f;
-        emulator.A = 0x7f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0d] = 0x7f;
+                e.A = 0x7f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x9f0d]);
     }
@@ -42,18 +46,20 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_ClearOne()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
-        emulator.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
-        emulator.Memory[0x9f0d] = 0x7f;
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
+                e.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
+                e.Memory[0x9f0d] = 0x7f;
+                e.A = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfe, emulator.Memory[0x9f0d]);
     }
@@ -61,18 +67,20 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_HighBitIgnored()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
-        emulator.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
-        emulator.Memory[0x9f0d] = 0x7f;
-        emulator.A = 0x80;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
+                e.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
+                e.Memory[0x9f0d] = 0x7f;
+                e.A = 0x80;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x9f0d]);
     }
@@ -80,18 +88,20 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_HighBitNotClearable()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
-        emulator.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
-        emulator.Memory[0x9f0d] = 0xff;
-        emulator.A = 0x80;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0e] = 0xff;      // every interrupt enabled, so bit 7 shows them
+                e.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
+                e.Memory[0x9f0d] = 0xff;
+                e.A = 0x80;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xff, emulator.Memory[0x9f0d]);
     }
@@ -100,12 +110,7 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_HighBit_OnlyForEnabledFlags()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0d] = 0x41;     // T1 and CA2
-        emulator.Memory[0x9f0e] = 0x80;     // none enabled
-        emulator.InterruptDisable = true;   // T1 gets enabled, so keep the CPU out
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9f0d
@@ -118,8 +123,15 @@ public class Ifr
                 sta $9f0e
                 lda $9f0d
                 sta $04
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0d] = 0x41;     // T1 and CA2
+                e.Memory[0x9f0e] = 0x80;     // none enabled
+                e.InterruptDisable = true;   // T1 gets enabled, so keep the CPU out
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x41, emulator.Memory[0x02], "Nothing enabled, so no bit 7");
         Assert.AreEqual(0xc1, emulator.Memory[0x03], "T1 enabled, so bit 7");
@@ -130,18 +142,20 @@ public class Ifr
     [TestMethod]
     public async Task Ifr_HighBit_ClearedWithTheEnabledFlag()
     {
-        using var emulator = new Emulator();
-        emulator.Memory[0x9f0d] = 0x41;     // T1 and CA2
-        emulator.Memory[0x9f0e] = 0xc0;     // T1 enabled
-        emulator.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
-        emulator.A = 0x40;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta $9f0d
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x9f0d] = 0x41;     // T1 and CA2
+                e.Memory[0x9f0e] = 0xc0;     // T1 enabled
+                e.InterruptDisable = true;       // the interrupts are enabled, so keep the CPU out
+                e.A = 0x40;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x01, emulator.Memory[0x9f0d]);
     }

@@ -8,16 +8,14 @@ public class DC_Video
     [TestMethod]
     public async Task Layer0_Enable()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0b00010000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VIDEO
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0b00010000)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Vera.Layer0Enable);
         Assert.AreEqual(false, emulator.Vera.Layer1Enable);
@@ -29,16 +27,14 @@ public class DC_Video
     [TestMethod]
     public async Task Layer1_Enable()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0b00100000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VIDEO
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0b00100000)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Layer0Enable);
         Assert.AreEqual(true, emulator.Vera.Layer1Enable);
@@ -50,16 +46,14 @@ public class DC_Video
     [TestMethod]
     public async Task Sprites_Enable()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0b01000000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VIDEO
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0b01000000)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Layer0Enable);
         Assert.AreEqual(false, emulator.Vera.Layer1Enable);
@@ -71,16 +65,14 @@ public class DC_Video
     [TestMethod]
     public async Task AllSet()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DC_VIDEO
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Vera.Layer0Enable);
         Assert.AreEqual(true, emulator.Vera.Layer1Enable);
@@ -92,9 +84,7 @@ public class DC_Video
     [TestMethod]
     public async Task CurrentField_Odd()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -106,8 +96,8 @@ public class DC_Video
                 sta IEN
                 wai
                 lda DC_VIDEO
-                stp",
-        emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b10010001, emulator.Memory[0x9f29]);
         Assert.AreEqual(0b10010001, emulator.A);
@@ -116,9 +106,7 @@ public class DC_Video
     [TestMethod]
     public async Task CurrentField_Odd_2Frames()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -132,8 +120,8 @@ public class DC_Video
                 sta ISR
                 wai
                 lda DC_VIDEO
-                stp",
-        emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b10010001, emulator.Memory[0x9f29]);
         Assert.AreEqual(0b10010001, emulator.A);
@@ -142,9 +130,7 @@ public class DC_Video
     [TestMethod]
     public async Task CurrentField_Even()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -156,8 +142,8 @@ public class DC_Video
                 sta IEN
                 wai
                 lda DC_VIDEO
-                stp",
-        emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b00010001, emulator.Memory[0x9f29]);
         Assert.AreEqual(0b00010001, emulator.A);
@@ -166,9 +152,7 @@ public class DC_Video
     [TestMethod]
     public async Task CurrentField_Even_2Frames()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -182,8 +166,8 @@ public class DC_Video
                 sta ISR
                 wai
                 lda DC_VIDEO
-                stp",
-        emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b00010001, emulator.Memory[0x9f29]);
         Assert.AreEqual(0b00010001, emulator.A);

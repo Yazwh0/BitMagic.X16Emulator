@@ -9,19 +9,21 @@ public class Cache
     [TestMethod]
     public async Task SetIndex()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.DcSel = 0x02;
-        emulator.VeraFx.CacheIndex = 0;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda #%00001000  ; 4 -- so byte 2
                 sta FX_MULT
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.DcSel = 0x02;
+                e.VeraFx.CacheIndex = 0;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -37,15 +39,7 @@ public class Cache
     [TestMethod]
     public async Task FillDirect()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x01;
-        emulator.Vera.DcSel = 0x06;
-        emulator.VeraFx.CacheIndex = 0;
-        emulator.VeraFx.CacheWrite = false;
-        emulator.VeraFx.TwoByteCacheIncr = false;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -56,8 +50,18 @@ public class Cache
                 sta FX_CACHE_H
                 inc
                 sta FX_CACHE_U
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x01;
+                e.Vera.DcSel = 0x06;
+                e.VeraFx.CacheIndex = 0;
+                e.VeraFx.CacheWrite = false;
+                e.VeraFx.TwoByteCacheIncr = false;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -72,21 +76,7 @@ public class Cache
     [TestMethod]
     public async Task FillVram()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x00;
-        emulator.VeraFx.CacheIndex = 0;
-        emulator.VeraFx.Cachefill = true;
-        emulator.VeraFx.TwoByteCacheIncr = false;
-
-        emulator.Vera.Vram[0x00] = 0x01;
-        emulator.Vera.Vram[0x01] = 0x02;
-        emulator.Vera.Vram[0x02] = 0x03;
-        emulator.Vera.Vram[0x03] = 0x04;
-        emulator.Vera.Data0_Address = 0x00000;
-        emulator.Vera.Data0_Step = 0x01;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -94,8 +84,24 @@ public class Cache
                 lda DATA0
                 lda DATA0
                 lda DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x00;
+                e.VeraFx.CacheIndex = 0;
+                e.VeraFx.Cachefill = true;
+                e.VeraFx.TwoByteCacheIncr = false;
+
+                e.Vera.Vram[0x00] = 0x01;
+                e.Vera.Vram[0x01] = 0x02;
+                e.Vera.Vram[0x02] = 0x03;
+                e.Vera.Vram[0x03] = 0x04;
+                e.Vera.Data0_Address = 0x00000;
+                e.Vera.Data0_Step = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();
@@ -112,28 +118,30 @@ public class Cache
     [TestMethod]
     public async Task FillVram_Index()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x00;
-        emulator.VeraFx.CacheIndex = 4; // nibble based
-        emulator.VeraFx.Cachefill = true;
-        emulator.VeraFx.TwoByteCacheIncr = false;
-
-        emulator.Vera.Vram[0x00] = 0x01;
-        emulator.Vera.Vram[0x01] = 0x02;
-        emulator.Vera.Vram[0x02] = 0x03;
-        emulator.Vera.Vram[0x03] = 0x04;
-        emulator.Vera.Data0_Address = 0x00000;
-        emulator.Vera.Data0_Step = 0x01;
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 lda DATA0
                 lda DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x00;
+                e.VeraFx.CacheIndex = 4; // nibble based
+                e.VeraFx.Cachefill = true;
+                e.VeraFx.TwoByteCacheIncr = false;
+
+                e.Vera.Vram[0x00] = 0x01;
+                e.Vera.Vram[0x01] = 0x02;
+                e.Vera.Vram[0x02] = 0x03;
+                e.Vera.Vram[0x03] = 0x04;
+                e.Vera.Data0_Address = 0x00000;
+                e.Vera.Data0_Step = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
+        var snapshot = run.Snapshot;
 
         snapshot.Snap();
         emulator.EmulateWithTimeout();

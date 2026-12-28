@@ -150,7 +150,7 @@ public class RenderAhead
         Fill(emulator, 0);
         emulator.SetBeamBreakpoints([Emulator.BeamOffset(0, 240)]);
 
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
         Assert.AreEqual(Emulator.EmulatorResult.Breakpoint, emulator.EmulateWithTimeout());
         Assert.AreEqual(240, emulator.Vera.Beam_Y);
 

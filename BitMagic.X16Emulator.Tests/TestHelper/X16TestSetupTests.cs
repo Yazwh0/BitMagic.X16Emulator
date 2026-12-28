@@ -176,6 +176,28 @@ public class X16TestSetupTests
     }
 
     [TestMethod]
+    public async Task RunInAnEmulator_CarriesOnFromHowItIs()
+    {
+        using var emulator = new Emulator { A = 1 };
+
+        using (var first = await X16Test.Code(AddThree).Run(emulator))
+            Assert.AreSame(emulator, first.Emulator);
+
+        Assert.AreEqual(4, emulator.A); // the run doesn't dispose of it
+
+        using var second = await X16Test.Code(AddThree).Setup(e => e.A *= 2).Run(emulator);
+        Assert.AreEqual(11, emulator.A);
+    }
+
+    [TestMethod]
+    public async Task RunInAnEmulator_CantAddWifi()
+    {
+        using var emulator = new Emulator();
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => X16Test.Code(AddThree).Wifi().Run(emulator));
+    }
+
+    [TestMethod]
     public async Task Dispose_MoreThanOnce()
     {
         var run = await X16Test.Code(AddThree).Run();

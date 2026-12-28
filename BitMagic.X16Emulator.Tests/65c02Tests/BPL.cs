@@ -9,18 +9,17 @@ public class BPL
     [TestMethod]
     public async Task Bpl_Jump_Forward()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bpl exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x10, emulator.Memory[0x810]);
@@ -33,10 +32,7 @@ public class BPL
     [TestMethod]
     public async Task Bpl_Jump_Forward_Far()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -46,8 +42,10 @@ public class BPL
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x10, emulator.Memory[0x8a0]);
@@ -60,19 +58,17 @@ public class BPL
     [TestMethod]
     public async Task Bpl_NoJump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bpl exit
                 stp
             .exit:
                 lda #$ff
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x10, emulator.Memory[0x810]);
@@ -85,10 +81,7 @@ public class BPL
     [TestMethod]
     public async Task Bpl_Jump_Backward()
     {
-        using var emulator = new Emulator();
-        emulator.Negative = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -97,8 +90,10 @@ public class BPL
                 stp
             .test:
                 bpl exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x10, emulator.Memory[0x816]);

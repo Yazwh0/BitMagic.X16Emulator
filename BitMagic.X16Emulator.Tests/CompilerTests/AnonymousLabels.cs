@@ -11,16 +11,18 @@ public class AnonymousLabels
     [TestMethod]
     public async Task SharedOpcode_Backward_ReferencesSelf()
     {
-        using var emulator = new Emulator();
-        emulator.Zero = true; // the branch isn't taken, otherwise it would loop forever
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
             .: nop
             .: bne -
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Zero = true; // the branch isn't taken, otherwise it would loop forever
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation: "-" resolves to bne's own address ($811), not the nop label at $810
         Assert.AreEqual(0xd0, emulator.Memory[0x811]);
@@ -34,17 +36,19 @@ public class AnonymousLabels
     [TestMethod]
     public async Task SharedOpcode_Forward_DoesNotReferenceSelf()
     {
-        using var emulator = new Emulator();
-        emulator.Zero = false; // ensure the branch is taken
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
             .: bne +
                 stp
             .: nop
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Zero = false; // ensure the branch is taken
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation: "+" must resolve to the nop label at $813, not to bne's own address ($810)
         Assert.AreEqual(0xd0, emulator.Memory[0x810]);
@@ -60,15 +64,13 @@ public class AnonymousLabels
     [TestMethod]
     public async Task SharedOpcode_Backward_NoOtherLabel_ReferencesSelf()
     {
-        using var emulator = new Emulator();
-
         // the stp stops the emulation before the jmp, which would otherwise loop forever
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
-            .: jmp -",
-                emulator);
+            .: jmp -").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x4c, emulator.Memory[0x811]); // jmp $0811
         Assert.AreEqual(0x11, emulator.Memory[0x812]);
@@ -80,10 +82,10 @@ public class AnonymousLabels
     public async Task SharedOpcode_Forward_NoOtherLabel_ThrowsOnCompile()
     {
         await Assert.ThrowsExactlyAsync<RelativeLabelException>(() =>
-            X16TestHelper.EmulateChanges(@"
+            X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
             .: bne +
-                stp"));
+                stp").Run());
     }
 }

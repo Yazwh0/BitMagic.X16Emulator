@@ -9,20 +9,21 @@ public class BBR
     [TestMethod]
     public async Task BBR0_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111110;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr0 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111110;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x0f, emulator.Memory[0x810]);
@@ -37,20 +38,21 @@ public class BBR
     [TestMethod]
     public async Task BBR0_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr0 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -60,12 +62,7 @@ public class BBR
     [TestMethod]
     public async Task BBR0_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111110;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -75,8 +72,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111110;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6+2+1+3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -86,12 +89,7 @@ public class BBR
     [TestMethod]
     public async Task BBR0_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111110;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -100,8 +98,14 @@ public class BBR
                 stp
             .test:
                 bbr0 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111110;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -111,20 +115,21 @@ public class BBR
     [TestMethod]
     public async Task BBR1_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111101;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr1 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111101;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x1f, emulator.Memory[0x810]);
@@ -139,20 +144,21 @@ public class BBR
     [TestMethod]
     public async Task BBR1_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr1 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -162,12 +168,7 @@ public class BBR
     [TestMethod]
     public async Task BBR1_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111101;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -177,8 +178,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111101;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -188,12 +195,7 @@ public class BBR
     [TestMethod]
     public async Task BBR1_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111101;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -202,8 +204,14 @@ public class BBR
                 stp
             .test:
                 bbr1 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111101;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -213,20 +221,21 @@ public class BBR
     [TestMethod]
     public async Task BBR2_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111011;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr2 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111011;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x2f, emulator.Memory[0x810]);
@@ -241,20 +250,21 @@ public class BBR
     [TestMethod]
     public async Task BBR2_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr2 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -264,12 +274,7 @@ public class BBR
     [TestMethod]
     public async Task BBR2_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111011;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -279,8 +284,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111011;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -290,12 +301,7 @@ public class BBR
     [TestMethod]
     public async Task BBR2_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11111011;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -304,8 +310,14 @@ public class BBR
                 stp
             .test:
                 bbr2 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11111011;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -315,20 +327,21 @@ public class BBR
     [TestMethod]
     public async Task BBR3_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11110111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr3 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11110111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x3f, emulator.Memory[0x810]);
@@ -343,20 +356,21 @@ public class BBR
     [TestMethod]
     public async Task BBR3_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr3 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -366,12 +380,7 @@ public class BBR
     [TestMethod]
     public async Task BBR3_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11110111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -381,8 +390,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11110111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -392,12 +407,7 @@ public class BBR
     [TestMethod]
     public async Task BBR3_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11110111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -406,8 +416,14 @@ public class BBR
                 stp
             .test:
                 bbr3 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11110111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -417,20 +433,21 @@ public class BBR
     [TestMethod]
     public async Task BBR4_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11101111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr4 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11101111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x4f, emulator.Memory[0x810]);
@@ -445,20 +462,21 @@ public class BBR
     [TestMethod]
     public async Task BBR4_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr4 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -468,12 +486,7 @@ public class BBR
     [TestMethod]
     public async Task BBR4_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11101111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -483,8 +496,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11101111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -494,12 +513,7 @@ public class BBR
     [TestMethod]
     public async Task BBR4_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11101111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -508,8 +522,14 @@ public class BBR
                 stp
             .test:
                 bbr4 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11101111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -519,20 +539,21 @@ public class BBR
     [TestMethod]
     public async Task BBR5_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11011111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr5 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11011111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x5f, emulator.Memory[0x810]);
@@ -547,20 +568,21 @@ public class BBR
     [TestMethod]
     public async Task BBR5_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr5 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -570,12 +592,7 @@ public class BBR
     [TestMethod]
     public async Task BBR5_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11011111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -585,8 +602,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11011111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -596,12 +619,7 @@ public class BBR
     [TestMethod]
     public async Task BBR5_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b11011111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -610,8 +628,14 @@ public class BBR
                 stp
             .test:
                 bbr5 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b11011111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -621,20 +645,21 @@ public class BBR
     [TestMethod]
     public async Task BBR6_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b10111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr6 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b10111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x6f, emulator.Memory[0x810]);
@@ -649,20 +674,21 @@ public class BBR
     [TestMethod]
     public async Task BBR6_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr6 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -672,12 +698,7 @@ public class BBR
     [TestMethod]
     public async Task BBR6_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b10111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -687,8 +708,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b10111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -698,12 +725,7 @@ public class BBR
     [TestMethod]
     public async Task BBR6_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b10111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -712,8 +734,14 @@ public class BBR
                 stp
             .test:
                 bbr6 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b10111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
@@ -723,20 +751,21 @@ public class BBR
     [TestMethod]
     public async Task BBR7_Jump_Forward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b01111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr7 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b01111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x7f, emulator.Memory[0x810]);
@@ -751,20 +780,21 @@ public class BBR
     [TestMethod]
     public async Task BBR7_No_Jump()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bbr7 $10, exit
                 stp
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
@@ -774,12 +804,7 @@ public class BBR
     [TestMethod]
     public async Task BBR7_Jump_Far()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b01111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp $8a0
@@ -789,8 +814,14 @@ public class BBR
                 .org $900
             .exit:
                 lda #$10
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b01111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
@@ -800,12 +831,7 @@ public class BBR
     [TestMethod]
     public async Task BBR7_Jump_Backward()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = false;
-        emulator.Memory[0x10] = 0b01111111;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jmp test
@@ -814,8 +840,14 @@ public class BBR
                 stp
             .test:
                 bbr7 $10, exit
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Carry = false;
+                e.Memory[0x10] = 0b01111111;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp

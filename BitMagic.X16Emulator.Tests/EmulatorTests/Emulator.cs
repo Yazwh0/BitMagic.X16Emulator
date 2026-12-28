@@ -18,15 +18,13 @@ public class EmulatorTests
     [TestMethod]
     public async Task CarryFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -39,15 +37,13 @@ public class EmulatorTests
     [TestMethod]
     public async Task ZeroFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.Zero = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Zero = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -60,15 +56,13 @@ public class EmulatorTests
     [TestMethod]
     public async Task NegativeFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.Negative = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Negative = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -81,15 +75,13 @@ public class EmulatorTests
     [TestMethod]
     public async Task OverflowFlag()
     {
-        using var emulator = new Emulator();
-
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Overflow = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -102,22 +94,23 @@ public class EmulatorTests
     [TestMethod]
     public async Task Interrupt_Set()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.Vsync;
-        emulator.InterruptMask = InterruptSource.Vsync;
-
-        // set interrupt vector to $900
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.Vsync;
+                e.InterruptMask = InterruptSource.Vsync;
+
+                // set interrupt vector to $900
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
@@ -127,23 +120,24 @@ public class EmulatorTests
     [TestMethod]
     public async Task Interrupt_ClearDecimal()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.Vsync;
-        emulator.InterruptMask = InterruptSource.Vsync;
-        emulator.Decimal = true;
-
-        // set interrupt vector to $900
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.Vsync;
+                e.InterruptMask = InterruptSource.Vsync;
+                e.Decimal = true;
+
+                // set interrupt vector to $900
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
@@ -203,17 +197,18 @@ public class EmulatorTests
     [TestMethod]
     public async Task Interrupt_Notset()
     {
-        using var emulator = new Emulator();
-
-        // nothing pending, so no interrupt is taken
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.Vsync;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                // nothing pending, so no interrupt is taken
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.Vsync;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -226,28 +221,29 @@ public class EmulatorTests
     [TestMethod]
     public async Task Interrupt_Set_RomChange()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.Vsync;
-        emulator.InterruptMask = InterruptSource.Vsync;
-
-        // always uses rom bank 0 for interrupts
-
-        emulator.RomBank[0x4000 * 5 + 0x3ffe] = 0x00;
-        emulator.RomBank[0x4000 * 5 + 0x3fff] = 0x09;
-        emulator.RomBank[0x4000 * 0 + 0x3ffe] = 0x00;
-        emulator.RomBank[0x4000 * 0 + 0x3fff] = 0x0a;
-        emulator.Memory[0x01] = 0x05;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
                 stp
                 .org $a00
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.Vsync;
+                e.InterruptMask = InterruptSource.Vsync;
+
+                // always uses rom bank 0 for interrupts
+
+                e.RomBank[0x4000 * 5 + 0x3ffe] = 0x00;
+                e.RomBank[0x4000 * 5 + 0x3fff] = 0x09;
+                e.RomBank[0x4000 * 0 + 0x3ffe] = 0x00;
+                e.RomBank[0x4000 * 0 + 0x3fff] = 0x0a;
+                e.Memory[0x01] = 0x05;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0xa01, stackPointer: 0x1fd - 3);
@@ -282,19 +278,7 @@ public class EmulatorTests
     [TestMethod]
     public async Task Nmi_Precidence()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = true;
-        emulator.InterruptHit = InterruptSource.Vsync;
-        emulator.InterruptMask = InterruptSource.Vsync;
-
-        // set interrupt vector to $900
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x0a;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -302,8 +286,21 @@ public class EmulatorTests
                 stp
                 .org $a00
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+                e.InterruptHit = InterruptSource.Vsync;
+                e.InterruptMask = InterruptSource.Vsync;
+
+                // set interrupt vector to $900
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x0a;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
@@ -313,21 +310,22 @@ public class EmulatorTests
     [TestMethod]
     public async Task Nmi_Set()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = true;
-
-        // set interrupt vector to $900
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+
+                // set interrupt vector to $900
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
@@ -337,22 +335,23 @@ public class EmulatorTests
     [TestMethod]
     public async Task Nmi_Set_IgnoreInterruptDisable()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = true;
-        emulator.InterruptDisable = true;
-
-        // set interrupt vector to $900
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+                e.InterruptDisable = true;
+
+                // set interrupt vector to $900
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
@@ -387,15 +386,13 @@ public class EmulatorTests
     [TestMethod]
     public async Task Nmi_Notset()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = false;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Nmi = false)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xdb, emulator.Memory[0x810]);
@@ -408,25 +405,26 @@ public class EmulatorTests
     [TestMethod]
     public async Task Nmi_Set_RomChange()
     {
-        using var emulator = new Emulator();
-
-        emulator.Nmi = true;
-
-        emulator.RomBank[0x4000 * 0 + 0x3ffa] = 0x00;
-        emulator.RomBank[0x4000 * 0 + 0x3ffb] = 0x0a;
-        emulator.RomBank[0x4000 * 5 + 0x3ffa] = 0x00;
-        emulator.RomBank[0x4000 * 5 + 0x3ffb] = 0x09;
-        emulator.Memory[0x01] = 0x05;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
                 .org $900
                 stp
                 .org $a00
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+
+                e.RomBank[0x4000 * 0 + 0x3ffa] = 0x00;
+                e.RomBank[0x4000 * 0 + 0x3ffb] = 0x0a;
+                e.RomBank[0x4000 * 5 + 0x3ffa] = 0x00;
+                e.RomBank[0x4000 * 5 + 0x3ffb] = 0x09;
+                e.Memory[0x01] = 0x05;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(0x00, 0x00, 0x00, 0xa01, stackPointer: 0x1fd - 3);
@@ -462,17 +460,18 @@ public class EmulatorTests
     [TestMethod]
     public async Task Memory_Bank_Init()
     {
-        using var emulator = new Emulator();
-
-        emulator.RamBank[0x2000] = 0x02;
-        emulator.RamBank[0x2000 + 0x1fff] = 0x04;
-        emulator.Memory[0x00] = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810                
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.RamBank[0x2000] = 0x02;
+                e.RamBank[0x2000 + 0x1fff] = 0x04;
+                e.Memory[0x00] = 0x01;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x02, emulator.Memory[0xa000]);
         Assert.AreEqual(0x04, emulator.Memory[0xa000 + 0x1fff]);

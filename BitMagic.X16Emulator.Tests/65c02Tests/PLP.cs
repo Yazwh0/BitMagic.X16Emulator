@@ -13,17 +13,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Carry()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x01 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x01 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -36,17 +37,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Zero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x02 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x02 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -59,17 +61,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Interrupt()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x04 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x04 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -82,17 +85,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Decimal ()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x08 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x08 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -105,17 +109,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Overflow()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x40 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x40 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -128,17 +133,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0x80 + 0x30;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0x80 + 0x30;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);
@@ -151,17 +157,18 @@ public class PLP
     [TestMethod]
     public async Task Plp_All()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1ff] = 0xff;
-        emulator.StackPointer = 0x1fe; // one item on the stack
-
-        await X16TestHelper.Emulate(@"                
+        using var run = await X16Test.Code(@"                
                 .machine CommanderX16R40
                 .org $810
                 plp
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1ff] = 0xff;
+                e.StackPointer = 0x1fe; // one item on the stack
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x28, emulator.Memory[0x810]);

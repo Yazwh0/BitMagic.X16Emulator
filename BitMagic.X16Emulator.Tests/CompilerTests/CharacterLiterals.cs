@@ -10,14 +10,12 @@ public class CharacterLiterals
     [TestMethod]
     public async Task Space()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #' '
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x20);
     }
@@ -25,15 +23,13 @@ public class CharacterLiterals
     [TestMethod]
     public async Task Space_Compare()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$20
                 cmp #' '
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(Zero: true, Carry: true);
     }
@@ -41,14 +37,12 @@ public class CharacterLiterals
     [TestMethod]
     public async Task Letter_WithSpacesAroundIt()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda # 'a' + 1
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x62);
     }

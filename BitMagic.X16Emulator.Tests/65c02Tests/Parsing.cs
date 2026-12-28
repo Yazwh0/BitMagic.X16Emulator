@@ -14,12 +14,11 @@ public class Parsing
         var exception = false;
         try
         {
-            await X16TestHelper.Emulate(@"
+            await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz ($abcd), x
-                stp",
-                emulator);
+                stp").Run(emulator);
         } 
         catch (CannotCompileException)
         {
@@ -37,12 +36,11 @@ public class Parsing
         var exception = false;
         try
         {
-            await X16TestHelper.Emulate(@"
+            await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz ($ab), x
-                stp",
-                emulator);
+                stp").Run(emulator);
         }
         catch (CannotCompileException)
         {
@@ -60,12 +58,11 @@ public class Parsing
         var exception = false;
         try
         {
-            await X16TestHelper.Emulate(@"
+            await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz ($abcd)
-                stp",
-                emulator);
+                stp").Run(emulator);
         }
         catch (CannotCompileException)
         {

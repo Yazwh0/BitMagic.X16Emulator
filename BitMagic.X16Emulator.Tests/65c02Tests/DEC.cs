@@ -8,16 +8,14 @@ public class DEC
     [TestMethod]
     public async Task A()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x3a, emulator.Memory[0x810]);
@@ -30,20 +28,21 @@ public class DEC
     [TestMethod]
     public async Task A_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 2;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 2;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -51,16 +50,14 @@ public class DEC
     [TestMethod]
     public async Task A_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 1;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 1)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x3a, emulator.Memory[0x810]);
@@ -73,16 +70,14 @@ public class DEC
     [TestMethod]
     public async Task A_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x3a, emulator.Memory[0x810]);
@@ -95,16 +90,14 @@ public class DEC
     [TestMethod]
     public async Task A_ToNegative()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x3a, emulator.Memory[0x810]);
@@ -118,16 +111,14 @@ public class DEC
     [TestMethod]
     public async Task Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x1234] = 0x02)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xce, emulator.Memory[0x810]);
@@ -143,20 +134,21 @@ public class DEC
     [TestMethod]
     public async Task Abs_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x02;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1234] = 0x02;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -164,16 +156,14 @@ public class DEC
     [TestMethod]
     public async Task Abs_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x1234] = 0x01)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x00, emulator.Memory[0x1234]);
@@ -184,16 +174,14 @@ public class DEC
     [TestMethod]
     public async Task Abs_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1234
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x1234] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xff, emulator.Memory[0x1234]);
@@ -204,17 +192,18 @@ public class DEC
     [TestMethod]
     public async Task AbsX()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x02;
-        emulator.X = 4;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1230, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1234] = 0x02;
+                e.X = 4;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xde, emulator.Memory[0x810]);
@@ -230,21 +219,22 @@ public class DEC
     [TestMethod]
     public async Task AbsX_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x02;
-        emulator.X = 4;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1230, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1234] = 0x02;
+                e.X = 4;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -252,17 +242,18 @@ public class DEC
     [TestMethod]
     public async Task AbsX_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x01;
-        emulator.X = 4;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1230, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1234] = 0x01;
+                e.X = 4;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x00, emulator.Memory[0x1234]);
@@ -273,17 +264,18 @@ public class DEC
     [TestMethod]
     public async Task AbsX_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x1234] = 0x00;
-        emulator.X = 4;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $1230, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x1234] = 0x00;
+                e.X = 4;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xff, emulator.Memory[0x1234]);
@@ -294,16 +286,14 @@ public class DEC
     [TestMethod]
     public async Task Zp()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x12] = 0x02)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc6, emulator.Memory[0x810]);
@@ -318,20 +308,21 @@ public class DEC
     [TestMethod]
     public async Task Zp_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x02;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x02;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -339,16 +330,14 @@ public class DEC
     [TestMethod]
     public async Task Zp_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x12] = 0x01)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x00, emulator.Memory[0x12]);
@@ -359,16 +348,14 @@ public class DEC
     [TestMethod]
     public async Task Zp_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x00;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $12
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Memory[0x12] = 0x00)
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xff, emulator.Memory[0x12]);
@@ -379,17 +366,18 @@ public class DEC
     [TestMethod]
     public async Task ZpX()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x02;
-        emulator.X = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $10,x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x02;
+                e.X = 0x02;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd6, emulator.Memory[0x810]);
@@ -404,21 +392,22 @@ public class DEC
     [TestMethod]
     public async Task ZpX_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x02;
-        emulator.X = 0x02;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $10,x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x02;
+                e.X = 0x02;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -426,17 +415,18 @@ public class DEC
     [TestMethod]
     public async Task ZpX_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x01;
-        emulator.X = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $10,x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x01;
+                e.X = 0x02;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x00, emulator.Memory[0x12]);
@@ -447,17 +437,18 @@ public class DEC
     [TestMethod]
     public async Task ZpX_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Memory[0x12] = 0x00;
-        emulator.X = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $10,x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Memory[0x12] = 0x00;
+                e.X = 0x02;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0xff, emulator.Memory[0x12]);
@@ -468,16 +459,14 @@ public class DEC
     [TestMethod]
     public async Task ReadOnly_Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x0000] = 0x10;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x0000] = 0x10)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.RomBank[0x0000]);
     }
@@ -485,17 +474,18 @@ public class DEC
     [TestMethod]
     public async Task ReadOnly_AbsX()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x0002] = 0x10;
-        emulator.X = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 dec $c000, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.RomBank[0x0002] = 0x10;
+                e.X = 0x02;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.RomBank[0x0002]);
     }

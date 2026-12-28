@@ -17,12 +17,8 @@ public class BeamSync
     [TestMethod]
     public async Task DisplayAndCpuLines_StayInSync()
     {
-        using var emulator = new Emulator();
-        emulator.FrameControl = FrameControl.Run; // warp
-        emulator.InterruptMask = InterruptSource.None;
-
         // the delay is ~1.4 frames and not a multiple of a line, so each stop lands somewhere new in the frame
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -36,8 +32,14 @@ public class BeamSync
                 bne x_loop
                 dey
                 bne y_loop
-                jmp loop",
-                emulator);
+                jmp loop")
+            .Setup(e =>
+            {
+                e.FrameControl = FrameControl.Run; // warp
+                e.InterruptMask = InterruptSource.None;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var linesSeen = new HashSet<ulong>();
 

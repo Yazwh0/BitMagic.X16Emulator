@@ -8,16 +8,14 @@ public class INY
     [TestMethod]
     public async Task Iny()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 2;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 iny
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 2)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc8, emulator.Memory[0x810]);
@@ -30,20 +28,21 @@ public class INY
     [TestMethod]
     public async Task Iny_PreserveFlags()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 2;
-        emulator.InterruptDisable = true;
-        emulator.Carry = true;
-        emulator.Overflow = true;
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 iny
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Y = 2;
+                e.InterruptDisable = true;
+                e.Carry = true;
+                e.Overflow = true;
+                e.Decimal = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertFlags(false, false, true, true, true, true);
     }
@@ -51,16 +50,14 @@ public class INY
     [TestMethod]
     public async Task Iny_ToZero()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 iny
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc8, emulator.Memory[0x810]);
@@ -73,16 +70,14 @@ public class INY
     [TestMethod]
     public async Task Iny_Negative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0xa0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 iny
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0xa0)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc8, emulator.Memory[0x810]);
@@ -95,16 +90,14 @@ public class INY
     [TestMethod]
     public async Task Iny_ToNegative()
     {
-        using var emulator = new Emulator();
-
-        emulator.Y = 0x7f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 iny
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Y = 0x7f)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xc8, emulator.Memory[0x810]);

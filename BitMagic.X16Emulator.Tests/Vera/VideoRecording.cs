@@ -63,7 +63,7 @@ public class VideoRecording
             var recorder = new VideoRecorder(emulator, path, new VideoRecorderOptions { Lossless = true });
             emulator.Vera.Frame_Count_Breakpoint = 30;
 
-            await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+            await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
 
             var result = await recorder.Stop().WaitAsync(TimeSpan.FromSeconds(60));
 
@@ -95,7 +95,7 @@ public class VideoRecording
         {
             var recorder = new VideoRecorder(emulator, path, new VideoRecorderOptions { Lossless = true, Scale = 1 });
             emulator.Vera.Frame_Count_Breakpoint = 10;
-            await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+            await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(emulator);
 
             var stopping = recorder.Stop();
 

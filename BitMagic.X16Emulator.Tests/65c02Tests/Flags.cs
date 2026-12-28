@@ -8,14 +8,12 @@ public class Flags
     [TestMethod]
     public async Task Sec()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sec
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x38, emulator.Memory[0x810]);
@@ -28,15 +26,14 @@ public class Flags
     [TestMethod]
     public async Task Clc()
     {
-        using var emulator = new Emulator();
-        emulator.Carry = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 clc
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Carry = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x18, emulator.Memory[0x810]);
@@ -49,14 +46,12 @@ public class Flags
     [TestMethod]
     public async Task Sed()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sed
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xf8, emulator.Memory[0x810]);
@@ -69,15 +64,14 @@ public class Flags
     [TestMethod]
     public async Task Cld()
     {
-        using var emulator = new Emulator();
-        emulator.Decimal = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cld
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Decimal = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xd8, emulator.Memory[0x810]);
@@ -90,14 +84,12 @@ public class Flags
     [TestMethod]
     public async Task Sei()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x78, emulator.Memory[0x810]);
@@ -110,15 +102,14 @@ public class Flags
     [TestMethod]
     public async Task Cli()
     {
-        using var emulator = new Emulator();
-        emulator.InterruptDisable = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 cli
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.InterruptDisable = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x58, emulator.Memory[0x810]);
@@ -131,15 +122,14 @@ public class Flags
     [TestMethod]
     public async Task Clv()
     {
-        using var emulator = new Emulator();
-        emulator.Overflow = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 clv
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Overflow = true)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0xb8, emulator.Memory[0x810]);

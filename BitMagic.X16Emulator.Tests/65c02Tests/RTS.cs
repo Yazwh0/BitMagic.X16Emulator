@@ -8,11 +8,7 @@ public class RTS
     [TestMethod]
     public async Task Rts()
     {
-        using var emulator = new Emulator();
-
-        emulator.StackPointer = 0x1ff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jsr test
@@ -20,8 +16,10 @@ public class RTS
                 .org $850
                 .test:
                 rts
-                ",
-                emulator);
+                ")
+            .Setup(e => e.StackPointer = 0x1ff)
+            .Run();
+        var emulator = run.Emulator;
 
         // compilation
         Assert.AreEqual(0x20, emulator.Memory[0x810]);

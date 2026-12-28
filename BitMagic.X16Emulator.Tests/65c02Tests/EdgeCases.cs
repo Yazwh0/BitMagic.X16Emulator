@@ -7,12 +7,11 @@ namespace BitMagic.X16Emulator.Tests;
 public class EdgeCases
 {
     private static async Task Run(Emulator emulator, string code) =>
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {code}
-                stp",
-                emulator);
+                stp").Run(emulator);
 
     // Z is from A AND the value before the write, so an earlier Z is cleared
     [TestMethod]
@@ -103,21 +102,23 @@ public class EdgeCases
     [TestMethod]
     public async Task Nmi_ClearsDecimal()
     {
-        using var emulator = new Emulator();
-        emulator.Nmi = true;
-        emulator.Decimal = true;
-
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+                e.Decimal = true;
+
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x901);
         emulator.AssertFlags(InterruptDisable: true, Nmi: true);
@@ -128,13 +129,7 @@ public class EdgeCases
     [TestMethod]
     public async Task Nmi_HeldLine_TakenOnce()
     {
-        using var emulator = new Emulator();
-        emulator.Nmi = true;
-
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 ldx #$00
@@ -144,8 +139,16 @@ public class EdgeCases
                 stp
                 .org $900
                 inc $10
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x01, emulator.Memory[0x10], "nmi count");
         emulator.AssertState(Pc: 0x816);
@@ -154,22 +157,24 @@ public class EdgeCases
     [TestMethod]
     public async Task Nmi_AlreadyHigh_NotTaken()
     {
-        using var emulator = new Emulator();
-        emulator.Nmi = true;
-        emulator.NmiPrevious = true;
-
-        emulator.RomBank[0x3ffa] = 0x00;
-        emulator.RomBank[0x3ffb] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 stp
                 .org $900
                 inc $10
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.Nmi = true;
+                e.NmiPrevious = true;
+
+                e.RomBank[0x3ffa] = 0x00;
+                e.RomBank[0x3ffb] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Memory[0x10], "nmi count");
     }

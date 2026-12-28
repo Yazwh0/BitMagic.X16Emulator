@@ -10,18 +10,19 @@ public class PcmData
     [TestMethod]
     public async Task Add()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xab;
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz AUDIO_RATE
                 sta AUDIO_DATA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0xab;
+                e.Clock_AudioNext = 10000;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(1u, emulator.VeraAudio.PcmBufferWrite); // one write
         Assert.AreEqual(0u, emulator.VeraAudio.PcmBufferRead); // not yet read
@@ -32,20 +33,21 @@ public class PcmData
     [TestMethod]
     public async Task Add2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Clock_AudioNext = 10000;
-        emulator.A = 0xab;
-        emulator.X = 0x12;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz AUDIO_RATE
                 sta AUDIO_DATA
                 stx AUDIO_DATA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Clock_AudioNext = 10000;
+                e.A = 0xab;
+                e.X = 0x12;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(2u, emulator.VeraAudio.PcmBufferWrite); // one write
         Assert.AreEqual(0u, emulator.VeraAudio.PcmBufferRead); // not yet read
@@ -57,24 +59,25 @@ public class PcmData
     [TestMethod]
     public async Task AddWrap()
     {
-        using var emulator = new Emulator();
-
-        emulator.VeraAudio.PcmBufferWrite = 4096 - 2;
-        emulator.VeraAudio.PcmBufferRead = 4090;
-        emulator.Clock_AudioNext = 10000;
-        emulator.A = 0xab;
-        emulator.X = 0x12;
-        emulator.Y = 0x34;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz AUDIO_RATE
                 sta AUDIO_DATA
                 stx AUDIO_DATA
                 sty AUDIO_DATA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VeraAudio.PcmBufferWrite = 4096 - 2;
+                e.VeraAudio.PcmBufferRead = 4090;
+                e.Clock_AudioNext = 10000;
+                e.A = 0xab;
+                e.X = 0x12;
+                e.Y = 0x34;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(1u, emulator.VeraAudio.PcmBufferWrite); // three writes, and wrapped
         Assert.AreEqual(4090u, emulator.VeraAudio.PcmBufferRead); // not yet read
@@ -87,20 +90,21 @@ public class PcmData
     [TestMethod]
     public async Task AddWhenFull()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xab;
-        emulator.VeraAudio.PcmBufferRead = 1;
-        emulator.VeraAudio.PcmBufferCount = 4096 - 1;
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz AUDIO_RATE
                 sta AUDIO_DATA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0xab;
+                e.VeraAudio.PcmBufferRead = 1;
+                e.VeraAudio.PcmBufferCount = 4096 - 1;
+                e.Clock_AudioNext = 10000;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0u, emulator.VeraAudio.PcmBufferWrite); // one write
         Assert.AreEqual(1u, emulator.VeraAudio.PcmBufferRead); // not yet read
@@ -113,20 +117,21 @@ public class PcmData
     [TestMethod]
     public async Task AddThenFull()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xab;
-        emulator.VeraAudio.PcmBufferRead = 2;
-        emulator.VeraAudio.PcmBufferCount = 4096 - 2;
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz AUDIO_RATE
                 sta AUDIO_DATA
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0xab;
+                e.VeraAudio.PcmBufferRead = 2;
+                e.VeraAudio.PcmBufferCount = 4096 - 2;
+                e.Clock_AudioNext = 10000;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(1u, emulator.VeraAudio.PcmBufferWrite); // one write
         Assert.AreEqual(2u, emulator.VeraAudio.PcmBufferRead); // not yet read
@@ -139,14 +144,13 @@ public class PcmData
     [TestMethod]
     public async Task EmptyOnstartup()
     {
-        using var emulator = new Emulator();
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.Clock_AudioNext = 10000)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x40, emulator.Memory[AUDIO_CTRL]);
     }
@@ -154,16 +158,17 @@ public class PcmData
     [TestMethod]
     public async Task FullOnstartup()
     {
-        using var emulator = new Emulator();
-
-        emulator.VeraAudio.PcmBufferRead = 1;
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VeraAudio.PcmBufferRead = 1;
+                e.Clock_AudioNext = 10000;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x80, emulator.Memory[AUDIO_CTRL]);
     }
@@ -171,17 +176,18 @@ public class PcmData
     [TestMethod]
     public async Task FullOnstartupWrap()
     {
-        using var emulator = new Emulator();
-
-        emulator.VeraAudio.PcmBufferRead = 0;
-        emulator.VeraAudio.PcmBufferWrite = 0xfff;
-        emulator.Clock_AudioNext = 10000;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VeraAudio.PcmBufferRead = 0;
+                e.VeraAudio.PcmBufferWrite = 0xfff;
+                e.Clock_AudioNext = 10000;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x80, emulator.Memory[AUDIO_CTRL]);
     }

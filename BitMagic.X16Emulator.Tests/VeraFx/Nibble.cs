@@ -16,7 +16,7 @@ public class Nibble
         var emulator = new Emulator();
         emulator.Vera.Vram.Slice(0, 0x10000).Clear();
 
-        await X16TestHelper.Emulate(@$"
+        await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -32,8 +32,7 @@ public class Nibble
                 lda #{addrH}
                 sta ADDRx_H
                 {code}
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         emulator.EmulateWithTimeout();
         return emulator;
@@ -122,10 +121,7 @@ public class Nibble
     [DataRow(1, 0xa3)]  // low nibble from the low nibble
     public async Task Write_4BitMode_OnlyTheAddressedNibble(int nibble, int expected)
     {
-        using var emulator = new Emulator();
-        emulator.Vera.Vram[0x100] = 0xab;
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -142,8 +138,10 @@ public class Nibble
                 sta ADDRx_H
                 lda #$23
                 sta DATA0
-                stp",
-            emulator);
+                stp")
+            .Setup(e => e.Vera.Vram[0x100] = 0xab)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 
@@ -153,10 +151,7 @@ public class Nibble
     [TestMethod]
     public async Task Write_8BitMode_WholeByte()
     {
-        using var emulator = new Emulator();
-        emulator.Vera.Vram[0x100] = 0xab;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -168,8 +163,10 @@ public class Nibble
                 sta ADDRx_H
                 lda #$23
                 sta DATA0
-                stp",
-            emulator);
+                stp")
+            .Setup(e => e.Vera.Vram[0x100] = 0xab)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 
@@ -186,7 +183,7 @@ public class Nibble
         var address = y * 160 + x / 2;
         addr1H |= (x & 1) << 1;
 
-        await X16TestHelper.Emulate(@$"
+        await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -216,8 +213,7 @@ public class Nibble
                 sta DATA1
                 dex
                 bne loop
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         emulator.EmulateWithTimeout();
         return emulator;

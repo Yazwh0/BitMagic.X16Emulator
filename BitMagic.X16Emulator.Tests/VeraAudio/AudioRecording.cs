@@ -32,7 +32,7 @@ public class AudioRecording
             var start = emulator.AudioWrite;
             var recorder = new AudioRecorder(emulator, path);
 
-            await X16TestHelper.Emulate(@"
+            await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta DATA0
@@ -41,8 +41,7 @@ public class AudioRecording
                 bne loop
                 dey
                 bne loop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
             var expectedFrames = emulator.AudioWrite - start;
             Assert.IsTrue(expectedFrames > 0);

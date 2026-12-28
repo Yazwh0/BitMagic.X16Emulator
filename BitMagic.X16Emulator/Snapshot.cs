@@ -80,22 +80,10 @@ public class Snapshot
         _carry = _emulator.Carry;
         _clock = _emulator.Clock;
 
-        for (var i = 0; i < Emulator.RamSize; i++)
-        {
-            _mainRam[i] = _emulator.Memory[i];
-        }
-        for (var i = 0; i < Emulator.VramSize; i++)
-        {
-            _vram[i] = _emulator.Vera.Vram[i];
-        }
-        for (var i = 0; i < Emulator.BankedRamSize; i++)
-        {
-            _bankedRam[i] = _emulator.RamBank[i];
-        }
-        for (var i = 0; i < Emulator.RtcNvramSize; i++)
-        {
-            _nvram[i] = _emulator.RtcNvram[i];
-        }
+        _emulator.Memory.CopyTo(_mainRam);
+        _emulator.Vera.Vram.CopyTo(_vram);
+        _emulator.RamBank.CopyTo(_bankedRam);
+        _emulator.RtcNvram.CopyTo(_nvram);
     }
 
     public SnapshotResultTest Compare()
@@ -158,11 +146,10 @@ public class Snapshot
 
         while (index < length)
         {
-            if (originalValues[index] == newValues[index])
-            {
-                index++;
-                continue;
-            }
+            // on to the next difference
+            index += originalValues.AsSpan(index, length - index).CommonPrefixLength(newValues.AsSpan(index, length - index));
+            if (index == length)
+                break;
 
             var newIndex = index;
             var done = false;

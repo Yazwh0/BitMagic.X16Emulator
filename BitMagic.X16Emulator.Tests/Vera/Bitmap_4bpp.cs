@@ -48,12 +48,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l0_normal.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l0_normal.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l0_normal.png");
     }
 
     [TestMethod]
@@ -99,12 +99,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0x1000))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0x1000))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l0_addresschange.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l0_addresschange.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l0_addresschange.png");
     }
 
     [TestMethod]
@@ -153,12 +153,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l0_normal_paletteoffset.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l0_normal_paletteoffset.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l0_normal_paletteoffset.png");
     }
 
     [TestMethod]
@@ -204,12 +204,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l0_scaled.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l0_scaled.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l0_scaled.png");
     }
 
     [TestMethod]
@@ -255,12 +255,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l1_normal.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l1_normal.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l1_normal.png");
     }
 
     [TestMethod]
@@ -306,12 +306,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0x1000))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0x1000))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l1_addresschange.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l1_addresschange.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l1_addresschange.png");
     }
 
     [TestMethod]
@@ -360,12 +360,12 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l1_normal_paletteoffset.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l1_normal_paletteoffset.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l1_normal_paletteoffset.png");
     }
 
     [TestMethod]
@@ -411,11 +411,11 @@ public class Bitmap_4Bpp
 
                         stp
                     ")
-            .Setup(e => e.LoadImage(@"Vera\Images\testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
+            .Setup(e => e.LoadImage("Vera/Images/testimage_4bpp.png", ImageHelper.ColourDepthImage.Depth_4bpp, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\bitmap_4bpp_l1_scaled.png");
-        emulator.CompareImage(@"Vera\Images\bitmap_4bpp_l1_scaled.png");
+        emulator.CompareImage("Vera/Images/bitmap_4bpp_l1_scaled.png");
     }
 }

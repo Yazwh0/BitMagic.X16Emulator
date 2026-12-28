@@ -121,7 +121,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_normal.png");
     }
 
     [TestMethod]
@@ -240,7 +240,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_normal.png");
     }
 
     [TestMethod]
@@ -360,7 +360,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_200vscale.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_200vscale.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_200vscale.png");
     }
 
     [TestMethod]
@@ -479,7 +479,7 @@ public class Tiles_1Bpp
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_200vscale.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_200vscale.png");
     }
 
 
@@ -698,7 +698,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_192hscale.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_192hscale.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_192hscale.png");
     }
 
     [TestMethod]
@@ -916,7 +916,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_192hscale.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_192hscale.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_192hscale.png");
     }
 
     [TestMethod]
@@ -1053,7 +1053,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x8_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x8_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_8x8_normal.png");
     }
 
     [TestMethod]
@@ -1190,7 +1190,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x8_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x8_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_8x8_normal.png");
     }
 
     [TestMethod]
@@ -1346,7 +1346,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x16_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x16_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_8x16_normal.png");
     }
 
     [TestMethod]
@@ -1502,7 +1502,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x16_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x16_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_8x16_normal.png");
     }
 
     [TestMethod]
@@ -1663,7 +1663,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x8_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x8_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_16x8_normal.png");
     }
 
     [TestMethod]
@@ -1824,7 +1824,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x8_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x8_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_16x8_normal.png");
     }
 
     [TestMethod]
@@ -2026,7 +2026,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x16_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x16_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_16x16_normal.png");
     }
 
     [TestMethod]
@@ -2228,7 +2228,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x16_normal.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x16_normal.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_16x16_normal.png");
     }
 
     [TestMethod]
@@ -2370,7 +2370,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x8_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x8_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_8x8_shifted.png");
     }
 
     [TestMethod]
@@ -2512,7 +2512,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x8_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x8_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_8x8_shifted.png");
     }
 
     [TestMethod]
@@ -2673,7 +2673,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x16_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x16_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_8x16_shifted.png");
     }
 
     [TestMethod]
@@ -2834,7 +2834,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x16_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x16_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_8x16_shifted.png");
     }
 
     [TestMethod]
@@ -3000,7 +3000,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x8_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x8_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_16x8_shifted.png");
     }
 
     [TestMethod]
@@ -3166,7 +3166,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x8_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x8_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_16x8_shifted.png");
     }
 
 
@@ -3374,7 +3374,7 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x16_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x16_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l0_16x16_shifted.png");
     }
 
     [TestMethod]
@@ -3581,6 +3581,6 @@ public class Tiles_1Bpp
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x16_shifted.png");
-        emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x16_shifted.png");
+        emulator.CompareImage("Vera/Images/tile_1bpp_l1_16x16_shifted.png");
     }
 }

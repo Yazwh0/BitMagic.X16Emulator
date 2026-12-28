@@ -54,6 +54,6 @@ public class Sprites_4bpp_32x16
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_4bpp_32x16_depth1.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_4bpp_32x16_depth1.png");
+        emulator.CompareImage("Vera/Images/sprites_4bpp_32x16_depth1.png");
     }
 }

@@ -20,7 +20,7 @@ public class Background
                 stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_area.png");
+        emulator.CompareImage("Vera/Images/background_area.png");
     }
 
     [TestMethod]
@@ -45,7 +45,7 @@ public class Background
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_colour.png");
+        emulator.CompareImage("Vera/Images/background_colour.png");
     }
 
     [TestMethod]
@@ -80,7 +80,7 @@ public class Background
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_vstart.png");
+        emulator.CompareImage("Vera/Images/background_vstart.png");
     }
 
     [TestMethod]
@@ -115,7 +115,7 @@ public class Background
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_vstop.png");
+        emulator.CompareImage("Vera/Images/background_vstop.png");
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public class Background
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_hstart.png");
+        emulator.CompareImage("Vera/Images/background_hstart.png");
     }
 
     [TestMethod]
@@ -185,6 +185,6 @@ public class Background
                     stp").Run();
         var emulator = run.Emulator;
 
-        emulator.CompareImage(@"Vera\Images\background_hstop.png");
+        emulator.CompareImage("Vera/Images/background_hstop.png");
     }
 }

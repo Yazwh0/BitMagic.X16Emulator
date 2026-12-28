@@ -329,7 +329,7 @@ public class Sprites_8bpp_16x8
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_16x8.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_16x8.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_16x8.png");
     }
 
     [TestMethod]
@@ -656,7 +656,7 @@ public class Sprites_8bpp_16x8
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_16x8_hflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_16x8_hflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_16x8_hflip.png");
     }
 
     [TestMethod]
@@ -983,7 +983,7 @@ public class Sprites_8bpp_16x8
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_16x8_vflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_16x8_vflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_16x8_vflip.png");
     }
 
     [TestMethod]
@@ -1310,6 +1310,6 @@ public class Sprites_8bpp_16x8
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_16x8_hvflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_16x8_hvflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_16x8_hvflip.png");
     }
 }

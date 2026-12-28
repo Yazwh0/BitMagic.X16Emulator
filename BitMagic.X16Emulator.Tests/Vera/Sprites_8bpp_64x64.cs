@@ -73,13 +73,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
         
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64.png");
     }
 
     [TestMethod]
@@ -150,13 +150,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_hflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_hflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_hflip.png");
     }
 
     [TestMethod]
@@ -227,13 +227,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_vflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_vflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_vflip.png");
     }
 
     [TestMethod]
@@ -304,13 +304,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_hvflip.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_hvflip.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_hvflip.png");
     }
 
     [TestMethod]
@@ -381,13 +381,11 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
-        emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_disabled.png");
-
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_disabled.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_disabled.png");
     }
 
     [TestMethod]
@@ -469,13 +467,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_disabledmidway.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_disabledmidway.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_disabledmidway.png");
     }
 
     [TestMethod]
@@ -557,13 +555,13 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_enabledmidway.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_enabledmidway.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_enabledmidway.png");
     }
 
     [TestMethod]
@@ -644,12 +642,12 @@ public class Sprites_8bpp_64x64
 
                 stp
         ")
-            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Setup(e => e.LoadSprite("Vera/Images/testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
             .Run();
         var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_vstart.png");
 
-        emulator.CompareImage(@"Vera\Images\sprites_8bpp_64x64_vstart.png");
+        emulator.CompareImage("Vera/Images/sprites_8bpp_64x64_vstart.png");
     }
 }

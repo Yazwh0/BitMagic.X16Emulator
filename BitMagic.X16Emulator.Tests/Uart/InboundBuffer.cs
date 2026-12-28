@@ -10,18 +10,21 @@ public class InboundBuffer
     public async Task Inbound_ByteArrives_IsReadableAndSetsDr()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x813);
         Assert.AreEqual((byte)0x41, emulator.Memory[0x9fe0]);
@@ -35,18 +38,18 @@ public class InboundBuffer
         // A byte arriving used to overwrite LSR with just DR, losing THRE/TEMT. With the
         // transmit FIFO already empty nothing set them again, so a send after any reply hung.
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true;
-
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e => e.Uart.FifoEnabled = true)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0b0110_0001, emulator.Memory[0x9fe5] & 0b0110_0001); // DR, THRE, TEMT
     }
@@ -55,19 +58,22 @@ public class InboundBuffer
     public async Task Inbound_Read_ClearsDrOnceDrained()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 lda $9fe0
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x41, Pc: 0x816); // the LDA actually read the delivered byte, not a stale 0
         Assert.AreEqual(0, emulator.Memory[0x9fe5] & 0b00000001); // DR cleared
@@ -78,23 +84,26 @@ public class InboundBuffer
     public async Task Inbound_RdaInterrupt_FiresOnceEnabledAndClearsOnceDrained()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // Stage 1: no bytes exist yet, so it's safe for uart_tick to fire (and find
         // nothing to do) whenever it likes here -- no burn loop needed. Enable RDA
         // before anything is queued for it to fire on. SEI first -- this test checks
         // state.Interrupt_Hit directly, it isn't exercising real IRQ vectoring/servicing
         // (there's no vector table set up here), so the CPU must never actually act on
         // the pending IRQ.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 lda #%00000001
                 sta $9fe1      ; IER: enable RDA
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x817);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -113,25 +122,23 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x813);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0);
 
         // Draining the only queued byte should drop the count back below the trigger,
         // clearing the interrupt again.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9fe0
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x814);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0);
@@ -141,26 +148,29 @@ public class InboundBuffer
     public async Task Inbound_RdaInterrupt_VectorsToHandler()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
-        // IRQ vector -> $0900. RomBank occupies the top of the address space, so $3ffe/
-        // $3fff here are $fffe/$ffff -- same technique Vera/Interrupt_Vsync.cs uses.
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
         // Stage 1: configure IER with nothing queued yet -- no burn loop needed, it's
         // safe for uart_tick to run (and find nothing to do) whenever it likes here.
         // Unlike the previous test, there's no SEI -- this one wants the CPU to actually
         // take the IRQ, so interrupts must stay enabled (the default/reset state already
         // has the I flag clear, matching every other interrupt test in this suite).
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe1      ; IER: enable RDA
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+
+                // IRQ vector -> $0900. RomBank occupies the top of the address space, so $3ffe/
+                // $3fff here are $fffe/$ffff -- same technique Vera/Interrupt_Vsync.cs uses.
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x816);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -176,7 +186,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -186,8 +196,7 @@ public class InboundBuffer
                 lda $9fe0      ; drain the byte -- clears the RDA condition so it doesn't
                                ; immediately re-fire the moment RTI restores the I flag
                 lda #$ab       ; marker: only reachable if the CPU actually vectored here
-                rti",
-                emulator);
+                rti").Run(emulator);
 
         // Proves the CPU actually vectored to $900 and ran the handler (and, via Pc, that
         // RTI correctly resumed and completed the interrupted main flow back at $810),
@@ -212,9 +221,6 @@ public class InboundBuffer
     public async Task Inbound_RdaInterrupt_AssertsImmediatelyWhenEnabledAfterDataAlreadyPresent()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // A byte arrives with IER still disabled. Trigger level defaults to 0 (FCR never
         // written), so the trigger condition is already satisfied -- IIR's RDA bit should
         // already be pending, but interrupt_hit must not be (IER was off at arrival time).
@@ -226,14 +232,20 @@ public class InboundBuffer
         // Emulator, so setting it here covers the second stage below too.
         mock.EnqueueInbound(0x41);
 
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 nop
                 nop
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x814);
         Assert.IsFalse(emulator.Uart.EmptyInbound);
@@ -241,13 +253,12 @@ public class InboundBuffer
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0); // not raised -- IER was off
 
         // Now enable RDA with the data still sitting there and nothing new arriving.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe1      ; IER: enable RDA
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x816);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -259,16 +270,13 @@ public class InboundBuffer
     public async Task Inbound_RdaInterrupt_AssertsImmediatelyWhenTriggerLoweredBelowCurrentCount()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // Stage 1: enable RDA and set a high trigger level (8) with nothing queued yet,
         // so it's harmless for the free tick to spend itself here. SEI first -- same
         // reasoning as the previous test: this checks state.Interrupt_Hit directly, and
         // once fixed the final stage below makes the interrupt go live for real, so the
         // CPU must never actually act on it (no vector table here). The I flag persists
         // across Emulate() calls on the same Emulator, so this covers every later stage.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -278,8 +286,14 @@ public class InboundBuffer
                 sta $9fe2      ; FCR: trigger level 8, FIFO enable (bit 0 -- FCR is
                                ; write-only, so every write must re-assert it or
                                ; uart_tick stops doing anything at all)
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x81C);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -292,7 +306,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03, 0x04 });
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -303,8 +317,7 @@ public class InboundBuffer
                 nop
                 nop
                 nop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x819);
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0001,
@@ -313,13 +326,12 @@ public class InboundBuffer
 
         // Now lower the trigger to 1 with those 4 bytes still sitting there and nothing
         // new arriving.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe2      ; FCR: trigger level 1, FIFO enable
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x816);
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
@@ -331,20 +343,23 @@ public class InboundBuffer
     public async Task Fcr_TriggerSatisfiedWhileInterruptsDisabled_SetsIirButNotInterruptHit()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // Stage 1: IER RDA is never enabled anywhere in this test. Set a high trigger
         // (8) with nothing queued yet, so it's harmless for the free tick to spend
         // itself here.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%10000001
                 sta $9fe2      ; FCR: trigger level 8, FIFO enable (bit 0 -- FCR is
                                ; write-only, so every write must re-assert it)
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x816);
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
@@ -356,13 +371,12 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02 });
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x813);
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0001,
@@ -372,13 +386,12 @@ public class InboundBuffer
         // nothing new arriving -- the condition becomes satisfied, but RDA was never
         // enabled in IER, so the interrupt itself must never fire even though IIR
         // reports the condition as pending.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe2      ; FCR: trigger level 1, FIFO enable
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x816);
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
@@ -393,16 +406,13 @@ public class InboundBuffer
     public async Task Fcr_TriggerRaisedAboveCurrentCount_ClearsIirAndInterruptHit()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // Stage 1: enable RDA and set a low trigger level (1) with nothing queued yet,
         // so it's harmless for the free tick to spend itself here. SEI first -- this
         // test checks state.Interrupt_Hit directly and expects it to go live for real
         // once data arrives below, so the CPU must never actually act on the pending
         // IRQ (no vector table here). The I flag persists across Emulate() calls on
         // the same Emulator, so this covers every later stage.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -411,8 +421,14 @@ public class InboundBuffer
                 lda #%00000001
                 sta $9fe2      ; FCR: trigger level 1, FIFO enable (bit 0 -- FCR is
                                ; write-only, so every write must re-assert it)
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x81C);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -424,7 +440,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03, 0x04 });
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -435,8 +451,7 @@ public class InboundBuffer
                 nop
                 nop
                 nop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x819);
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0001, "IIR RDA should be pending -- 4 bytes queued, trigger is 1");
@@ -445,13 +460,12 @@ public class InboundBuffer
         // Now raise the trigger to 8 with those same 4 bytes still sitting there and
         // nothing new arriving -- the condition is no longer satisfied, so both the
         // IIR bit and the live interrupt must clear.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%10000001
                 sta $9fe2      ; FCR: trigger level 8, FIFO enable
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x816);
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
@@ -473,22 +487,25 @@ public class InboundBuffer
     public async Task Fcr_ClearReceiverFifoBit_ResetsInboundFifo()
     {
         var mock = new MockZiModemHost();
-        using var emulator = X16TestHelper.NewEmulator(mock.Exports);
-        emulator.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
-
         // Stage 1: enable RDA and queue 3 bytes -- comfortably over the default trigger
         // (0, so any count >= 1 satisfies it) -- so DR, IIR RDA and interrupt_hit are all
         // live by the time we clear the FIFO. SEI first -- same reasoning as the other
         // interrupt tests in this file: checks state.Interrupt_Hit directly rather than
         // real vectoring, so the CPU must never actually act on the pending IRQ.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 lda #%00000001
                 sta $9fe1      ; IER: enable RDA
-                stp",
-                emulator);
+                stp")
+            .Wifi(mock)
+            .Setup(e =>
+            {
+                e.Uart.FifoEnabled = true; // FCR bit 0 -- required for FIFO reads/writes
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x817);
 
@@ -496,14 +513,13 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03 });
 
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 nop
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x814);
         Assert.IsFalse(emulator.Uart.EmptyInbound, "bytes should have arrived");
@@ -512,13 +528,12 @@ public class InboundBuffer
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0, "interrupt should be live");
 
         // Stage 2: clear the RX FIFO via FCR bit 1. Nothing new arrives in between.
-        await X16TestHelper.Emulate(@"
+        await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000010
                 sta $9fe2      ; FCR: clear receiver FIFO
-                stp",
-                emulator);
+                stp").Run(emulator);
 
         emulator.AssertState(Pc: 0x816);
         Assert.IsTrue(emulator.Uart.EmptyInbound, "the RX FIFO should be reset to empty");

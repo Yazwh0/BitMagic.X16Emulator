@@ -10,13 +10,12 @@ public class Mouse
 {
     private static async Task Run(Emulator emulator, string code)
     {
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
             .machine CommanderX16R42
             .org $810
                 {code}
                 stp
-            {Rtc.I2c}",
-            emulator);
+            {Rtc.I2c}").Run(emulator);
     }
 
     // reads a packet with $21 as the kernal does, into $1000

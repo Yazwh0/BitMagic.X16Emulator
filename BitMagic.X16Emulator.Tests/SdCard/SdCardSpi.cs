@@ -71,15 +71,14 @@ public class SdCardSpi
 
     private static async Task Run(Emulator emulator, string body)
     {
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                     sei
                     lda #1
                     sta SPI_CTRL    ; select the card
                     {body}
-                    stp",
-                emulator);
+                    stp").Run(emulator);
     }
 
     private static byte[] MakePattern(int seed) => Enumerable.Range(0, 512).Select(i => (byte)(i * 7 + seed)).ToArray();

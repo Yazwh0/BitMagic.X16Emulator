@@ -199,13 +199,12 @@ public class Rtc
 
     private static async Task Run(Emulator emulator, string code)
     {
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
             .machine CommanderX16R42
             .org $810
                 {code}
                 stp
-            {I2c}",
-            emulator);
+            {I2c}").Run(emulator);
     }
 
     // Reads $00-$06 one at a time, as the KERNAL does

@@ -8,15 +8,14 @@ public class Acr
     [TestMethod]
     public async Task Acr_Timer1Continous()
     {
-        using var emulator = new Emulator();
-        emulator.A = 0x40;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_ACR
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x40)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x40, emulator.Memory[0x9f0b]);
         Assert.IsTrue(emulator.Via.Timer1_Continous);
@@ -25,15 +24,14 @@ public class Acr
     [TestMethod]
     public async Task Acr_Timer1Pb7()
     {
-        using var emulator = new Emulator();
-        emulator.A = 0x80;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_ACR
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x80)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x80, emulator.Memory[0x9f0b]);
         Assert.IsTrue(emulator.Via.Timer1_Pb7);
@@ -42,15 +40,14 @@ public class Acr
     [TestMethod]
     public async Task Acr_Timer2Pulse()
     {
-        using var emulator = new Emulator();
-        emulator.A = 0x20;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta V_ACR
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x20)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x20, emulator.Memory[0x9f0b]);
         Assert.IsTrue(emulator.Via.Timer2_PulseCount);

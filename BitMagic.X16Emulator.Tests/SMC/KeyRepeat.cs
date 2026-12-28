@@ -15,7 +15,7 @@ public class KeyRepeat
     [TestInitialize]
     public void Setup()
     {
-        _emulator = X16TestHelper.NewEmulator();
+        _emulator = new Emulator();
 
         // jmp * , so the emulator can run any number of frames
         _emulator.Memory[0x810] = 0x4c;

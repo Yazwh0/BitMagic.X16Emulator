@@ -8,15 +8,15 @@ public class Ier
     [TestMethod]
     public async Task Ier_RdaOnly()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe1
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x816);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -26,22 +26,22 @@ public class Ier
     [TestMethod]
     public async Task Ier_ThreOnly()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
         // SEI first -- the outbound FIFO starts genuinely idle (uart_init seeds
         // IIR_THRE), so enabling THRE here correctly asserts the interrupt for real
         // immediately (see Outbound_ThreInterrupt_ClearsWhenByteQueuedAndReassertsOnceDrained).
         // This test only cares about the enabled-flag readback, not real IRQ delivery,
         // and there's no vector table set up here, so the CPU must never actually act
         // on the pending IRQ.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 lda #%00000010
                 sta $9fe1
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x817);
         Assert.IsFalse(emulator.Uart.InterruptRdaEnabled);
@@ -51,19 +51,19 @@ public class Ier
     [TestMethod]
     public async Task Ier_Both()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
         // SEI first -- same reasoning as Ier_ThreOnly: enabling THRE while the outbound
         // FIFO is idle now correctly asserts the interrupt for real, and this test only
         // cares about the enabled-flag readback.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 lda #%00000011
                 sta $9fe1
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x817);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
@@ -73,15 +73,15 @@ public class Ier
     [TestMethod]
     public async Task Ier_Neither()
     {
-        using var emulator = X16TestHelper.NewEmulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000000
                 sta $9fe1
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x816);
         Assert.IsFalse(emulator.Uart.InterruptRdaEnabled);
@@ -98,19 +98,19 @@ public class Ier
         // But real IER only implements the low 4 bits (RDA/THRE enables here, plus two
         // more not modelled); the top 4 bits are unused and must read back as 0
         // regardless of what the CPU wrote into them.
-        using var emulator = X16TestHelper.NewEmulator();
-
         // SEI first -- the low nibble here also enables THRE, and the outbound FIFO
         // starts genuinely idle, so this would otherwise fire a real interrupt (see
         // Ier_ThreOnly). This test only cares about the stored bits, not IRQ delivery.
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
                 lda #%11110011
                 sta $9fe1      ; IER: top nibble set, should be masked off on readback
-                stp",
-                emulator);
+                stp")
+            .Wifi()
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Pc: 0x817);
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);

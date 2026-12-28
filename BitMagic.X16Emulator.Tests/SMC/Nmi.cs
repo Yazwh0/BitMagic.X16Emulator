@@ -46,7 +46,7 @@ public class Nmi
 
     private static async Task Run(Emulator emulator, string code)
     {
-        await X16TestHelper.Emulate($@"
+        await X16Test.Code($@"
             .machine CommanderX16R42
             .org $810
                 {code}
@@ -55,8 +55,7 @@ public class Nmi
             {Rtc.I2c}
             .org $a00
                 inc $10
-                rti",
-            emulator);
+                rti").Run(emulator);
     }
 
     private static void AssertReleased(Emulator emulator)

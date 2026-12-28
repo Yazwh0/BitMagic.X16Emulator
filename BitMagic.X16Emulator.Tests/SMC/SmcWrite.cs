@@ -8,9 +8,7 @@ public class SmcWrite
     [TestMethod]
     public async Task PowerOff()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -204,8 +202,10 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator, expectedResult: Emulator.EmulatorResult.SmcPowerOff);
+            .endproc")
+            .Expect(Emulator.EmulatorResult.SmcPowerOff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)1, emulator.Smc.Offset);
     }
@@ -213,9 +213,7 @@ public class SmcWrite
     [TestMethod]
     public async Task HardReset()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -409,8 +407,10 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator, expectedResult: Emulator.EmulatorResult.SmcReset);
+            .endproc")
+            .Expect(Emulator.EmulatorResult.SmcReset)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)1, emulator.Smc.Offset);
     }
@@ -418,9 +418,7 @@ public class SmcWrite
     [TestMethod]
     public async Task Reset()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -614,8 +612,10 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator, expectedResult: Emulator.EmulatorResult.SmcReset);
+            .endproc")
+            .Expect(Emulator.EmulatorResult.SmcReset)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)2, emulator.Smc.Offset);
     }
@@ -623,9 +623,7 @@ public class SmcWrite
     [TestMethod]
     public async Task Led()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -819,8 +817,8 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator);
+            .endproc").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)5, emulator.Smc.Offset);
         Assert.AreEqual((uint)0xab, emulator.Smc.Led);
@@ -830,9 +828,7 @@ public class SmcWrite
     [TestMethod]
     public async Task Data_2Bytes()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -1024,8 +1020,8 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator);
+            .endproc").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)0xcdab, emulator.Smc.Data);
         Assert.AreEqual((uint)2, emulator.Smc.DataCount);
@@ -1034,9 +1030,7 @@ public class SmcWrite
     [TestMethod]
     public async Task Data_3Bytes()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -1231,8 +1225,8 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator);
+            .endproc").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)0xefcdab, emulator.Smc.Data);
         Assert.AreEqual((uint)3, emulator.Smc.DataCount);
@@ -1241,9 +1235,7 @@ public class SmcWrite
     [TestMethod]
     public async Task Data_4Bytes()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R42
             .org $810
             ; DDRA is data direction.
@@ -1441,8 +1433,8 @@ public class SmcWrite
                 nop
                 nop
                 rts
-            .endproc",
-                emulator);
+            .endproc").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)0xefcdab, emulator.Smc.Data);
         Assert.AreEqual((uint)3, emulator.Smc.DataCount);

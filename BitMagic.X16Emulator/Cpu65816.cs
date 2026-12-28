@@ -83,6 +83,7 @@ public sealed unsafe class Cpu65816 : EmulatorCpu
     public override string Name => Name65816;
     public override IReadOnlyList<CpuRegister> Registers { get; }
     public override IReadOnlyList<CpuFlag> Flags { get; }
+    public override string Mode => Emulation ? "Emulation" : $"Native, A {(Memory8Bit ? 8 : 16)} bit, X/Y {(Index8Bit ? 8 : 16)} bit";
     public override IReadOnlyList<CpuRegisterValue> HistoryRegisters(in EmulatorHistory entry)
     {
         var index = (entry.Flags & FlagIndex) != 0 ? 8 : 16;

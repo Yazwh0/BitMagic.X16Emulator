@@ -66,6 +66,9 @@ public abstract class EmulatorCpu
     /// <summary>In the order to show them. Not the flags, which are in Flags.</summary>
     public abstract IReadOnlyList<CpuRegister> Registers { get; }
 
+    /// <summary>The mode it's in, in words, or null for a CPU that only has the one.</summary>
+    public virtual string? Mode => null;
+
     /// <summary>The registers in a history entry, always the same ones. Not the PC, which every CPU has.</summary>
     public abstract IReadOnlyList<CpuRegisterValue> HistoryRegisters(in EmulatorHistory entry);
 

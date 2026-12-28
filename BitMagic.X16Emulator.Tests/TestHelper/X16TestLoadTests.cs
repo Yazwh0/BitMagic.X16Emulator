@@ -163,7 +163,7 @@ public class X16TestLoadTests
 [TestClass]
 public class X16TestRunTests
 {
-    private const string Loop = @"
+    private const string Loop = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 ldx #0

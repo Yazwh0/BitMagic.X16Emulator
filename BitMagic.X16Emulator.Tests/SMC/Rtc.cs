@@ -13,7 +13,7 @@ public class Rtc
     // The KERNAL's I2C routines (kernal/drivers/x16/i2c.s), without the mutex.
     // read_byte / write_byte:    x = device, y = register (a = value to write), as i2c_read_byte / i2c_write_byte
     // read_first_byte, read_next_byte, read_stop, write_first_byte, write_next_byte, write_stop: sequential access
-    internal const string I2c = @"
+    internal const string I2c = /*lang=bmasm*/ @"
             .const SDA = 1
             .const SCL = 2
 
@@ -210,7 +210,7 @@ public class Rtc
     // Reads $00-$06 one at a time, as the KERNAL does
     private static async Task<byte[]> ReadTime(Emulator emulator)
     {
-        var code = string.Join("\n", Enumerable.Range(0, 7).Select(i => $@"
+        var code = string.Join("\n", Enumerable.Range(0, 7).Select(i => /*lang=bmasm*/ $@"
                 ldx #$6f
                 ldy #{i}
                 jsr read_byte
@@ -220,7 +220,7 @@ public class Rtc
         return emulator.Memory.Slice(0x1000, 7).ToArray();
     }
 
-    private static Task WriteRegister(Emulator emulator, int register, int value) => Run(emulator, $@"
+    private static Task WriteRegister(Emulator emulator, int register, int value) => Run(emulator, /*lang=bmasm*/ $@"
                 lda #{value}
                 ldx #$6f
                 ldy #{register}
@@ -315,7 +315,7 @@ public class Rtc
         using var emulator = new Emulator();
         emulator.SetRtc(new DateTime(2026, 11, 22, 14, 35, 7));
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$6f
                 ldy #0
                 tya
@@ -420,7 +420,7 @@ public class Rtc
         using var emulator = new Emulator();
         emulator.SetRtc(new DateTime(2026, 11, 22, 14, 35, 7), running: false);
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$6f
                 ldy #4
                 lda #$01
@@ -457,7 +457,7 @@ public class Rtc
     {
         using var emulator = new Emulator();
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$6f
                 ldy #$40
                 lda #$5a
@@ -479,7 +479,7 @@ public class Rtc
         emulator.RtcNvram[0x3f] = 0x11;
         emulator.RtcNvram[0x00] = 0x22;
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$6f
                 ldy #$5f
                 jsr read_first_byte
@@ -497,7 +497,7 @@ public class Rtc
     {
         using var emulator = new Emulator();
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$6f
                 ldy #$07
                 jsr read_byte

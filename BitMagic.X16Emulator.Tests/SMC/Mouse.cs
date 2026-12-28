@@ -19,7 +19,7 @@ public class Mouse
     }
 
     // reads a packet with $21 as the kernal does, into $1000
-    private static Task ReadPacket(Emulator emulator, int length) => Run(emulator, $@"
+    private static Task ReadPacket(Emulator emulator, int length) => Run(emulator, /*lang=bmasm*/ $@"
                 ldx #$42
                 ldy #$21
                 jsr read_first_byte
@@ -35,7 +35,7 @@ public class Mouse
     {
         using var emulator = new Emulator();
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$42
                 ldy #$22
                 jsr read_byte
@@ -110,7 +110,7 @@ public class Mouse
     {
         using var emulator = new Emulator();
 
-        await Run(emulator, $@"
+        await Run(emulator, /*lang=bmasm*/ $@"
                 lda #{id}
                 ldx #$42
                 ldy #$20

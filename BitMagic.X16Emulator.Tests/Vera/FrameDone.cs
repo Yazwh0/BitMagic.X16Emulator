@@ -6,7 +6,7 @@ namespace BitMagic.X16Emulator.Tests;
 public class FrameDone
 {
     // busy with every register, so a callback that clobbered one would show
-    private const string Program = @"
+    private const string Program = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 ldx #0

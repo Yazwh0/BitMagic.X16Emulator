@@ -6,7 +6,7 @@ namespace BitMagic.X16Emulator.Tests;
 public class VsyncBreakpoint
 {
     // counts vsync irqs in $02
-    private const string Program = @"
+    private const string Program = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 lda #01

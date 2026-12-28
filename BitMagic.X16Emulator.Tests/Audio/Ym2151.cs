@@ -10,7 +10,7 @@ public class Ym2151
     private const byte TimerA = 0b0000_0001;
 
     // stops, starts timer A if asked, stops again after long enough for it to finish
-    private static string Code(bool timer) => $@"
+    private static string Code(bool timer) => /*lang=bmasm*/ $@"
                 .machine CommanderX16R40
                 .org $810
                 sei             ; the timer asks for an interrupt too, and there's nothing to handle it

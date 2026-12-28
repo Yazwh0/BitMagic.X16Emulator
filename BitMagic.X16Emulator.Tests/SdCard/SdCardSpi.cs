@@ -17,7 +17,7 @@ public class SdCardSpi
             .Select(b => $"lda #${b:X2}\n sta SPI_DATA\n"));
 
     // clocks out ReplyLength bytes into Reply
-    private static string ReadReply(string name) => $@"
+    private static string ReadReply(string name) => /*lang=bmasm*/ $@"
             ldy #0
         .{name}_0:
             lda #$ff
@@ -42,7 +42,7 @@ public class SdCardSpi
             bne {name}_2";
 
     // CMD24, then the R1 reply, then the data packet: $FE, the 512 bytes at Pattern, and two CRC bytes
-    private static string Write(uint block) => $@"
+    private static string Write(uint block) => /*lang=bmasm*/ $@"
             {Command(24, block)}
             lda #$ff
             sta SPI_DATA

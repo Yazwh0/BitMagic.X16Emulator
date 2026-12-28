@@ -10,7 +10,7 @@ namespace BitMagic.X16Emulator.Tests;
 [TestClass]
 public class Visibility
 {
-    private const string Header = @"
+    private const string Header = /*lang=bmasm*/ @"
             .machine CommanderX16R40
             .org $810
 ";
@@ -596,7 +596,7 @@ public class Visibility
     // ---------------------------------------------------------------------------------------
     // .scope private: names default to private, exports stay public
 
-    private const string PrivateLibrary = @"
+    private const string PrivateLibrary = /*lang=bmasm*/ @"
         .scope private lib
             .const VALUE 5                  ; private, the scope's default
             .const public SHOWN 6

@@ -9,12 +9,12 @@ namespace BitMagic.X16Emulator.Tests;
 [TestClass]
 public class Structs
 {
-    private const string Header = @"
+    private const string Header = /*lang=bmasm*/ @"
             .machine CommanderX16R40
             .org $810
 ";
 
-    private const string Sprite = @"
+    private const string Sprite = /*lang=bmasm*/ @"
         .struct Sprite
             .padvar ushort x
             .padvar ushort y
@@ -1027,7 +1027,7 @@ public class Structs
     // ---------------------------------------------------------------------------------------
     // .vramvar
 
-    private const string SpriteAttr = @"
+    private const string SpriteAttr = /*lang=bmasm*/ @"
         .struct SpriteAttr
             .padvar ushort address
             .padvar ushort x

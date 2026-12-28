@@ -18,7 +18,7 @@ public class MessageBraces
         try
         {
             var path = Path.Combine(folder, "main.bmasm");
-            File.WriteAllText(path, """
+            File.WriteAllText(path, /*lang=bmasm*/ """
                 .machine CommanderX16R40
                 .org $810
                 var max = 5;

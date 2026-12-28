@@ -12,7 +12,7 @@ public class BeamBreakpointHits
 
     private static readonly HashSet<int> LoopPcs = [0x811, 0x812, 0x813, 0x814];
 
-    private const string Loop = @"
+    private const string Loop = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -110,7 +110,7 @@ public class BeamBreakpointHits
     public async Task EmulationUnchanged()
     {
         // counts vsync irqs, the run should end on the same clock with or without beam breakpoints
-        const string program = @"
+        const string program = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 lda #01

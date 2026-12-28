@@ -13,7 +13,7 @@ public class OutboundBuffer
     // $810 + 5*count.
     private static string WriteBytesCode(int count)
     {
-        var code = @"
+        var code = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
 ";
@@ -90,7 +90,7 @@ public class OutboundBuffer
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
-        var drainCode = @"
+        var drainCode = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
 ";

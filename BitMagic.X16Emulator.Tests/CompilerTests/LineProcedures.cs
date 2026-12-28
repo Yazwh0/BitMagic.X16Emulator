@@ -12,7 +12,7 @@ public class LineProcedures
     public async Task EveryLineHasItsProcedure()
     {
         // the expected scope is after the '|' on each line
-        var code = @"
+        var code = /*lang=bmasm*/ @"
 .machine CommanderX16R40            | App:Main
 .org $810                           | App:Main
     lda #1                          | App:Main

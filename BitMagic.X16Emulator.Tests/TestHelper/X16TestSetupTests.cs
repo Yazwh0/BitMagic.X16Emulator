@@ -7,7 +7,7 @@ namespace BitMagic.X16Emulator.Tests.TestHelper;
 [TestClass]
 public class X16TestSetupTests
 {
-    private const string AddThree = @"
+    private const string AddThree = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 adc #$03
@@ -86,7 +86,7 @@ public class X16TestSetupTests
             X16Test.Code(AddThree).Setup(_ => throw new InvalidOperationException()).Run());
     }
 
-    private const string Echo = @"
+    private const string Echo = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 lda #1

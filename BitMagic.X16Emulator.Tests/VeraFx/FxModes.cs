@@ -38,7 +38,7 @@ public class FxModes
     [TestMethod]
     public async Task Increments_SignedWithX32()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_3
                 sta CTRL
                 lda #$80
@@ -59,7 +59,7 @@ public class FxModes
     [TestMethod]
     public async Task Increment_Negative()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_3
                 sta CTRL
                 stz $9f2b
@@ -72,7 +72,7 @@ public class FxModes
     [TestMethod]
     public async Task Positions()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_4
                 sta CTRL
                 lda #$34
@@ -95,7 +95,7 @@ public class FxModes
     [TestMethod]
     public async Task YIncrementHigh_PolygonMode_ResetsSubPixel()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #2          ; polygon filler
@@ -112,7 +112,7 @@ public class FxModes
 
     // ADDR0 is the start of the row, stepping a row (320). X1 starts at 100 and moves -0.5 each step, X2 starts at 110
     // and moves +0.5. Writing a position in polygon mode sets ADDR1 = ADDR0 + X1.
-    private const string PolygonSetup = @"
+    private const string PolygonSetup = /*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #2          ; polygon filler
@@ -196,7 +196,7 @@ public class FxModes
     [DataRow(0x7ff, 0x1000 - 1, 1)]   // -1
     public async Task Polygon_4Bit_Addr1(int x, int address, int nibble)
     {
-        using var emulator = await Run($@"
+        using var emulator = await Run(/*lang=bmasm*/ $@"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #6          ; 4-bit, polygon filler
@@ -218,7 +218,7 @@ public class FxModes
     [TestMethod]
     public async Task Polygon_8Bit_NegativeX1()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #2
@@ -244,7 +244,7 @@ public class FxModes
     [DataRow(2, 20, 10, 0x80, 0xfc)]        // negative: only bit 7 in the low byte, the high byte is the raw 10 bits
     public async Task Polygon_FillLength(int fxCtrl, int x1, int x2, int low, int high)
     {
-        using var emulator = await Run($@"
+        using var emulator = await Run(/*lang=bmasm*/ $@"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #{fxCtrl}
@@ -280,7 +280,7 @@ public class FxModes
                 vram[0x10000 + k * 64 + j] = (byte)(k + j);
     }
 
-    private static string AffineSetup(int x, int y, int fxCtrl = 3, int tileBase = 0x80) => $@"
+    private static string AffineSetup(int x, int y, int fxCtrl = 3, int tileBase = 0x80) => /*lang=bmasm*/ $@"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #{fxCtrl}
@@ -310,7 +310,7 @@ public class FxModes
     [TestMethod]
     public async Task Affine_Read()
     {
-        using var emulator = await Run(AffineSetup(10, 20) + @"
+        using var emulator = await Run(AffineSetup(10, 20) + /*lang=bmasm*/ @"
                 lda DATA1       ; (10, 20)
                 ldx DATA1       ; (11, 20)
                 ldy DATA1       ; (12, 20)", AffineData);
@@ -327,7 +327,7 @@ public class FxModes
     [DataRow(0x82, 38)]        // clip, tile 0
     public async Task Affine_OutsideTheMap(int tileBase, int expected)
     {
-        using var emulator = await Run(AffineSetup(70, 20, tileBase: tileBase) + @"
+        using var emulator = await Run(AffineSetup(70, 20, tileBase: tileBase) + /*lang=bmasm*/ @"
                 lda DATA1", AffineData);
 
         Assert.AreEqual(expected, emulator.A);
@@ -346,7 +346,7 @@ public class FxModes
     [TestMethod]
     public async Task Affine_Write()
     {
-        using var emulator = await Run(AffineSetup(10, 20) + @"
+        using var emulator = await Run(AffineSetup(10, 20) + /*lang=bmasm*/ @"
                 lda #$ee
                 sta DATA1       ; writes (10, 20), then on to (11, 20)", AffineData);
 
@@ -359,7 +359,7 @@ public class FxModes
     [TestMethod]
     public async Task TwoBitPoke()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #6          ; 4-bit, polygon filler
@@ -390,7 +390,7 @@ public class FxModes
     public async Task TwoBitPoke_Data1KeepsOldByte()
     {
         // VERA doesn't fetch the byte into DATA1 again after a poke, until ADDR1 is set
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #6          ; 4-bit, polygon filler
@@ -428,7 +428,7 @@ public class FxModes
     [TestMethod]
     public async Task OneByteCycling_Write()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$10        ; one-byte cycling
@@ -452,7 +452,7 @@ public class FxModes
     [DataRow(0x0f, new byte[] { 0xaa, 0xaa, 0x33, 0x33 })]  // the mask stops bytes 0 and 1
     public async Task OneByteCycling_CacheWrite(int mask, byte[] expected)
     {
-        using var emulator = await Run($@"
+        using var emulator = await Run(/*lang=bmasm*/ $@"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$50        ; cache write, one-byte cycling
@@ -477,7 +477,7 @@ public class FxModes
     [DataRow(true, 2)]
     public async Task OneByteCycling_PolygonDataRead_MovesTheCache(bool twoByte, int after)
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$12        ; one-byte cycling, polygon filler
@@ -495,7 +495,7 @@ public class FxModes
     [TestMethod]
     public async Task OneByteCycling_PolygonDataRead_TwoByte_Toggles()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$12
@@ -515,7 +515,7 @@ public class FxModes
     [TestMethod]
     public async Task OneByteCycling_PolygonDataRead_TwoByte_FxFixed_MovesOn()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$12
@@ -588,7 +588,7 @@ public class FxModes
     [DataRow(0x84, 0xf7, 1, 0xa7)]
     public async Task TransparentWrites(int fxCtrl, int value, int nibble, int expected)
     {
-        using var emulator = await Run($@"
+        using var emulator = await Run(/*lang=bmasm*/ $@"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #{fxCtrl}
@@ -609,7 +609,7 @@ public class FxModes
     [TestMethod]
     public async Task FxWrites_NotForThePalette()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$94        ; transparent, one-byte cycling, 4-bit
@@ -632,7 +632,7 @@ public class FxModes
     [TestMethod]
     public async Task FxCtrl_ReadsBack_With16BitHop()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$0a        ; 16-bit hop, polygon filler
@@ -649,7 +649,7 @@ public class FxModes
     [TestMethod]
     public async Task CacheFill_4Bit_FromTheIndex()
     {
-        using var emulator = await Run(@"
+        using var emulator = await Run(/*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #$24        ; cache fill, 4-bit

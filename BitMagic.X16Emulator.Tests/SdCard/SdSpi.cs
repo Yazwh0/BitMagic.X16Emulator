@@ -15,7 +15,7 @@ internal static class SdSpi
         string.Concat(bytes.Select(b => $"lda #${b:X2}\n jsr exchange\n"));
 
     // a step: clock out this many bytes with $FF, keeping what comes back
-    public static string Clock(int count) => $@"
+    public static string Clock(int count) => /*lang=bmasm*/ $@"
             lda #<{count}
             sta $24
             lda #>{count}
@@ -23,12 +23,12 @@ internal static class SdSpi
             jsr clock";
 
     // a step: turn on auto transmit, where reading SPI_DATA clocks out the next byte
-    public const string AutoTx = @"
+    public const string AutoTx = /*lang=bmasm*/ @"
             lda #$05        ; select, auto transmit
             sta SPI_CTRL";
 
     // a step: read SPI_DATA this many times (with auto transmit on), keeping each byte
-    public static string AutoRead(int count) => $@"
+    public static string AutoRead(int count) => /*lang=bmasm*/ $@"
             lda #<{count}
             sta $24
             lda #>{count}

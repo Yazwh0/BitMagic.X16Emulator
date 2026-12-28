@@ -9,6 +9,8 @@ public static class X16EmulatorSerilizer
     {
         var toReturn = new EmulatorState();
         toReturn.State = emulator.State;
+        toReturn.CpuName = emulator.Cpu.Name;
+        toReturn.Cpu = emulator.Cpu.StateData.ToArray();
 
         toReturn.Ram = emulator.Memory.ToArray();
         toReturn.BankedRam = emulator.RamBank.ToArray();
@@ -42,7 +44,13 @@ public static class X16EmulatorSerilizer
         if (state == null)
             throw new Exception("could not deserialize state");
 
+        // before the registers were moved out of State there was no Cpu
+        if (state.CpuName != emulator.Cpu.Name || state.Cpu.Length != emulator.Cpu.StateData.Length)
+            throw new Exception(state.CpuName == "" ? "the state is from an older version of the emulator" : $"the state is from a {state.CpuName}, this emulator has a {emulator.Cpu.Name}");
+
         emulator.SetState(state.State);
+
+        CopyData(state.Cpu, emulator.Cpu.StateData);
 
         CopyData(state.Ram, emulator.Memory);
         CopyData(state.BankedRam, emulator.RamBank);
@@ -75,6 +83,8 @@ public static class X16EmulatorSerilizer
 internal class EmulatorState
 {
     public CpuState State { get; set; }
+    public string CpuName { get; set; } = "";
+    public byte[] Cpu { get; set; } = Array.Empty<byte>();
     public byte[] Ram { get; set; } = Array.Empty<byte>();
     public byte[] BankedRom { get; set; } = Array.Empty<byte>();
     public byte[] BankedRam { get; set; } = Array.Empty<byte>();

@@ -1622,7 +1622,7 @@ vera_port_access macro port, doublestep, write_value
         jz no_read_breakpoint
         pop rsi
         pop rax									; pull the return address off
-        jmp next_opcode
+        jmp abandon_instruction
 
         no_read_breakpoint:
     endif
@@ -1656,14 +1656,9 @@ vera_port_access macro port, doublestep, write_value
         ; breaking so reverse the change in RAM
         mov byte ptr [rsi + rbx], r12b
 
-        ; and the clock, pre_write_check moved it on to the write cycle. The instruction's cpu_history entry has the
-        ; clock it started on (cpu_history.clock, offset 16, the struct is declared after this file is included)
-        mov rax, [rdx].state.debug_pos
-        mov r14, qword ptr [rax + 16]
-
         pop rsi
         pop rax									; pull the return address off
-        jmp next_opcode
+        jmp abandon_instruction
 
         no_write_breakpoint:
         mov rdi, port_address					; restore rdi back to the address

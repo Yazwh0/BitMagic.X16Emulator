@@ -12,7 +12,7 @@ namespace BitMagic.X16Emulator.TestHelper;
 public static class X16TestTemplate
 {
     internal static Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger) =>
-        CsasmEngine.CreateEngine().ProcessFile(source, filename, options, logger);
+        CsasmEngine.CreateEngine(source.Content).ProcessFile(source, filename, options, logger);
 
     /// <summary>
     /// Writes the files to a new folder and runs the template engine on the main one, so it

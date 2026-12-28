@@ -413,6 +413,8 @@ public class StillFrames
                 "Scale_x" => $"{i.Name}: {(uint)i.Value! ^ (emulator.State.Buffer_Render_Position & 0x800) << 16}",
                 _ => $"{i.Name}: {i.Value}"
             })
+            .Concat(emulator.Cpu.Registers.Select(i => $"{i.Name}: {i.Get()}"))
+            .Append($"Flags: {emulator.Cpu.FlagsText()}")
             .ToList();
     }
 

@@ -61,4 +61,66 @@ public class StructLayout
 
     [TestMethod]
     public void CpuState_LayoutIsSequentialAndPacked() => AssertSequentialPacked<Emulator.CpuState>();
+
+    [TestMethod]
+    public void Registers65c02_LayoutIsSequentialAndPacked() => AssertSequentialPacked<Cpu65c02.Registers65c02>();
+
+    // the tests above check C# against itself, these check it against the structs in the core's source
+    [TestMethod]
+    public void CpuState_MatchesTheCore() => AssertMatchesCore<Emulator.CpuState>("State.asm", "state");
+
+    [TestMethod]
+    public void Registers65c02_MatchesTheCore() => AssertMatchesCore<Cpu65c02.Registers65c02>("Cpu_65c02_State.asm", "cpu_65c02");
+
+    [TestMethod]
+    public void EmulatorHistory_MatchesTheCore() => AssertMatchesCore<EmulatorHistory>("Core.asm", "cpu_history");
+
+    // EmulatorCore.h only has the start of the state, up to memory, which the YM2151's wrapper writes through
+    [TestMethod]
+    public void CpuState_MatchesTheWrapper()
+    {
+        var header = File.ReadAllText(Path.Combine(CoreFolder(), "EmulatorCore.h"));
+        var start = header.IndexOf("struct state", StringComparison.Ordinal);
+        var end = header.IndexOf("int8_t* memory;", start, StringComparison.Ordinal);
+
+        var size = header[(header.IndexOf('{', start) + 1)..end].Split('\n')
+            .Select(i => i.Split("//")[0].Trim())
+            .Where(i => i != "")
+            .Sum(i => i.Contains("32_t ") ? 4 : 8);     // the rest are pointers and __int64
+
+        Assert.AreEqual(Marshal.OffsetOf<Emulator.CpuState>(nameof(Emulator.CpuState.MemoryPtr)).ToInt64(), size);
+    }
+
+    private static readonly Dictionary<string, int> _asmSizes = new() { ["qword"] = 8, ["dword"] = 4, ["word"] = 2, ["byte"] = 1 };
+
+    // names differ, so it's where each field starts that has to match. C# can have more, for an array written as fields
+    private static void AssertMatchesCore<T>(string file, string name) where T : struct
+    {
+        var offsets = typeof(T).GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Select(i => Marshal.OffsetOf<T>(i.Name).ToInt64())
+            .ToHashSet();
+
+        long offset = 0;
+        var inStruct = false;
+        foreach (var line in File.ReadLines(Path.Combine(CoreFolder(), file)).Select(i => i.Split(';')[0].Trim()))
+        {
+            if (line.Equals($"{name} struct", StringComparison.OrdinalIgnoreCase))
+                inStruct = true;
+            else if (line.Equals($"{name} ends", StringComparison.OrdinalIgnoreCase))
+                break;
+            else if (inStruct && line != "")
+            {
+                var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                Assert.IsTrue(offsets.Contains(offset), $"{name}.{parts[0]} is at {offset}, {typeof(T).Name} has no field there.");
+
+                var count = parts.Length > 3 && parts[3] == "dup" ? int.Parse(parts[2]) : 1;
+                offset += _asmSizes[parts[1].ToLowerInvariant()] * count;
+            }
+        }
+
+        Assert.AreEqual(offset, Marshal.SizeOf<T>(), $"{typeof(T).Name} and {name} are different sizes.");
+    }
+
+    private static string CoreFolder([System.Runtime.CompilerServices.CallerFilePath] string path = "") =>
+        Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "X16Emulator", "EmulatorCore");
 }

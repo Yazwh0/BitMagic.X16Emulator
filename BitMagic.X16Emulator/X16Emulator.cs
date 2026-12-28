@@ -628,6 +628,14 @@ public class Emulator : IDisposable
 
         public ulong CurrentBankAddress = 0;
 
+        // The CPU: its state (EmulatorCpu), then its routines, which the core sets from Cpu_Type
+        public ulong CpuPtr = 0;
+        public ulong Cpu_Load = 0;
+        public ulong Cpu_Save = 0;
+        public ulong Cpu_Step = 0;
+        public ulong Cpu_Irq = 0;
+        public ulong Cpu_Nmi = 0;
+
         public ulong VramPtr = 0;
         public ulong VramBreakpointPtr = 0;
         public ulong PalettePtr = 0;
@@ -843,21 +851,9 @@ public class Emulator : IDisposable
 
         public uint DebugSprites = 0;
         public uint EnableWifi = 0; // State.asm: emable_wifi -- default off; set Emulator.EnableWifi = true before the first Emulate() to enable the UART/WiFi card
+        public uint Cpu_Type = 0;   // which CPU, EmulatorCpu.CoreType
 
-        public ushort Pc = 0;
-        public ushort StackPointer = 0x1fd; // apparently
-
-        public byte A = 0;
-        public byte X = 0;
-        public byte Y = 0;
-
-        public byte Decimal = 0;
-        public byte BreakFlag = 0;
-        public byte Overflow = 0;
-        public byte Negative = 0;
-        public byte Carry = 0;
-        public byte Zero = 0;
-        public byte InterruptDisable = 0;
+        public ushort Spacer_Cpu = 0; // keeps the fields after it aligned as they were
 
         public byte Smc_Nmi_Request = 0;
         //public byte Interrupt = 0; // used for flags
@@ -1218,20 +1214,28 @@ public class Emulator : IDisposable
         SetRtc(time);
     }
 
-    public byte A { get => _state.A; set => _state.A = value; }
-    public byte X { get => _state.X; set => _state.X = value; }
-    public byte Y { get => _state.Y; set => _state.Y = value; }
-    public ushort Pc { get => _state.Pc; set => _state.Pc = value; }
-    public ushort StackPointer { get => _state.StackPointer; set => _state.StackPointer = value; }
+    private EmulatorCpu _cpu;
+
+    /// <summary>
+    /// The CPU, with its registers and flags as lists for anything that shouldn't depend on which it is. The properties
+    /// below are the ones every 6502 has.
+    /// </summary>
+    public EmulatorCpu Cpu => _cpu;
+
+    public byte A { get => (byte)_cpu.A; set => _cpu.A = value; }
+    public byte X { get => (byte)_cpu.X; set => _cpu.X = value; }
+    public byte Y { get => (byte)_cpu.Y; set => _cpu.Y = value; }
+    public ushort Pc { get => (ushort)_cpu.Pc; set => _cpu.Pc = value; }
+    public ushort StackPointer { get => (ushort)_cpu.StackPointer; set => _cpu.StackPointer = value; }
     public ulong Clock { get => _state.Clock; set => _state.Clock = value; }
     public ulong ClockUart { get => _state.ClockUart; set => _state.ClockUart = value; }
-    public bool Carry { get => _state.Carry != 0; set => _state.Carry = (byte)(value ? 0x01 : 0x00); }
-    public bool Zero { get => _state.Zero != 0; set => _state.Zero = (byte)(value ? 0x01 : 0x00); }
-    public bool InterruptDisable { get => _state.InterruptDisable != 0; set => _state.InterruptDisable = (byte)(value ? 0x01 : 0x00); }
-    public bool Decimal { get => _state.Decimal != 0; set => _state.Decimal = (byte)(value ? 0x01 : 0x00); }
-    public bool BreakFlag { get => _state.BreakFlag != 0; set => _state.BreakFlag = (byte)(value ? 0x01 : 0x00); }
-    public bool Overflow { get => _state.Overflow != 0; set => _state.Overflow = (byte)(value ? 0x01 : 0x00); }
-    public bool Negative { get => _state.Negative != 0; set => _state.Negative = (byte)(value ? 0x01 : 0x00); }
+    public bool Carry { get => _cpu.Carry; set => _cpu.Carry = value; }
+    public bool Zero { get => _cpu.Zero; set => _cpu.Zero = value; }
+    public bool InterruptDisable { get => _cpu.InterruptDisable; set => _cpu.InterruptDisable = value; }
+    public bool Decimal { get => _cpu.Decimal; set => _cpu.Decimal = value; }
+    public bool BreakFlag { get => _cpu.Break; set => _cpu.Break = value; }
+    public bool Overflow { get => _cpu.Overflow; set => _cpu.Overflow = value; }
+    public bool Negative { get => _cpu.Negative; set => _cpu.Negative = value; }
     public bool Interrupt { get => (_state.Interrupt_Hit & _state.Interrupt_Mask) != 0; } // set => _state.Interrupt_Hit = (byte)(value ? 0x01 : 0x00); }
 
     public InterruptSource InterruptHit { get => (InterruptSource)_state.Interrupt_Hit; set => _state.Interrupt_Hit = (uint)value; }
@@ -1542,6 +1546,8 @@ public class Emulator : IDisposable
 
         _state = new CpuState();
 
+        _cpu = EmulatorCpu.Create(Options.Cpu);
+
         _state.HistoryLogMask = (uint)(Options.HistorySize * 32 - 1);
 
         // zeroed by the allocator: the OS hands out big blocks already cleared, so it's much quicker than clearing them here
@@ -1744,6 +1750,9 @@ public class Emulator : IDisposable
         // restore a deserialized CpuState) can't leave it pointing at another process's memory.
         _state.SdCardPtr = SdCard?.MemoryPtr ?? 0;
         _state.VeraFlashPtr = _veraFlash_ptr;
+
+        _state.CpuPtr = _cpu.StatePtr;
+        _state.Cpu_Type = _cpu.CoreType;
 
         // always set, so it never changes under a running core: OnFrameDone does nothing when there's no handler
         unsafe { _state.FrameDone = (ulong)(delegate* unmanaged<void>)&OnFrameDone; }
@@ -1998,6 +2007,7 @@ public class Emulator : IDisposable
     // the names are used for the files in a saved snapshot (SavedStateFile), so don't change them.
     private (string Name, ulong Ptr, int Size)[] SavedBuffers() =>
     [
+        (_cpu.StateName, _cpu.StatePtr, _cpu.StateData.Length),
         ("ram", _memory_ptr_rounded, RamSize),
         ("banked_ram", _ram_ptr_rounded, BankedRamSize),
         ("vram", _vram_ptr, VramSize),
@@ -2031,6 +2041,7 @@ public class Emulator : IDisposable
         return new()
         {
             State = _state,
+            Pc = Pc,
             BufferNames = buffers.Select(i => i.Name).ToArray(),
             Buffers = buffers.Select(i => new Span<byte>((void*)i.Ptr, i.Size).ToArray()).ToArray()
         };
@@ -2055,6 +2066,12 @@ public class Emulator : IDisposable
         {
             if (saved.BufferNames.Length == buffers.Length && saved.BufferNames[i] != buffers[i].Name)
             {
+                if (buffers[i].Name == _cpu.StateName)
+                {
+                    error = $"The snapshot is from an X16 with a different CPU, this one has a {_cpu.Name}.";
+                    return false;
+                }
+
                 error = $"The snapshot's memory areas don't match this emulator's ({saved.BufferNames[i]} where {buffers[i].Name} was expected).";
                 return false;
             }
@@ -2168,6 +2185,9 @@ public class Emulator : IDisposable
         _state.InitialStartup = 1;
     }
 
+    /// <summary>
+    /// Changes the options before the emulator is started.
+    /// </summary>
     public unsafe void SetOptions(EmulatorOptions options)
     {
         var oldOptions = Options;
@@ -2178,6 +2198,16 @@ public class Emulator : IDisposable
         WindowPosition = options.WindowPosition;
         MuteAudio = options.MuteAudio;
         HotKeys = options.HotKeys;
+
+        // it's still before anything has run, so there are no registers to keep
+        if (!string.Equals(_cpu.Name, options.Cpu, StringComparison.OrdinalIgnoreCase))
+        {
+            var cpu = EmulatorCpu.Create(options.Cpu);
+            _cpu.Free();
+            _cpu = cpu;
+            _state.CpuPtr = _cpu.StatePtr;
+            _state.Cpu_Type = _cpu.CoreType;
+        }
 
         if (oldOptions.HistorySize != options.HistorySize)
         {
@@ -2242,6 +2272,7 @@ public class Emulator : IDisposable
             _state.Uart = null;
         }
 
+        _cpu.Free();
         NativeMemory.Free((void*)_memory_ptr);
         NativeMemory.Free((void*)_rom_ptr);
         NativeMemory.Free((void*)_ram_ptr);
@@ -2276,6 +2307,9 @@ public class Emulator : IDisposable
 
 public class EmulatorOptions
 {
+    /// <summary>The CPU, by its ICpu.Name. See EmulatorCpu.Names for the ones there are.</summary>
+    public string Cpu { get; set; } = Cpu65c02.Name65c02;
+
     public int HistorySize { get; set; } = 0x80000;
     public double WindowScale { get; set; } = 1;
     public (int X, int Y)? WindowPosition { get; set; } = null;

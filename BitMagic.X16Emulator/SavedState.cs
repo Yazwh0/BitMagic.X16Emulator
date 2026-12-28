@@ -22,7 +22,7 @@ public class SavedState
 
     public ulong Clock => State.Clock;
     public uint Frame => State.Frame_Count;
-    public ushort Pc => State.Pc;
+    public ushort Pc { get; init; }
 
     public long Size => Buffers.Sum(i => (long)i.Length);
 }

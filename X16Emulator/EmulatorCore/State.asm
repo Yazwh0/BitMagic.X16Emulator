@@ -51,7 +51,7 @@ state struct
 	clock_uart				qword ?
 
 	; arrays
-	memory_ptr				qword ?
+	memory_ptr				qword ?			; the C part (EmulatorCore.h) has everything up to here
 	rom_ptr					qword ?
 	rambank_ptr				qword ?
 	display_ptr				qword ?
@@ -75,6 +75,15 @@ state struct
 	beam_breakpoint_ptr		qword ?
 
 	current_bank_address	qword ?
+
+	; The CPU: its state (eg Cpu_65c02_State.asm), then its routines, which are set from cpu_type each time the core is
+	; entered. See Cpu.asm
+	cpu_ptr					qword ?
+	cpu_load				qword ?
+	cpu_save				qword ?
+	cpu_step				qword ?
+	cpu_irq					qword ?
+	cpu_nmi					qword ?
 
 	; Vera
 	vram_ptr				qword ?
@@ -299,21 +308,10 @@ state struct
 
 	debug_sprites			dword ?
 	emable_wifi				dword ?
+	cpu_type				dword ?		; which CPU, CPU_TYPE_65C02 and so on. It doesn't change once the emulator has started
 
-	register_pc				word ?
-	stackpointer			word ?
-
-	register_a				byte ?
-	register_x				byte ?
-	register_y				byte ?
-
-	flags_decimal			byte ?
-	flags_break				byte ?
-	flags_overflow			byte ?
-	flags_negative			byte ?
-	flags_carry				byte ?
-	flags_zero				byte ?
-	flags_interruptDisable	byte ?
+	; keeps the fields after it where they were, so they're aligned as they were. Free to use
+	spacer_cpu				word ?
 
 	smc_nmi_request			byte ?	; set from outside the core to have the smc pulse nmi, eg the window's nmi button
 	;interrupt				byte ?	; used for flags

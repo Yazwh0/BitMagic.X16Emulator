@@ -9,9 +9,7 @@ public class Scanline
     [TestMethod]
     public async Task Read()
     {
-        using var emulator = new Emulator();
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -25,8 +23,8 @@ public class Scanline
                 lda SCANLINE_L
                 ldx IEN
                 stp
-                ",
-        emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         Assert.IsTrue(emulator.A == 51);
         Assert.IsTrue(emulator.X == 2);     // just line interrupt
@@ -35,9 +33,7 @@ public class Scanline
     [TestMethod]
     public async Task Read_SecondHalf()
     {
-        using var emulator = new Emulator();
-
-        var (_, snapshot) = await X16TestHelper.EmulateChanges(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -50,8 +46,8 @@ public class Scanline
                 lda SCANLINE_L
                 ldx IEN
                 stp
-                ",
-        emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         emulator.DisplayState();
 

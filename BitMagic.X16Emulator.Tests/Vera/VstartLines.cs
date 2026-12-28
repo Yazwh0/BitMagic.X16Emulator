@@ -27,9 +27,7 @@ public class VstartLines
     [DataRow(10, 200)]     // more than 1, lines skipped
     public async Task Layer0(int vstart, int vscale)
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -84,8 +82,8 @@ public class VstartLines
                     sta ISR     ; clear interrupt and wait for second frame
                     wai
 
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         var colours = emulator.Palette.Slice(FirstColour, BitmapLines).ToArray();
         Assert.AreEqual(BitmapLines, colours.Distinct().Count(), "The bitmap's colours need to be different to tell its lines apart.");

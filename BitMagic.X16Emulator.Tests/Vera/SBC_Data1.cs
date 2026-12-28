@@ -8,21 +8,22 @@ public class SBC_Data1
     [TestMethod]
     public async Task Abs_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc DATA1
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -37,21 +38,22 @@ public class SBC_Data1
     [TestMethod]
     public async Task Abs_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc DATA1
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -66,22 +68,23 @@ public class SBC_Data1
     [TestMethod]
     public async Task AbsX_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.X = 0x24;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc $9f00, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.X = 0x24;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -96,22 +99,23 @@ public class SBC_Data1
     [TestMethod]
     public async Task AbsX_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.X = 0x24;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc $9f00, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.X = 0x24;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -127,22 +131,23 @@ public class SBC_Data1
     [TestMethod]
     public async Task AbsY_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.Y = 0x24;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc $9f00, y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.Y = 0x24;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -157,22 +162,23 @@ public class SBC_Data1
     [TestMethod]
     public async Task AbsY_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xee;
-        emulator.Y = 0x24;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc $9f00, y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xee;
+                e.Y = 0x24;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -187,23 +193,24 @@ public class SBC_Data1
     [TestMethod]
     public async Task Ind_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x24;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($10)
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x24;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -218,23 +225,24 @@ public class SBC_Data1
     [TestMethod]
     public async Task Ind_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x24;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($10)
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x24;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -249,24 +257,25 @@ public class SBC_Data1
     [TestMethod]
     public async Task IndX_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x24;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.X = 0x10;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($0, x)
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x24;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.X = 0x10;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -281,24 +290,25 @@ public class SBC_Data1
     [TestMethod]
     public async Task IndX_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x24;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.X = 0x10;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($0, x)
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x24;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.X = 0x10;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -314,24 +324,25 @@ public class SBC_Data1
     [TestMethod]
     public async Task IndY_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x14;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.Y = 0x10;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($10), y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x14;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.Y = 0x10;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 
@@ -346,24 +357,25 @@ public class SBC_Data1
     [TestMethod]
     public async Task IndY_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0x01;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Memory[0x10] = 0x14;
-        emulator.Memory[0x11] = 0x9f;
-        emulator.A = 0xee;
-        emulator.Y = 0x10;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sbc ($10), y
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0x01;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Memory[0x10] = 0x14;
+                e.Memory[0x11] = 0x9f;
+                e.A = 0xee;
+                e.Y = 0x10;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0xec);
 

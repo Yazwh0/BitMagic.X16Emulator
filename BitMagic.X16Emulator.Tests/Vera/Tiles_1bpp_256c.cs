@@ -8,9 +8,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_8x8_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                      .machine CommanderX16R40
                 .org $801
 
@@ -137,8 +135,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x8_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x8_256c_normal.png");
@@ -147,9 +145,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_8x8_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -276,8 +272,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x8_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x8_256c_normal.png");
@@ -286,9 +282,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_8x16_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -434,8 +428,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x16_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x16_256c_normal.png");
@@ -444,9 +438,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_8x16_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -592,8 +584,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x16_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x16_256c_normal.png");
@@ -602,9 +594,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_16x8_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -755,8 +745,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x8_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x8_256c_normal.png");
@@ -765,9 +755,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_16x8_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -918,8 +906,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x8_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x8_256c_normal.png");
@@ -928,9 +916,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_16x16_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -1122,8 +1108,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x16_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x16_256c_normal.png");
@@ -1132,9 +1118,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Normal_16x16_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -1326,8 +1310,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x16_256c_normal.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x16_256c_normal.png");
@@ -1336,9 +1320,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_8x8_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                      .machine CommanderX16R40
                 .org $801
 
@@ -1470,8 +1452,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x8_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x8_256c_shifted.png");
@@ -1480,9 +1462,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_8x8_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -1614,8 +1594,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x8_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x8_256c_shifted.png");
@@ -1624,9 +1604,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_8x16_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -1777,8 +1755,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_8x16_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_8x16_256c_shifted.png");
@@ -1787,9 +1765,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_8x16_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -1940,8 +1916,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_8x16_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_8x16_256c_shifted.png");
@@ -1950,9 +1926,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_16x8_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -2108,8 +2082,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x8_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x8_256c_shifted.png");
@@ -2118,9 +2092,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_16x8_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -2276,8 +2248,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x8_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x8_256c_shifted.png");
@@ -2287,9 +2259,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_16x16_Layer0()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -2486,8 +2456,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l0_16x16_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l0_16x16_256c_shifted.png");
@@ -2496,9 +2466,7 @@ public class Tiles_1Bpp_265C
     [TestMethod]
     public async Task Shifted_16x16_Layer1()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $801
 
@@ -2695,8 +2663,8 @@ public class Tiles_1Bpp_265C
                     bne new_line
                     rts
                 .endproc
-                ",
-                emulator);
+                ").Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\tile_1bpp_l1_16x16_256c_shifted.png");
         emulator.CompareImage(@"Vera\Images\tile_1bpp_l1_16x16_256c_shifted.png");

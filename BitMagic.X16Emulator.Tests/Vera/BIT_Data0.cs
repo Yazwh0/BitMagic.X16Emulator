@@ -8,20 +8,21 @@ public class BIT_Data0
     [TestMethod]
     public async Task Read_Data0_Abs_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0002] = 0xff;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bit DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0002] = 0xff;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Negative);
 
@@ -36,20 +37,21 @@ public class BIT_Data0
     [TestMethod]
     public async Task Read_Data0_Abs_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 1;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bit DATA0
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 1;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Negative);
 
@@ -64,21 +66,22 @@ public class BIT_Data0
     [TestMethod]
     public async Task Read_Data0_AbsX_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0002] = 0xff;
-        emulator.A = 0xff;
-        emulator.X = 0x23;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bit $9f00, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0002] = 0xff;
+                e.A = 0xff;
+                e.X = 0x23;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Negative);
 
@@ -93,21 +96,22 @@ public class BIT_Data0
     [TestMethod]
     public async Task Read_Data0_AbsX_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data0_Step = 1;
-        emulator.Vera.Data0_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.A = 0xff;
-        emulator.X = 0x23;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 bit $9f00, x
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 1;
+                e.Vera.Data0_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.A = 0xff;
+                e.X = 0x23;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Negative);
 

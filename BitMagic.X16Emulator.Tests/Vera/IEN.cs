@@ -8,16 +8,14 @@ public class Ien
     [TestMethod]
     public async Task Set_Vsync()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x01)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(false, emulator.Vera.Interrupt_Line);
@@ -31,16 +29,14 @@ public class Ien
     [TestMethod]
     public async Task Set_Line()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x02)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line);
@@ -54,16 +50,14 @@ public class Ien
     [TestMethod]
     public async Task Set_SpCol()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x04;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x04)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(false, emulator.Vera.Interrupt_Line);
@@ -77,17 +71,18 @@ public class Ien
     [TestMethod]
     public async Task Set_AFlow()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x08;
-        emulator.InterruptDisable = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0x08;
+                e.InterruptDisable = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(false, emulator.Vera.Interrupt_Line);
@@ -101,16 +96,14 @@ public class Ien
     [TestMethod]
     public async Task Set_HighLineBit()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x80;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x80)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(false, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(false, emulator.Vera.Interrupt_Line);
@@ -124,17 +117,18 @@ public class Ien
     [TestMethod]
     public async Task Set_All()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-        emulator.InterruptDisable = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0xff;
+                e.InterruptDisable = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(true, emulator.Vera.Interrupt_VSync);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line);
@@ -148,16 +142,14 @@ public class Ien
     [TestMethod]
     public async Task Set_IrqLine()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IRQLINE_L
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x0ff, emulator.Vera.Interrupt_LineNum);
 
@@ -167,18 +159,19 @@ public class Ien
     [TestMethod]
     public async Task Set_IrqLineFull()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-        emulator.X = 0x80;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta IRQLINE_L
                 stx IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.A = 0xff;
+                e.X = 0x80;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x1ff, emulator.Vera.Interrupt_LineNum);
 

@@ -8,16 +8,14 @@ public class Layer1
     [TestMethod]
     public async Task Config_ColourDepth()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x03;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_CONFIG
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x03)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x03, emulator.Vera.Layer1_ColourDepth);
         Assert.AreEqual(false, emulator.Vera.Layer1_BitMapMode);
@@ -34,16 +32,14 @@ public class Layer1
     [TestMethod]
     public async Task Config_BitmapMode()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x04;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_CONFIG
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x04)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Layer1_ColourDepth);
         Assert.AreEqual(true, emulator.Vera.Layer1_BitMapMode);
@@ -60,16 +56,14 @@ public class Layer1
     [TestMethod]
     public async Task Config_MapWidth()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x30;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_CONFIG
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x30)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Layer1_ColourDepth);
         Assert.AreEqual(false, emulator.Vera.Layer1_BitMapMode);
@@ -86,16 +80,14 @@ public class Layer1
     [TestMethod]
     public async Task Config_MapHeight()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xc0;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_CONFIG
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xc0)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Layer1_ColourDepth);
         Assert.AreEqual(false, emulator.Vera.Layer1_BitMapMode);
@@ -112,16 +104,14 @@ public class Layer1
     [TestMethod]
     public async Task Config_All()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_CONFIG
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x03, emulator.Vera.Layer1_ColourDepth);
         Assert.AreEqual(true, emulator.Vera.Layer1_BitMapMode);
@@ -138,16 +128,14 @@ public class Layer1
     [TestMethod]
     public async Task MapBase()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_MAPBASE
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((UInt32)0x1fe00, emulator.Vera.Layer1_MapAddress);
 
@@ -157,16 +145,14 @@ public class Layer1
     [TestMethod]
     public async Task TileWidth()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x01;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_TILEBASE
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x01)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x01, emulator.Vera.Layer1_TileWidth);
         Assert.AreEqual(0x00, emulator.Vera.Layer1_TileHeight);
@@ -182,16 +168,14 @@ public class Layer1
     [TestMethod]
     public async Task TileHeight()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0x02;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_TILEBASE
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0x02)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Layer1_TileWidth);
         Assert.AreEqual(0x01, emulator.Vera.Layer1_TileHeight);
@@ -208,16 +192,14 @@ public class Layer1
     [TestMethod]
     public async Task TileAddress()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xfc;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_TILEBASE
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xfc)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x00, emulator.Vera.Layer1_TileWidth);
         Assert.AreEqual(0x00, emulator.Vera.Layer1_TileHeight);
@@ -230,16 +212,14 @@ public class Layer1
     [TestMethod]
     public async Task TileAll()
     {
-        using var emulator = new Emulator();
-
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_TILEBASE
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.A = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x01, emulator.Vera.Layer1_TileWidth);
         Assert.AreEqual(0x01, emulator.Vera.Layer1_TileHeight);
@@ -251,17 +231,18 @@ public class Layer1
     [TestMethod]
     public async Task HScroll_L()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Layer1_HScroll = 0xf00;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_HSCROLL_L
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Layer1_HScroll = 0xf00;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfff, emulator.Vera.Layer1_HScroll);
 
@@ -271,17 +252,18 @@ public class Layer1
     [TestMethod]
     public async Task HScroll_H()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Layer1_HScroll = 0x0ff;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_HSCROLL_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Layer1_HScroll = 0x0ff;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfff, emulator.Vera.Layer1_HScroll);
 
@@ -291,17 +273,18 @@ public class Layer1
     [TestMethod]
     public async Task VScroll_L()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Layer1_VScroll = 0xf00;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_VSCROLL_L
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Layer1_VScroll = 0xf00;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfff, emulator.Vera.Layer1_VScroll);
 
@@ -311,17 +294,18 @@ public class Layer1
     [TestMethod]
     public async Task VScroll_H()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Layer1_VScroll = 0x0ff;
-        emulator.A = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sta L1_VSCROLL_H
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Layer1_VScroll = 0x0ff;
+                e.A = 0xff;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xfff, emulator.Vera.Layer1_VScroll);
 

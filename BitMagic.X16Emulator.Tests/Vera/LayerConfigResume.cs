@@ -15,9 +15,7 @@ public class LayerConfigResume
     [DataRow(0x08, 0xf1)]
     public async Task ConfigKeptAfterResume(int l0Config, int l1Config)
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 lda #{l0Config}
@@ -25,8 +23,8 @@ public class LayerConfigResume
                 lda #{l1Config}
                 sta L1_CONFIG
                 stp
-                stp",
-                emulator);
+                stp").Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 
@@ -42,9 +40,7 @@ public class LayerConfigResume
     [TestMethod]
     public async Task Layer0RendererAfterResume()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -93,8 +89,8 @@ public class LayerConfigResume
                     sta ISR         ; clear interrupt and wait for second frame
                     wai
 
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         emulator.EmulateWithTimeout();
 

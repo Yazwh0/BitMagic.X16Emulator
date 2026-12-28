@@ -30,13 +30,17 @@ public class FrameDone
     [TestMethod]
     public async Task Raised_Once_A_Frame()
     {
-        using var emulator = new Emulator();
         var frames = new List<uint>();
 
-        emulator.FrameDone += e => frames.Add(e.Vera.Frame_Count);
-        emulator.Vera.Frame_Count_Breakpoint = Frames;
-
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Program)
+            .Setup(e =>
+            {
+                e.FrameDone += done => frames.Add(done.Vera.Frame_Count);
+                e.Vera.Frame_Count_Breakpoint = Frames;
+            })
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.IsNull(emulator.FrameDoneError);
         CollectionAssert.AreEqual(Enumerable.Range(1, Frames).Select(i => (uint)i).ToList(), frames);
@@ -60,8 +64,8 @@ public class FrameDone
         plain.Vera.Frame_Count_Breakpoint = Frames;
         hooked.Vera.Frame_Count_Breakpoint = Frames;
 
-        await X16TestHelper.Emulate(Program, plain, expectedResult: Emulator.EmulatorResult.Breakpoint);
-        await X16TestHelper.Emulate(Program, hooked, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(plain);
+        await X16Test.Code(Program).Expect(Emulator.EmulatorResult.Breakpoint).Run(hooked);
 
         Assert.AreEqual(Frames, called);
         Assert.AreEqual(plain.Clock, hooked.Clock);
@@ -76,12 +80,15 @@ public class FrameDone
     [TestMethod]
     public async Task Exception_Is_Kept_Not_Thrown()
     {
-        using var emulator = new Emulator();
-
-        emulator.FrameDone += _ => throw new InvalidOperationException("from the handler");
-        emulator.Vera.Frame_Count_Breakpoint = 3;
-
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Program)
+            .Setup(e =>
+            {
+                e.FrameDone += _ => throw new InvalidOperationException("from the handler");
+                e.Vera.Frame_Count_Breakpoint = 3;
+            })
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual("from the handler", emulator.FrameDoneError?.Message);
         Assert.AreEqual(3u, emulator.Vera.Frame_Count);
@@ -90,10 +97,11 @@ public class FrameDone
     [TestMethod]
     public async Task No_Handler_Still_Runs()
     {
-        using var emulator = new Emulator();
-        emulator.Vera.Frame_Count_Breakpoint = Frames;
-
-        await X16TestHelper.Emulate(Program, emulator, expectedResult: Emulator.EmulatorResult.Breakpoint);
+        using var run = await X16Test.Code(Program)
+            .Setup(e => e.Vera.Frame_Count_Breakpoint = Frames)
+            .Expect(Emulator.EmulatorResult.Breakpoint)
+            .Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual((uint)Frames, emulator.Vera.Frame_Count);
     }

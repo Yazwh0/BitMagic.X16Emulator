@@ -8,11 +8,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Normal()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -76,7 +72,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
         
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64.png");
 
@@ -86,11 +85,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Normal_Hflip()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -154,7 +149,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_hflip.png");
 
@@ -164,11 +162,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Normal_Vflip()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -232,7 +226,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_vflip.png");
 
@@ -242,11 +239,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Normal_HVflip()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -310,7 +303,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_hvflip.png");
 
@@ -320,11 +316,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Disabeled()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -388,7 +380,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_disabled.png");
 
@@ -398,11 +393,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task DisabeledMidway()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -477,7 +468,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_disabledmidway.png");
 
@@ -487,11 +481,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task EnabledMidway()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -566,7 +556,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_enabledmidway.png");
 
@@ -576,11 +569,7 @@ public class Sprites_8bpp_64x64
     [TestMethod]
     public async Task Vstart()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -654,7 +643,10 @@ public class Sprites_8bpp_64x64
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_vstart.png");
 

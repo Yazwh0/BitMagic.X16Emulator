@@ -76,15 +76,18 @@ public class WriteCycle
     [DataRow("inc $c000")]
     public async Task Clock_IsUnchanged(string write)
     {
-        using var emulator = new Emulator();
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x1fa00;
-
-        await X16TestHelper.Emulate($@"
+        using var run = await X16Test.Code($@"
             .machine CommanderX16R42
             .org $810
                 {write}
-                stp", emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x1fa00;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var cycles = write.StartsWith("sta") ? 4 : 6;
         emulator.AssertState(Pc: 0x814, Clock: (ulong)cycles);
@@ -110,12 +113,15 @@ public class WriteCycle
     // the first dot of the frame the background isn't black
     private static async Task<int> ChangeDot(string write)
     {
-        using var emulator = new Emulator();
-        emulator.InterruptMask = InterruptSource.None;
-        emulator.Vera.Data0_Step = 0;
-        emulator.Vera.Data0_Address = 0x1fa00;   // palette 0, green and blue
-
-        await X16TestHelper.Emulate(Program(write), emulator);
+        using var run = await X16Test.Code(Program(write))
+            .Setup(e =>
+            {
+                e.InterruptMask = InterruptSource.None;
+                e.Vera.Data0_Step = 0;
+                e.Vera.Data0_Address = 0x1fa00;   // palette 0, green and blue
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var display = emulator.Display;
         for (var i = 0; i < Emulator.BeamWidth * Emulator.BeamVsyncLine; i++)

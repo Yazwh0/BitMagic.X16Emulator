@@ -15,15 +15,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -39,8 +31,17 @@ public class Interrupt_Vsync
 
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(Pc: 0x901);
@@ -55,15 +56,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_Disabled()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -80,8 +73,17 @@ public class Interrupt_Vsync
 
                 stp
                 .org $900
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         emulator.AssertState(Pc: 0x821);
@@ -94,15 +96,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_Reset()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -120,8 +114,17 @@ public class Interrupt_Vsync
                 .org $900
                 lda #01
                 sta ISR
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(false, emulator.Vera.Interrupt_Vsync_Hit);
@@ -135,15 +138,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_SetIen()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -160,8 +155,17 @@ public class Interrupt_Vsync
                 stp
                 .org $900
                 stz IEN
-                stp",
-                emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
@@ -174,15 +178,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_SetIen_Return()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -200,8 +196,17 @@ public class Interrupt_Vsync
         .org $900
                 lda #$ab
                 stz IEN
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(0xab);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
@@ -214,15 +219,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_SetIen_Return_ReEnable()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #01
@@ -243,8 +240,17 @@ public class Interrupt_Vsync
         .org $900
                 lda #$ab
                 stz IEN
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(0xab);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
@@ -257,15 +263,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_OnlyOnce_Clear()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz $03
@@ -286,8 +284,17 @@ public class Interrupt_Vsync
                 lda #01
                 sta ISR
                 stz IEN
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x01, emulator.Memory[0x03]);
@@ -300,15 +307,7 @@ public class Interrupt_Vsync
     [TestMethod]
     public async Task Hit_Many()
     {
-        using var emulator = new Emulator();
-
-        emulator.InterruptHit = InterruptSource.None;
-        emulator.InterruptMask = InterruptSource.None;
-
-        emulator.RomBank[0x3ffe] = 0x00;
-        emulator.RomBank[0x3fff] = 0x09;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz $03
@@ -328,8 +327,17 @@ public class Interrupt_Vsync
                 lda #01
                 sta ISR
                 inc $03 
-                rti",
-                emulator);
+                rti")
+            .Setup(e =>
+            {
+                e.InterruptHit = InterruptSource.None;
+                e.InterruptMask = InterruptSource.None;
+
+                e.RomBank[0x3ffe] = 0x00;
+                e.RomBank[0x3fff] = 0x09;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         // emulation
         Assert.AreEqual(0x02, emulator.Memory[0x03]);

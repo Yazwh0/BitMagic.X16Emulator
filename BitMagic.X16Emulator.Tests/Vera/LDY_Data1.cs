@@ -8,20 +8,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step0()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 0;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 0;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -37,20 +38,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step1()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 1;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0001] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 1;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0001] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -65,20 +67,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step2()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 2;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0002] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 2;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0002] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -93,20 +96,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step3()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 4;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0004] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 4;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0004] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -121,20 +125,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step4()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 8;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0008] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 8;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0008] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -149,20 +154,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step5()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 16;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0010] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 16;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0010] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -177,20 +183,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step6()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 32;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0020] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 32;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0020] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -205,20 +212,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step7()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 64;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0040] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 64;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0040] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -233,20 +241,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step8()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 128;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0080] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 128;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0080] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -261,20 +270,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_Step9()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 256;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0100] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 256;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0100] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -289,20 +299,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepA()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 512;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0200] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 512;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0200] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -317,20 +328,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepB()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 40;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0028] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 40;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0028] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -345,20 +357,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepC()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 80;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0050] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 80;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0050] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -373,20 +386,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepD()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 160;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x00a0] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 160;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x00a0] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -401,20 +415,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepE()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 320;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0140] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 320;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0140] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 
@@ -429,20 +444,21 @@ public class LDY_Data1
     [TestMethod]
     public async Task Read_Data1_StepF()
     {
-        using var emulator = new Emulator();
-
-        emulator.Vera.Data1_Step = 640;
-        emulator.Vera.Data1_Address = 0x0000;
-        emulator.Vera.Vram[0x0000] = 0xee;
-        emulator.Vera.Vram[0x0280] = 0xff;
-        emulator.Vera.AddrSel = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             ldy DATA1
-            stp",
-                emulator);
+            stp")
+            .Setup(e =>
+            {
+                e.Vera.Data1_Step = 640;
+                e.Vera.Data1_Address = 0x0000;
+                e.Vera.Vram[0x0000] = 0xee;
+                e.Vera.Vram[0x0280] = 0xff;
+                e.Vera.AddrSel = true;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(Y: 0xee);
 

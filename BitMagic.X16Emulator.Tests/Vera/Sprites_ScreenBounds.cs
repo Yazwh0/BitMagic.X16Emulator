@@ -8,11 +8,7 @@ public class Sprites_ScreenBounds
     [TestMethod]
     public async Task AboveScreen()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -77,7 +73,10 @@ public class Sprites_ScreenBounds
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_abovescreen.png");
 
@@ -87,11 +86,7 @@ public class Sprites_ScreenBounds
     [TestMethod]
     public async Task LeftScreen()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -156,7 +151,10 @@ public class Sprites_ScreenBounds
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_leftscreen.png");
 
@@ -166,11 +164,7 @@ public class Sprites_ScreenBounds
     [TestMethod]
     public async Task AllOffLeftScreen()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -235,7 +229,10 @@ public class Sprites_ScreenBounds
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_alloffleftscreen.png");
 
@@ -245,11 +242,7 @@ public class Sprites_ScreenBounds
     [TestMethod]
     public async Task RightScreen()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -314,7 +307,10 @@ public class Sprites_ScreenBounds
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_rightscreen.png");
 
@@ -326,11 +322,7 @@ public class Sprites_ScreenBounds
     [TestMethod]
     public async Task AllOffRightScreen()
     {
-        using var emulator = new Emulator();
-
-        emulator.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0);
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R41
             .byte $0C, $08, $0A, $00, $9E, $20, $32, $30, $36, $34, $00, $00, $00, $00, $00
             .org $810
@@ -395,7 +387,10 @@ public class Sprites_ScreenBounds
                 wai
 
                 stp
-        ", emulator);
+        ")
+            .Setup(e => e.LoadSprite(@"Vera\Images\testsprite_8bpp_64x64.png", ImageHelper.ColourDepthSprite.Depth_8bpp, 64, 64, 0))
+            .Run();
+        var emulator = run.Emulator;
 
         //emulator.SaveDisplay(@"C:\Documents\Source\BitMagic\BitMagic.X16Emulator\BitMagic.X16Emulator.Tests\Vera\Images\sprites_8bpp_64x64_alloffrightscreen.png");
 

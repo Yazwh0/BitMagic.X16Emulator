@@ -22,7 +22,7 @@ public class VideoOutput
 
         // an 8bpp bitmap on layer 0, its first 16 lines colour 1, and a red border (colour 2). The frames are waited for
         // with the VSYNC interrupt, so this also checks it still happens with the output off.
-        await X16TestHelper.Emulate(@$"
+        await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -68,8 +68,7 @@ public class VideoOutput
                     sta ISR             ; clear interrupt and wait for second frame
                     wai
 
-                    stp",
-                emulator);
+                    stp").Run(emulator);
 
         return emulator;
     }
@@ -104,9 +103,7 @@ public class VideoOutput
     [TestMethod]
     public async Task OffMidFrame_OnlyThoseLinesBlack()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                     sei
@@ -162,8 +159,8 @@ public class VideoOutput
                     and #$01
                     beq vsync_2
 
-                    stp",
-                emulator);
+                    stp").Run();
+        var emulator = run.Emulator;
 
         var background = DisplayLayer(emulator, Background);
         var black = new PixelRgba(0, 0, 0, 0xff);

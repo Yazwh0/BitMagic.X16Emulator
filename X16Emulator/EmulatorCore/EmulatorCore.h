@@ -60,7 +60,7 @@ extern "C"
 		uint32_t initialised;
 		uint32_t blank;
 
-		__int64 wrapper_flags; // used by linux wrapper
+		__int64 wrapper_flags; // this emulator's ym_wrapper
 
 		uart* uart;
 		__int64 clock_uart;    // MUST match State.asm / CpuState.cs -- without it, `memory`

@@ -16,7 +16,9 @@ extern "C"
     void step_ym();
     void write_register_ym();
 
-    ym_wrapper* _ym;
+    // the YM2151 of the emulator running on this thread, for step_ym and write_register_ym, which the core calls with no
+    // arguments. each emulator's own is kept in its state's WrapperFlags.
+    static thread_local ym_wrapper* _ym = nullptr;
 
     int32_t fnEmulatorCode(void* state)
     {
@@ -26,13 +28,17 @@ extern "C"
 
         if (actState->initialised == 0)
         {
-            _ym = new ym_wrapper(actState);
+            actState->WrapperFlags = (int64_t)new ym_wrapper(actState);
             actState->GetTicks = &getTicks;
             actState->Sleep = &sleepWrapper;
             actState->step_ym = &step_ym;
             actState->write_register_ym = &write_register_ym;
             actState->initialised = 1;
         }
+
+        // put back after, in case this was called from a callback of another emulator on this thread
+        ym_wrapper* previous = _ym;
+        _ym = (ym_wrapper*)actState->WrapperFlags;
 
         // asm_func (Core.asm) reads its state-pointer argument out of rcx -- matching the
         // Windows x64 ABI it's built against, not the SysV rdi/rsi convention this
@@ -61,6 +67,7 @@ extern "C"
             "pop %%rbp        \t\n"
             "mov %%eax, %0    \t\n" : "=a"(toReturn) : "m"(actState): "rcx", "rdx", "rdi", "rsi", "r8", "r9", "r10", "r11", "memory");
 
+        _ym = previous;
         return toReturn;
     }
 

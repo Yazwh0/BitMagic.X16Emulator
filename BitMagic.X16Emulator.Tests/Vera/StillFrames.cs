@@ -401,7 +401,7 @@ public class StillFrames
     private static List<string> State(Emulator emulator)
     {
         object state = emulator.State;
-        string[] ignore = ["DisplayDirty", "RenderReady", "BaseTicks", "Clock_Pause", "Debug_Pos", "CurrentBankAddress"];
+        string[] ignore = ["DisplayDirty", "RenderReady", "BaseTicks", "Clock_Pause", "Debug_Pos", "CurrentBankAddress", "WrapperFlags"];
 
         return typeof(Emulator.CpuState).GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
             .Where(i => !i.Name.Contains("Ptr", StringComparison.OrdinalIgnoreCase) && !ignore.Contains(i.Name))

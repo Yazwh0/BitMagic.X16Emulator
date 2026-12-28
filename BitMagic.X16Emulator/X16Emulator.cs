@@ -597,7 +597,7 @@ public class Emulator : IDisposable
         public uint WrapperSpacer = 0x01020304;
         // end of C wrapper
 
-        public ulong WrapperFlags = 0;  // used by the linux wrapper to see if these calls have had their handlers injected.
+        public ulong WrapperFlags = 0;  // the C wrapper's, a pointer to this emulator's YM2151.
 
         public unsafe UartRegisters* Uart;
         public ulong ClockUart = 0;

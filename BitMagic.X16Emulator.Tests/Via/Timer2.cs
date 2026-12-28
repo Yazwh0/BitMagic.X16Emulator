@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Via;
 
@@ -63,9 +64,11 @@ public class Timer2
                 e.Via.Timer2_Latch = 0x1000;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(0xfe, 0x0f);
+        run.Compare()
+            .Is(Registers.A, 0xfe)
+            .Is(Registers.X, 0x0f)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -139,8 +142,14 @@ public class Timer2
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x901);
-        Assert.AreEqual(0b10100000, emulator.Memory[0x9f0d]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9f0d, 0b10100000)
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x14, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Clock > 0x1000);
         Assert.IsFalse(emulator.Via.Timer2_Running);
     }

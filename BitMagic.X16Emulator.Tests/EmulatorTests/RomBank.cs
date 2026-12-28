@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Core;
 
@@ -17,9 +18,13 @@ public class RomBank
                 stp")
             .Setup(e => e.RomBank[0x4000] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -34,9 +39,13 @@ public class RomBank
                 stp")
             .Setup(e => e.RomBank[0x4000 * 0xfd] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0xfd)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0xfd)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,9 +60,13 @@ public class RomBank
                 stp")
             .Setup(e => e.RomBank[0x4000 * 0xfe] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0xfe)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0xfe)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -68,8 +81,12 @@ public class RomBank
                 stp")
             .Setup(e => e.RomBank[0x4000 * 0xff] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0xff)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Uart;
@@ -23,7 +24,10 @@ public class Msr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
             "uart_init should seed MSR with CTS + DSR asserted and nothing else");
     }
@@ -38,9 +42,11 @@ public class Msr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: CtsAndDsr, Pc: 0x814);
+        run.Compare()
+            .Is(Registers.A, CtsAndDsr)
+            .StoppedAt(0x814)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -58,7 +64,11 @@ public class Msr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(A: CtsAndDsr, Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, CtsAndDsr)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
             "the top nibble (CTS/DSR) must survive the post-read delta-bit clear");
     }
@@ -78,7 +88,11 @@ public class Msr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(A: CtsAndDsr, Pc: 0x819);
+        run.Compare()
+            .Is(Registers.A, CtsAndDsr)
+            .StoppedAt(0x819)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
             "writing $ff to MSR must not change it");
     }
@@ -97,7 +111,11 @@ public class Msr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(A: CtsAndDsr, Pc: 0x819);
+        run.Compare()
+            .Is(Registers.A, CtsAndDsr)
+            .StoppedAt(0x819)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(CtsAndDsr, emulator.Memory[0x9fe6],
             "writing $00 to MSR must not clear CTS/DSR");
     }

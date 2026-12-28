@@ -29,9 +29,9 @@ public class X16TestDocsExamples
         run.Compare()
             .Is("total", 15)
             .Is(Registers.A, 15)
-            .IgnoreNumericCpuFlags()
-            .IgnoreVera().IgnoreVia()
-            .AssertNoOtherChanges();
+            .Flags()
+            .StoppedAt(0x819, cycles: 10)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -70,7 +70,7 @@ public class X16TestDocsExamples
                 stp
             """).Run();
 
-        await X16Test.Code("""
+        var second = await X16Test.Code("""
             .machine CommanderX16R40
             .org $810
                 inc $30
@@ -78,6 +78,28 @@ public class X16TestDocsExamples
             """).Run(run.Emulator);
 
         Assert.AreEqual(6, run.Emulator.Memory[0x30]);
+        second.Compare().Is(MemoryAreas.Ram, 0x30, 6).AssertNoOtherChangesExceptIo();
+    }
+
+    // the I/O registers can be checked strictly from a stp on, when VERA's have been filled in
+    [TestMethod]
+    public async Task StrictIo()
+    {
+        using var run = await X16Test.Code("""
+            .machine CommanderX16R40
+            .org $810
+                stp
+                lda #$20
+                sta ADDRx_H
+                stp
+            """).Run();
+
+        run.Run().Compare()
+            .Is(Registers.A, 0x20)
+            .Flags()
+            .Data0(0x00000, step: 2)
+            .IgnoreVia()
+            .AssertNoOtherChanges();
     }
 
     [TestMethod]

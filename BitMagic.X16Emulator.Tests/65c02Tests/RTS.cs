@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -19,17 +20,15 @@ public class RTS
                 ")
             .Setup(e => e.StackPointer = 0x1ff)
             .Run();
-        var emulator = run.Emulator;
-
-        // compilation
-        Assert.AreEqual(0x20, emulator.Memory[0x810]);
 
         // Stack -- doesn't get cleared
-        Assert.AreEqual(0x12, emulator.Memory[0x1fe]);
-        Assert.AreEqual(0x08, emulator.Memory[0x1ff]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 6+6, 0x1ff);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x20)
+            .Is(MemoryAreas.Ram, 0x1fe, [0x12, 0x08])
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags()
+            .StoppedAt(0x814, cycles: 6+6)
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
@@ -15,9 +16,10 @@ public class CharacterLiterals
                 .org $810
                 lda #' '
                 stp").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x20);
+        run.Compare()
+            .Is(Registers.A, 0x20)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -29,9 +31,11 @@ public class CharacterLiterals
                 lda #$20
                 cmp #' '
                 stp").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(Zero: true, Carry: true);
+        run.Compare()
+            .Is(Registers.A, 0x20)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -42,8 +46,9 @@ public class CharacterLiterals
                 .org $810
                 lda # 'a' + 1
                 stp").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x62);
+        run.Compare()
+            .Is(Registers.A, 0x62)
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.X16Emulator.TestHelper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -35,11 +36,14 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x810 + 5 * 16 + 1); // stp at $860 -> PC $861
+        run.Compare()
+            .Is(Registers.A, 0x0f)
+            .StoppedAt(0x810 + 5 * 16 + 1) // stp at $860 -> PC $861
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.EmptyOutbound);
         Assert.AreEqual(0u, emulator.Uart.ReadIndexOutbound);
         Assert.AreEqual(0u, emulator.Uart.WriteIndexOutbound); // wrapped back round after 16 writes
-
         AssertOutboundBufferStartsWith(emulator, Enumerable.Range(0, 16).Select(i => (byte)i).ToArray());
     }
 
@@ -56,11 +60,14 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x810 + 5 * 17 + 1); // stp at $865 -> PC $866
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .StoppedAt(0x810 + 5 * 17 + 1) // stp at $865 -> PC $866
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.EmptyOutbound);
         Assert.AreEqual(0u, emulator.Uart.ReadIndexOutbound);
         Assert.AreEqual(0u, emulator.Uart.WriteIndexOutbound); // unchanged from the full-16 state
-
         AssertOutboundBufferStartsWith(emulator, 0x00); // the dropped 17th byte must not have overwritten slot 0
     }
 
@@ -82,7 +89,12 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x810 + 5 * 17 + 1); // stp at $865 -> PC $866
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x810 + 5 * 17 + 1) // stp at $865 -> PC $866
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.EmptyOutbound);
         Assert.AreEqual(0, mock.SentBytes.Count); // confirms nothing has drained yet
 
@@ -98,9 +110,13 @@ public class OutboundBuffer
             drainCode += "                nop\n";
         drainCode += "                stp";
 
-        await X16Test.Code(drainCode).Run(emulator);
+        var second = await X16Test.Code(drainCode).Run(emulator);
 
-        emulator.AssertState(Pc: 0x810 + 20 + 1); // 20 nops then stp at $824 -> PC $825
+        second.Compare()
+            .Flags()
+            .StoppedAt(0x810 + 20 + 1) // 20 nops then stp at $824 -> PC $825
+            .AssertNoOtherChangesExceptIo();
+
         // Only the 16 bytes that actually fit ever reach the modem -- the 17th (0x10) is
         // gone for good, not just "didn't corrupt the buffer" at one snapshot in time.
         CollectionAssert.AreEqual(Enumerable.Range(0, 16).Select(i => (byte)i).ToArray(), mock.SentBytes.ToArray());
@@ -134,7 +150,11 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x41)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe5] & LsrEmptyMask);
     }
 
@@ -159,7 +179,10 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .Flags()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
 
         // Force the tick interval down and rewind the schedule (see InboundBuffer.cs for
         // why both are needed) before queuing anything, so the byte this stage writes has
@@ -167,7 +190,7 @@ public class OutboundBuffer
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$41
@@ -176,7 +199,12 @@ public class OutboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x818);
+        second.Compare()
+            .Is(Registers.A, 0x41)
+            .Flags()
+            .StoppedAt(0x818)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(1, mock.SentBytes.Count);
         Assert.AreEqual((byte)0x41, mock.SentBytes[0]);
         Assert.IsTrue(emulator.Uart.EmptyOutbound);
@@ -200,14 +228,17 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .Flags()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
 
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
         // Queue three bytes, then enough per-instruction checks to drain all of them --
         // one byte per tick, same as the inbound side.
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
@@ -222,7 +253,12 @@ public class OutboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x824);
+        second.Compare()
+            .Is(Registers.A, 0x03)
+            .Flags()
+            .StoppedAt(0x824)
+            .AssertNoOtherChangesExceptIo();
+
         CollectionAssert.AreEqual(new byte[] { 0x01, 0x02, 0x03 }, mock.SentBytes.ToArray());
         Assert.IsTrue(emulator.Uart.EmptyOutbound);
     }
@@ -262,7 +298,12 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptThreEnabled);
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE should be pending -- outbound is already empty");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) != 0,
@@ -271,14 +312,19 @@ public class OutboundBuffer
         // Stage 2: queue a byte. The FIFO is no longer empty, so both the LSR THRE/TEMT
         // bits (already covered by Outbound_Write_ClearsThreAndTemt) and the interrupt
         // condition itself should clear.
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$41
                 sta $9fe0
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        second.Compare()
+            .Is(Registers.A, 0x41)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE must clear once a byte is queued");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) == 0);
 
@@ -287,14 +333,18 @@ public class OutboundBuffer
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x813);
+        third.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.EmptyOutbound);
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE should reassert once the FIFO drains back to empty");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) != 0);
@@ -329,13 +379,17 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .Flags()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.InterruptThreEnabled, "THRE must stay disabled for this test");
 
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$41
@@ -344,7 +398,12 @@ public class OutboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x818);
+        second.Compare()
+            .Is(Registers.A, 0x41)
+            .Flags()
+            .StoppedAt(0x818)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.EmptyOutbound, "the byte should have fully drained");
         Assert.AreEqual(LsrEmptyMask, emulator.Memory[0x9fe5] & LsrEmptyMask,
             "LSR: THRE|TEMT should both be set once the FIFO drains");
@@ -403,7 +462,13 @@ public class OutboundBuffer
         // Proves the CPU actually vectored to $900 and ran the handler (and, via Pc,
         // that RTI correctly resumed and completed the interrupted main flow back at
         // $810 -- landing on the stp that was interrupted before it ever executed).
-        emulator.AssertState(A: 0xab, Pc: 0x816);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0002, 0x01)
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x15, 0x08]) // the flags and PC
+            .Is(Registers.A, 0xab)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Interrupt);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) == 0);
     }
@@ -445,7 +510,12 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x814);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x814)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.EmptyOutbound, "the FIFO itself was never touched by this test");
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE must clear once it has been read");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) == 0,
@@ -486,7 +556,12 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x41)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe5] & LsrEmptyMask, "LSR: THRE|TEMT must clear once a byte is written");
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE must clear once a byte is written");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) == 0,
@@ -533,21 +608,31 @@ public class OutboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x821);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x821)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptThreEnabled);
         Assert.IsFalse(emulator.Uart.EmptyOutbound, "bytes should still be queued, nothing has drained");
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0010, "IIR: THRE must not be pending -- the FIFO isn't empty");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartThre) == 0);
 
         // Stage 2: clear the TX FIFO via FCR bit 2. Nothing new arrives in between.
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000100
                 sta $9fe2      ; FCR: clear transmitter FIFO
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        second.Compare()
+            .Is(Registers.A, 0x04)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.EmptyOutbound, "the TX FIFO should be reset to empty");
         Assert.AreEqual(emulator.Uart.WriteIndexOutbound, emulator.Uart.ReadIndexOutbound,
             "read/write pointers should both reset together");
@@ -563,14 +648,18 @@ public class OutboundBuffer
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
 
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x813);
+        third.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, mock.SentBytes.Count, "the cleared bytes must never reach the modem");
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,15 +21,15 @@ public class PHX
                 stp")
             .Setup(e => e.X = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xda, emulator.Memory[0x810]);
-        Assert.AreEqual(0xff, emulator.Memory[0x1fd]);
-
-        // emulation
-        emulator.AssertState(0x00, 0xff, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xda)
+            .Is(MemoryAreas.Ram, 0x1fd, 0xff)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags()
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -48,13 +49,16 @@ public class PHX
             .Run();
         var emulator = run.Emulator;
 
-        // compilation
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Is(Registers.X, 0x00)
+            .Is(Registers.Sp, 0x100)
+            .Flags(CpuFlags.Zero)
+            .CanChange(MemoryAreas.Ram, 0x0101, 0x01ff)
+            .AssertNoOtherChangesExceptIo();
+
         for (var i = 0x100; i < 0x200; i++)
             Assert.AreEqual(i - 0x100, emulator.Memory[i]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, stackPointer: 0x100);
-        emulator.AssertFlags(true, false, false, false);
     }
 }
 

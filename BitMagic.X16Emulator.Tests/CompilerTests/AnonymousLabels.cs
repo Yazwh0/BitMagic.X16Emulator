@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.Compiler.Exceptions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -22,13 +23,12 @@ public class AnonymousLabels
                 e.Zero = true; // the branch isn't taken, otherwise it would loop forever
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation: "-" resolves to bne's own address ($811), not the nop label at $810
-        Assert.AreEqual(0xd0, emulator.Memory[0x811]);
-        Assert.AreEqual(0xfe, emulator.Memory[0x812]); // offset back to $811
-
-        emulator.AssertState(Pc: 0x814, Clock: 4); // nop(2) + bne not taken(2)
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x811, 0xd0)
+            .Is(MemoryAreas.Ram, 0x812, 0xfe) // offset back to $811
+            .StoppedAt(0x814, cycles: 4) // nop(2) + bne not taken(2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // Same bug, forward direction: `.: bne +` puts the anonymous label on bne's own address
@@ -48,15 +48,13 @@ public class AnonymousLabels
                 e.Zero = false; // ensure the branch is taken
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation: "+" must resolve to the nop label at $813, not to bne's own address ($810)
-        Assert.AreEqual(0xd0, emulator.Memory[0x810]);
-        Assert.AreEqual(0x01, emulator.Memory[0x811]); // offset forward to $813
-
-        // emulation: the branch lands on nop, not back on itself.
-        emulator.AssertState(Pc: 0x815, Clock: 5); // bne taken(3) + nop(2)
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xd0)
+            .Is(MemoryAreas.Ram, 0x811, 0x01) // offset forward to $813
+            .Flags()
+            .StoppedAt(0x815, cycles: 5) // bne taken(3) + nop(2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // With no other anonymous label, the label is unique so is resolved explicitly rather than as an

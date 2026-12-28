@@ -93,7 +93,7 @@ public static class SnapshotExtensions
         var ranges = snapshot.Changes.Where(i => i switch
         {
             MemoryRangeChange change =>  Math.Max(endAddress, change.End) - Math.Min(startAddress, change.Start)
-                < (change.End - change.Start) + (endAddress - startAddress)
+                <= (change.End - change.Start) + (endAddress - startAddress)
                 && change.MemoryArea == memoryArea,
             _ => false
         }).Cast<MemoryRangeChange>().ToArray();
@@ -127,6 +127,12 @@ public static class SnapshotExtensions
     public static SnapshotResultTest IgnoreVia(this SnapshotResultTest snapshot) => snapshot.CanChange(MemoryAreas.Ram, 0x9f00, 0x9f0f);
 
     public static SnapshotResultTest IgnoreVera(this SnapshotResultTest snapshot) => snapshot.CanChange(MemoryAreas.Ram, 0x9f20, 0x9f3f);
+
+    /// <summary>
+    /// Changes to any I/O register, $9F00-$9FFF, don't matter: the VIAs, VERA, sound and expansion cards.
+    /// One can still be checked with Is.
+    /// </summary>
+    public static SnapshotResultTest IgnoreIo(this SnapshotResultTest snapshot) => snapshot.CanChange(MemoryAreas.Ram, 0x9f00, 0x9fff);
 
     public static SnapshotResultTest IgnoreStackHistory(this SnapshotResultTest snapshot) => snapshot.CanChange(MemoryAreas.Ram, 0x100, snapshot.Emulator.StackPointer);
 
@@ -229,6 +235,115 @@ public static class SnapshotExtensions
         return toReturn;
     }
 
+    /// <summary>
+    /// Checks all the CPU's flags: these are set, and the rest are clear. Flags() is for none set.
+    /// </summary>
+    public static SnapshotResultTest Flags(this SnapshotResultTest snapshot, params CpuFlags[] set)
+    {
+        foreach (var flag in Enum.GetValues<CpuFlags>())
+        {
+            if (flag != CpuFlags.Break) // only means something on the stack
+                snapshot.Is(flag, set.Contains(flag));
+            else if (set.Contains(flag))
+                throw new ArgumentException("Break isn't a flag in the CPU, it's only in the copy on the stack.", nameof(set));
+        }
+
+        return snapshot;
+    }
+
+    /// <summary>
+    /// Checks both of the CPU's interrupt lines, IRQ and NMI: whether something is holding them, whatever the CPU has
+    /// done about it.
+    /// </summary>
+    public static SnapshotResultTest InterruptLines(this SnapshotResultTest snapshot, bool irq = false, bool nmi = false)
+    {
+        snapshot.Tests.Add(() =>
+        {
+            TestAssert.Assert.AreEqual(irq, snapshot.Emulator.Interrupt, $"The IRQ line is {(irq ? "not " : "")}held.");
+            TestAssert.Assert.AreEqual(nmi, snapshot.Emulator.Nmi, $"The NMI line is {(nmi ? "not " : "")}held.");
+        });
+
+        return snapshot;
+    }
+
+    /// <summary>
+    /// Where the CPU stopped, and how many cycles the run took. After a stp the address is the one after it, and the
+    /// stp's own cycles aren't counted.
+    /// </summary>
+    public static SnapshotResultTest StoppedAt(this SnapshotResultTest snapshot, int address, int? cycles = null)
+    {
+        var clock = snapshot.Changes.OfType<ValueChange>().FirstOrDefault(i => i.Name == "Clock");
+        var taken = clock == null ? 0 : (long)(clock.NewValue - clock.OriginalValue);
+
+        if (snapshot.Emulator.Result == EmulatorResult.DebugOpCode)
+            taken -= StpCycles;
+
+        snapshot.Tests.Add(() =>
+        {
+            TestAssert.Assert.AreEqual(address, snapshot.Emulator.Pc, $"Stopped at ${snapshot.Emulator.Pc:X4}, not ${address:X4}.");
+
+            if (cycles != null)
+                TestAssert.Assert.AreEqual(cycles.Value, taken, $"Took {taken} cycles, not {cycles}.");
+        });
+
+        return snapshot;
+    }
+
+    private const int StpCycles = 3;
+
+    /// <summary>
+    /// Where VERA's data port 0 is, how far it steps, and what's waiting to be read from it. ADDRx_L, M and H are
+    /// checked as well if ADDRSEL is showing this port.
+    /// </summary>
+    public static SnapshotResultTest Data0(this SnapshotResultTest snapshot, int address, int? step = null, int? reads = null) =>
+        DataPort(snapshot, 0, address, step, reads);
+
+    /// <summary>
+    /// As Data0, for data port 1.
+    /// </summary>
+    public static SnapshotResultTest Data1(this SnapshotResultTest snapshot, int address, int? step = null, int? reads = null) =>
+        DataPort(snapshot, 1, address, step, reads);
+
+    // by the top four bits of ADDRx_H
+    private static readonly int[] _veraSteps = { 0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 40, 80, 160, 320, 640 };
+
+    private static SnapshotResultTest DataPort(SnapshotResultTest snapshot, int port, int address, int? step, int? reads)
+    {
+        var vera = snapshot.Emulator.Vera;
+
+        snapshot.Tests.Add(() =>
+        {
+            var actual = port == 0 ? vera.Data0_Address : vera.Data1_Address;
+            TestAssert.Assert.AreEqual(address, actual, $"DATA{port} is at ${actual:X5}, not ${address:X5}.");
+
+            var actualStep = port == 0 ? vera.Data0_Step : vera.Data1_Step;
+            if (step != null)
+                TestAssert.Assert.AreEqual(step.Value, actualStep, $"DATA{port} steps by {actualStep}, not {step}.");
+        });
+
+        if (reads != null)
+            snapshot.Is(MemoryAreas.Ram, 0x9f23 + port, reads.Value);
+
+        if (vera.AddrSel != (port == 1))
+            return snapshot;
+
+        snapshot.Is(MemoryAreas.Ram, 0x9f20, address & 0xff);
+        snapshot.Is(MemoryAreas.Ram, 0x9f21, (address >> 8) & 0xff);
+        snapshot.Tests.Add(() =>
+        {
+            var high = snapshot.Emulator.Memory[0x9f22];
+            TestAssert.Assert.AreEqual(address >> 16, high & 0x01, $"ADDRx_H is ${high:X2}, which has the wrong top bit for ${address:X5}.");
+
+            // DECR with no step reads back as written, but doesn't go anywhere
+            if (step != null)
+                TestAssert.Assert.AreEqual(Math.Abs(step.Value), _veraSteps[high >> 4], $"ADDRx_H is ${high:X2}, which doesn't step by {step}.");
+            if (step is not null and not 0)
+                TestAssert.Assert.AreEqual(step < 0, (high & 0x08) != 0, $"ADDRx_H is ${high:X2}, which steps the wrong way for {step}.");
+        });
+
+        return snapshot.CanChange(MemoryAreas.Ram, 0x9f22);
+    }
+
     private static int GetValue(Registers register, Emulator emulator) => register switch 
     {
         Registers.A => emulator.A,
@@ -288,6 +403,11 @@ public static class SnapshotExtensions
             i();
         }
     }
+
+    /// <summary>
+    /// AssertNoOtherChanges, but the I/O registers can have changed. For when they're not what's being tested.
+    /// </summary>
+    public static void AssertNoOtherChangesExceptIo(this SnapshotResultTest snapshot) => snapshot.IgnoreIo().AssertNoOtherChanges();
 
     public static void Assert(this SnapshotResultTest snapshot)
     {

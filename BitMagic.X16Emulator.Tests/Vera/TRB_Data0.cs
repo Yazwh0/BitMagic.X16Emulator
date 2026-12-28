@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -49,17 +50,12 @@ public class TRB_Data0
                 e.Vera.Data0_Address = 0x0000;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(Zero: false);
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0x00, emulator.Vera.Vram[0x0000]);
-        Assert.AreEqual(0x00, emulator.Vera.Vram[0x0001]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(MemoryAreas.Vram, 0x0000, [0x00, 0x00])
+            .Data0(0x00000, step: 0, reads: 0x00)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -110,16 +106,11 @@ public class TRB_Data0
                 e.Vera.Data0_Address = 0x0000;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(Zero: false);
-        Assert.AreEqual(0x00003, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0x01, emulator.Vera.Vram[0x0000]);
-        Assert.AreEqual(0x00, emulator.Vera.Vram[0x0001]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x03, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(MemoryAreas.Vram, 0x0000, [0x01, 0x00])
+            .Data0(0x00003, step: 1, reads: 0x00)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -15,14 +16,14 @@ public class TXS
                 stp")
             .Setup(e => e.X = 2)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x9a, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x02, 0x00, 0x812, 2, 0x102);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x9a)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x102)
+            .Flags()
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -40,13 +41,13 @@ public class TXS
                 e.Negative = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x9a, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x02, 0x00, 0x812, 2, 0x102);
-        emulator.AssertFlags(true, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x9a)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x102)
+            .Flags(CpuFlags.Zero, CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 }

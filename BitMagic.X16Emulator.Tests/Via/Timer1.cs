@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Via;
 
@@ -46,9 +47,11 @@ public class Timer1
                 stp")
             .Setup(e => e.Via.Timer1_Latch = 0x1234)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(0x34, 0x12);
+        run.Compare()
+            .Is(Registers.A, 0x34)
+            .Is(Registers.X, 0x12)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -79,9 +82,11 @@ public class Timer1
                 stp")
             .Setup(e => e.Via.Timer1_Counter = 0x1000)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(0xfe, 0x0f);
+        run.Compare()
+            .Is(Registers.A, 0xfe)
+            .Is(Registers.X, 0x0f)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -187,8 +192,14 @@ public class Timer1
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x901);
-        Assert.AreEqual(0b11000000, emulator.Memory[0x9f0d]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9f0d, 0b11000000)
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x14, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Via.Timer1_Running);
         Assert.IsTrue(emulator.Clock > 0x1000);
         Assert.IsTrue(emulator.Via.Interrupt);
@@ -327,8 +338,14 @@ public class Timer1
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x901);
-        Assert.AreEqual(0b11000000, emulator.Memory[0x9f0d]); // IFR is set
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9f0d, 0b11000000) // IFR is set
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x14, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Via.Timer1_Running);
         Assert.IsTrue(emulator.Clock > 0x1000);
         Assert.IsTrue(emulator.Via.Interrupt);

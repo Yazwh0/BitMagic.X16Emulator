@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.X16Emulator.TestHelper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -40,9 +41,12 @@ public class LayerConfigMidLine
                 bne loop
 
                 stp").Run();
-        var emulator = run.Emulator;
 
         // got to the stp, at $836, without a crash
-        emulator.AssertState(Pc: 0x837);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x837)
+            .AssertNoOtherChangesExceptIo();
     }
 }

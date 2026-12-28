@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Uart;
@@ -24,10 +25,13 @@ public class Mcr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
-        Assert.AreEqual((byte)0xfb, emulator.Memory[0x9fe4]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9fe4, 0xfb)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -46,7 +50,11 @@ public class Mcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0b, Pc: 0x819);
+        run.Compare()
+            .Is(Registers.A, 0x0b)
+            .StoppedAt(0x819)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((byte)0x0b, emulator.Memory[0x9fe4],
             "reading MCR must not change it");
     }
@@ -69,9 +77,11 @@ public class Mcr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0b, Pc: 0x820);
-        Assert.AreEqual((byte)0x0b, emulator.Memory[0x9fe4]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9fe4, 0x0b)
+            .Is(Registers.A, 0x0b)
+            .StoppedAt(0x820)
+            .AssertNoOtherChangesExceptIo();
     }
 }

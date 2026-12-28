@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -15,15 +16,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x87, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00000001, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x87)
+            .Is(MemoryAreas.Ram, 0x10, 0b00000001)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -36,15 +36,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x97, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00000010, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x97)
+            .Is(MemoryAreas.Ram, 0x10, 0b00000010)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -57,15 +56,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xa7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00000100, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xa7)
+            .Is(MemoryAreas.Ram, 0x10, 0b00000100)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -78,15 +76,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xb7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00001000, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xb7)
+            .Is(MemoryAreas.Ram, 0x10, 0b00001000)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -99,15 +96,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xc7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00010000, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xc7)
+            .Is(MemoryAreas.Ram, 0x10, 0b00010000)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -120,15 +116,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xd7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b00100000, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xd7)
+            .Is(MemoryAreas.Ram, 0x10, 0b00100000)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -141,15 +136,14 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xe7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b01000000, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xe7)
+            .Is(MemoryAreas.Ram, 0x10, 0b01000000)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -162,14 +156,13 @@ public class SMB
                 stp")
             .Setup(e => e.Memory[0x10] = 0x00)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xf7, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0b10000000, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xf7)
+            .Is(MemoryAreas.Ram, 0x10, 0b10000000)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 }

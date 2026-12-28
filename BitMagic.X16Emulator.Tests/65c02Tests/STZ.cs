@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,16 +21,14 @@ public class STZ
                 stp")
             .Setup(e => e.Memory[0x10] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x64, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x64, 0x10])
+            .Is(MemoryAreas.Ram, 0x10, 0x00)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -46,16 +45,14 @@ public class STZ
                 e.Memory[0x20] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x74, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x20]);
-        emulator.AssertState(0x00, 0x10, 0x00, 0x813, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x74, 0x10])
+            .Is(MemoryAreas.Ram, 0x20, 0x00)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -72,16 +69,14 @@ public class STZ
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x74, emulator.Memory[0x810]);
-        Assert.AreEqual(0xa0, emulator.Memory[0x811]);
-
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x10]);
-        emulator.AssertState(0x00, 0x70, 0x00, 0x813, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x74, 0xa0])
+            .Is(MemoryAreas.Ram, 0x10, 0x00)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -94,17 +89,14 @@ public class STZ
                 stp")
             .Setup(e => e.Memory[0x100] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x9c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x100]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x9c, 0x00, 0x01])
+            .Is(MemoryAreas.Ram, 0x100, 0x00)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -121,17 +113,14 @@ public class STZ
                 e.Memory[0x105] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x9e, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x105]);
-        emulator.AssertState(0x00, 0x05, 0x00, 0x814, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x9e, 0x00, 0x01])
+            .Is(MemoryAreas.Ram, 0x105, 0x00)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]

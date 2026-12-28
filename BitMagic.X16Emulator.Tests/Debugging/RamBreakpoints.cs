@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Debugging;
 
@@ -18,9 +19,10 @@ public class RamBreakpoints
             .Setup(e => e.Breakpoints[0x811] = 1)
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -47,9 +49,14 @@ public class RamBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xa811);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x01)
+            .Is(MemoryAreas.BankedRam, 0x01a810, [0xea, 0xea, 0xea, 0xdb])
+            .Is(Registers.A, 0xdb)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0xa811)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -76,9 +83,14 @@ public class RamBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xa811);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x02)
+            .Is(MemoryAreas.BankedRam, 0x02a810, [0xea, 0xea, 0xea, 0xdb])
+            .Is(Registers.A, 0xdb)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0xa811)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -102,8 +114,11 @@ public class RamBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc811);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xc811)
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -24,11 +25,14 @@ public class Interrupts
                 e.RomBank[0x3fff] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x901);
-        emulator.AssertFlags(InterruptDisable: true, Interrupt: true, Nmi: false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -50,12 +54,12 @@ public class Interrupts
                 e.RomBank[0x3fff] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(stackPointer: 0x1fa); // 3 bytes
-        Assert.AreEqual(0b00100000, emulator.Memory[0x1fb]);
-        Assert.AreEqual(0x10, emulator.Memory[0x1fc]);
-        Assert.AreEqual(0x08, emulator.Memory[0x1fd]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fb, [0b00100000, 0x10, 0x08])
+            .Is(Registers.Sp, 0x1fa) // 3 bytes
+            .Flags(CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -83,12 +87,13 @@ public class Interrupts
                 e.RomBank[0x3fff] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(stackPointer: 0x1fa); // 3 bytes
-        Assert.AreEqual(0b11101011, emulator.Memory[0x1fb]); // no interrupt disable obv
-        Assert.AreEqual(0x10, emulator.Memory[0x1fc]);
-        Assert.AreEqual(0x08, emulator.Memory[0x1fd]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fb, 0b11101011) // no interrupt disable obv
+            .Is(MemoryAreas.Ram, 0x1fc, [0x10, 0x08])
+            .Is(Registers.Sp, 0x1fa) // 3 bytes
+            .Flags(CpuFlags.Zero, CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -109,10 +114,13 @@ public class Interrupts
                 e.RomBank[0x3ffb] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x901);
-        emulator.AssertFlags(InterruptDisable: true, Interrupt: false, Nmi: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(nmi: true)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
     }
 }

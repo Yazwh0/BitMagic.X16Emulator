@@ -22,7 +22,7 @@ public class X16TestDocsExamples
     [TestMethod]
     public async Task AddsTen()
     {
-        var run = await X16Test.Code(AddsTenCode).Run();
+        using var run = await X16Test.Code(AddsTenCode).Run();
 
         Assert.AreEqual(15, run.Byte("total"));
 
@@ -37,7 +37,7 @@ public class X16TestDocsExamples
     [TestMethod]
     public async Task Chrout()
     {
-        var run = await X16Test.Code("""
+        using var run = await X16Test.Code("""
             .machine CommanderX16R40
             .org $810
                 lda #'A'
@@ -60,7 +60,7 @@ public class X16TestDocsExamples
                 stp
             """;
 
-        var run = await X16Test.Code("""
+        using var run = await X16Test.Code("""
             .machine CommanderX16R40
             .org $810
                 lda #'a'
@@ -91,7 +91,7 @@ public class X16TestDocsExamples
 
         try
         {
-            var run = await X16Test.Template($$"""
+            using var run = await X16Test.Template($$"""
                 import Maths="{{maths}}";
                 .machine CommanderX16R40
                 .org $810

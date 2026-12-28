@@ -10,7 +10,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_Chrout()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 ldx #0
@@ -38,7 +38,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_KernalCallWithResult()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #<$9000
@@ -61,7 +61,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_JiffyClockTicks()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 jsr $ffde       ; RDTIM, A is the lowest byte
@@ -95,7 +95,7 @@ public class X16TestBootTests
                 inc $9000
                 stp";
 
-        var run = await X16Test.Boot(setup).Run();
+        using var run = await X16Test.Boot(setup).Run();
 
         Assert.AreEqual(0x78, run.Emulator.Memory[0x9000]);
         run.Compare().Is(MemoryAreas.Ram, 0x9000, 0x78);
@@ -104,7 +104,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_SetupCode_ThenTestCode()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9000
@@ -144,7 +144,7 @@ public class X16TestBootTests
             Assert.AreEqual(1, files.Length);
 
             // and it's a snapshot the debugger can load
-            var run = await X16Test.FromSnapshot(files[0]).WithCode(".machine CommanderX16R40\n.org $810\nlda $9000\nstp").Run();
+            using var run = await X16Test.FromSnapshot(files[0]).WithCode(".machine CommanderX16R40\n.org $810\nlda $9000\nstp").Run();
             Assert.AreEqual(run.Emulator.Memory[0x9000], run.Emulator.A);
         }
         finally

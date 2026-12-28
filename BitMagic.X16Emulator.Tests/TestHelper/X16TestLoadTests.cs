@@ -9,7 +9,7 @@ public class X16TestLoadTests
     [TestMethod]
     public async Task Load_Ram()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9001
@@ -21,7 +21,7 @@ public class X16TestLoadTests
     [TestMethod]
     public async Task Load_BankedRam_IntoNextBank()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #4
@@ -48,7 +48,7 @@ public class X16TestLoadTests
     [TestMethod]
     public async Task Load_Vram()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stz CTRL
@@ -73,7 +73,7 @@ public class X16TestLoadTests
 
         try
         {
-            var run = await X16Test.Code(@"
+            using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $4001
@@ -94,7 +94,7 @@ public class X16TestLoadTests
     {
         var data = Enumerable.Range(0, 300).Select(i => (byte)(i * 7)).ToArray();
 
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #8          ; name length
@@ -131,7 +131,7 @@ public class X16TestLoadTests
 
         try
         {
-            var run = await X16Test.Code(@"
+            using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #13
@@ -178,7 +178,7 @@ public class X16TestRunTests
     [TestMethod]
     public async Task RunTo_Name()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp" + Loop.Replace(".machine CommanderX16R40", "").Replace(".org $810", "")).Run();
@@ -197,7 +197,7 @@ public class X16TestRunTests
     [TestMethod]
     public async Task RunTo_StpFirstFails()
     {
-        var run = await X16Test.Code(Loop).Run();
+        using var run = await X16Test.Code(Loop).Run();
 
         var e = Assert.ThrowsExactly<AssertFailedException>(() => run.RunTo("loop"));
         StringAssert.Contains(e.Message, "before getting to 'loop'");
@@ -207,7 +207,7 @@ public class X16TestRunTests
     [TestMethod]
     public async Task RunFrames_CarriesOnTheProgram()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp

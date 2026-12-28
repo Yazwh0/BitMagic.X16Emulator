@@ -29,7 +29,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Names_ReadByName()
     {
-        var run = await X16Test.Code(Counter).Run();
+        using var run = await X16Test.Code(Counter).Run();
 
         Assert.AreEqual(1, run.Byte("counter"));
         Assert.AreEqual(0x1234, run.Word("player:x"));
@@ -41,7 +41,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Names_FullName()
     {
-        var run = await X16Test.Code(Counter).Run();
+        using var run = await X16Test.Code(Counter).Run();
 
         Assert.AreEqual(run.Address("counter"), run.Address("App:Main:counter"));
     }
@@ -49,7 +49,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Names_MissingFails()
     {
-        var run = await X16Test.Code(Counter).Run();
+        using var run = await X16Test.Code(Counter).Run();
 
         var e = Assert.ThrowsExactly<AssertFailedException>(() => run.Address("nothing"));
         StringAssert.Contains(e.Message, "'nothing' isn't a name in the build");
@@ -58,7 +58,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Compare_ByName()
     {
-        var run = await X16Test.Code(Counter).Run();
+        using var run = await X16Test.Code(Counter).Run();
 
         run.Run();
 
@@ -70,7 +70,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Compare_ByName_WrongValueFails()
     {
-        var run = await X16Test.Code(Counter).Run();
+        using var run = await X16Test.Code(Counter).Run();
 
         run.Run();
 
@@ -81,7 +81,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Compare_WordByName()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp
@@ -104,7 +104,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Compare_BankedByName()
     {
-        var run = await X16Test.Code(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .const banked $a010
                 .org $810
@@ -128,11 +128,11 @@ public class X16TestTests
     [TestMethod]
     public async Task State_CarriesOn()
     {
-        var setup = await X16Test.Code(Counter).Run();
+        using var setup = await X16Test.Code(Counter).Run();
         var state = setup.SaveState();
 
-        var first = await X16Test.From(state).Run();
-        var second = await X16Test.From(state).Run();
+        using var first = await X16Test.From(state).Run();
+        using var second = await X16Test.From(state).Run();
 
         // each starts from the same point, and the names come with the state
         Assert.AreEqual(2, first.Byte("counter"));
@@ -143,20 +143,21 @@ public class X16TestTests
         // the state doesn't change when the run it came from carries on
         setup.Run().Run();
         Assert.AreEqual(3, setup.Byte("counter"));
-        Assert.AreEqual(2, (await X16Test.From(state).Run()).Byte("counter"));
+        using var again = await X16Test.From(state).Run();
+        Assert.AreEqual(2, again.Byte("counter"));
     }
 
     [TestMethod]
     public async Task State_WithNewCode()
     {
-        var setup = await X16Test.Code(@"
+        using var setup = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$42
                 sta $9000
                 stp").Run();
 
-        var run = await X16Test.From(setup.SaveState()).WithCode(@"
+        using var run = await X16Test.From(setup.SaveState()).WithCode(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9000
@@ -172,14 +173,14 @@ public class X16TestTests
     [TestMethod]
     public async Task Snapshot_RoundTrip()
     {
-        var setup = await X16Test.Code(Counter).Run();
+        using var setup = await X16Test.Code(Counter).Run();
 
         var filename = Path.Combine(Path.GetTempPath(), "BitMagic.Tests", Guid.NewGuid().ToString("N") + ".x16snap");
         setup.SaveToFile(filename);
 
         try
         {
-            var run = await X16Test.FromSnapshot(filename).Run();
+            using var run = await X16Test.FromSnapshot(filename).Run();
 
             Assert.AreEqual(2, run.Emulator.Memory[setup.Address("counter")]);
         }
@@ -192,7 +193,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Snapshot_DifferentRomFails()
     {
-        var setup = await X16Test.Code(Counter).Run();
+        using var setup = await X16Test.Code(Counter).Run();
 
         var folder = Path.Combine(Path.GetTempPath(), "BitMagic.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -216,7 +217,7 @@ public class X16TestTests
     [TestMethod]
     public async Task Template_Names()
     {
-        var run = await X16Test.Template(@"
+        using var run = await X16Test.Template(@"
                 .machine CommanderX16R40
                 .org $810
                 .proc main
@@ -243,5 +244,8 @@ public class X16TestTests
             """).Run())));
 
         CollectionAssert.AreEqual(new[] { 2, 4, 6, 8, 10, 12, 14, 16 }, runs.Select(i => (int)i.Emulator.A).ToArray());
+
+        foreach (var run in runs)
+            run.Dispose();
     }
 }

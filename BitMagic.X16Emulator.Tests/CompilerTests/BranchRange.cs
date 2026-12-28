@@ -14,7 +14,7 @@ public class BranchRange
 
         try
         {
-            await X16TestHelper.Emulate(code, emulator);
+            await X16Test.Code(code).Run(emulator);
         }
         catch (CompilerBranchToFarException e)
         {
@@ -28,15 +28,14 @@ public class BranchRange
     [TestMethod]
     public async Task Forward_MaxOffset_Compiles()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate($@"
+        using var run = await X16Test.Code($@"
             .machine CommanderX16R40
             .org $810
             bne target
             {Nops(127)}
         .target:
-            stp", emulator);
+            stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xd0, emulator.Memory[0x810]);
         Assert.AreEqual(0x7f, emulator.Memory[0x811]);
@@ -45,16 +44,15 @@ public class BranchRange
     [TestMethod]
     public async Task Backward_MaxOffset_Compiles()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate($@"
+        using var run = await X16Test.Code($@"
             .machine CommanderX16R40
             .org $810
             lda #$00
         .start:
             {Nops(126)}
             bne start
-            stp", emulator);
+            stp").Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0xd0, emulator.Memory[0x810 + 2 + 126]);
         Assert.AreEqual(0x80, emulator.Memory[0x810 + 2 + 126 + 1]);

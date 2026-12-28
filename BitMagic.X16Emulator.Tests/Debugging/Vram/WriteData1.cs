@@ -22,7 +22,7 @@ public class WriteData1
         emulator.X = 0xaa;
         emulator.Y = 0xaa;
 
-        await X16TestHelper.Emulate(@$"
+        await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 stp                     ; $810
@@ -31,8 +31,7 @@ public class WriteData1
                 {instruction} DATA1     ; $817 - break before the write happens
                 {instruction} DATA1
                 {instruction} DATA1
-                stp",
-            emulator);
+                stp").Run(emulator);
 
         return emulator;
     }
@@ -121,31 +120,32 @@ public class WriteData1
         const int written = 0x06;
         const int secondStart = 0x04;
 
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[written] = (byte)VeraBreakpointType.Write;
-        emulator.Vera.Vram.Set(new byte[] { 0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80 });
-        emulator.Vera.AddrSel = port == 1;
-        if (port == 0)
-        {
-            emulator.Vera.Data0_Address = 0x00001;
-            emulator.Vera.Data0_Step = 0x01;
-        }
-        else
-        {
-            emulator.Vera.Data1_Address = 0x00001;
-            emulator.Vera.Data1_Step = 0x01;
-        }
-
-        await X16TestHelper.Emulate(@$"
+        using var run = await X16Test.Code(@$"
                 .machine CommanderX16R40
                 .org $810
                 stp                 ; $810
                 inc DATA{port}      ; $811
                 inc DATA{port}      ; $814 - breaks here
                 inc DATA{port}      ; $817
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[written] = (byte)VeraBreakpointType.Write;
+                e.Vera.Vram.Set(new byte[] { 0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80 });
+                e.Vera.AddrSel = port == 1;
+                if (port == 0)
+                {
+                    e.Vera.Data0_Address = 0x00001;
+                    e.Vera.Data0_Step = 0x01;
+                }
+                else
+                {
+                    e.Vera.Data1_Address = 0x00001;
+                    e.Vera.Data1_Step = 0x01;
+                }
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var before = emulator.Vera.Vram[written];
 

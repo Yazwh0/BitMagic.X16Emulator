@@ -10,15 +10,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data0_Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp         ; $810
@@ -27,8 +19,17 @@ public class AND
                 and DATA0   ; $817 - break before the read happens
                 and DATA0
                 and DATA0
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -45,16 +46,7 @@ public class AND
 
     public async Task Read_Data0_Lda_X()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.X = 0x23;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -63,8 +55,18 @@ public class AND
                 and $9f00, x   ; $817 - break before the read happens
                 and $9f00, x
                 and $9f00, x
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.X = 0x23;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -82,16 +84,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data0_Lda_Y()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.Y = 0x23;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -100,8 +93,18 @@ public class AND
                 and $9f00, y   ; $817 - break before the read happens
                 and $9f00, y
                 and $9f00, y
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.Y = 0x23;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -119,16 +122,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data0_Ind()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x23, 0x9f }, 0x10);
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp         ; $810
@@ -137,8 +131,18 @@ public class AND
                 and ($10)   ; $815 - break before the read happens
                 and ($10)
                 and ($10)
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x23, 0x9f }, 0x10);
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -156,17 +160,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data0_XInd()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x23, 0x9f }, 0x10);
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.X = 0x06;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -175,8 +169,19 @@ public class AND
                 and ($0a, x)   ; $815 - break before the read happens
                 and ($0a, x)
                 and ($0a, x)
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x23, 0x9f }, 0x10);
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.X = 0x06;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -194,17 +199,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data0_YInd()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x20, 0x9f }, 0x10);
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data0_Step = 0x01;
-        emulator.Y = 0x03;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -213,8 +208,19 @@ public class AND
                 and ($10), y   ; $815 - break before the read happens
                 and ($10), y
                 and ($10), y
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x20, 0x9f }, 0x10);
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data0_Step = 0x01;
+                e.Y = 0x03;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -232,16 +238,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data1_Abs()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp         ; $810
@@ -250,8 +247,18 @@ public class AND
                 and DATA1   ; $817 - break before the read happens
                 and DATA1
                 and DATA1
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -268,17 +275,7 @@ public class AND
 
     public async Task Read_Data1_Lda_X()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.X = 0x24;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -287,8 +284,19 @@ public class AND
                 and $9f00, x   ; $817 - break before the read happens
                 and $9f00, x
                 and $9f00, x
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.X = 0x24;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -306,17 +314,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data1_Lda_Y()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.Y = 0x24;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -325,8 +323,19 @@ public class AND
                 and $9f00, y   ; $817 - break before the read happens
                 and $9f00, y
                 and $9f00, y
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.Y = 0x24;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -344,17 +353,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data1_Ind()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x24, 0x9f }, 0x10);
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp         ; $810
@@ -363,8 +362,19 @@ public class AND
                 and ($10)   ; $815 - break before the read happens
                 and ($10)
                 and ($10)
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x24, 0x9f }, 0x10);
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -382,18 +392,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data1_XInd()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x24, 0x9f }, 0x10);
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.X = 0x06;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -402,8 +401,20 @@ public class AND
                 and ($0a, x)   ; $815 - break before the read happens
                 and ($0a, x)
                 and ($0a, x)
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x24, 0x9f }, 0x10);
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.X = 0x06;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 
@@ -421,18 +432,7 @@ public class AND
     [TestMethod]
     public async Task Read_Data1_YInd()
     {
-        using var emulator = new Emulator();
-
-        emulator.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
-        emulator.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
-        emulator.Memory.Set(new byte[] { 0x20, 0x9f }, 0x10);
-        emulator.Vera.Data1_Address = 0x00001;
-        emulator.Vera.Data1_Step = 0x01;
-        emulator.Vera.AddrSel = true;
-        emulator.Y = 0x04;
-        emulator.A = 0x0f;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 stp            ; $810
@@ -441,8 +441,20 @@ public class AND
                 and ($10), y   ; $815 - break before the read happens
                 and ($10), y
                 and ($10), y
-                stp",
-            emulator);
+                stp")
+            .Setup(e =>
+            {
+                e.VramBreakpoints[0x0003] = (byte)VeraBreakpointType.Read;
+                e.Vera.Vram.Set(new byte[] { 0x10, 0x11, 0x13, 0x17, 0x14, 0x1f, 0x3f });
+                e.Memory.Set(new byte[] { 0x20, 0x9f }, 0x10);
+                e.Vera.Data1_Address = 0x00001;
+                e.Vera.Data1_Step = 0x01;
+                e.Vera.AddrSel = true;
+                e.Y = 0x04;
+                e.A = 0x0f;
+            })
+            .Run();
+        var emulator = run.Emulator;
 
         var snapshot = emulator.Snapshot();
 

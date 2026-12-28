@@ -8,18 +8,16 @@ public class RomBank
     [TestMethod]
     public async Task Read()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$01
                 sta $01
                 ldx $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x4000] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -27,18 +25,16 @@ public class RomBank
     [TestMethod]
     public async Task Read_253()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000 * 0xfd] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$fd
                 sta $01
                 ldx $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x4000 * 0xfd] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -46,18 +42,16 @@ public class RomBank
     [TestMethod]
     public async Task Read_254()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000 * 0xfe] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$fe
                 sta $01
                 ldx $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x4000 * 0xfe] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }
@@ -65,18 +59,16 @@ public class RomBank
     [TestMethod]
     public async Task Read_255()
     {
-        using var emulator = new Emulator();
-
-        emulator.RomBank[0x4000 * 0xff] = 0xff;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #$ff
                 sta $01
                 ldx $c000
-                stp",
-                emulator);
+                stp")
+            .Setup(e => e.RomBank[0x4000 * 0xff] = 0xff)
+            .Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(X: 0xff);
     }

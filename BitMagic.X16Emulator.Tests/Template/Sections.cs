@@ -17,7 +17,7 @@ public class Sections
     {
         try
         {
-            await X16TestHelper.BuildTemplateFiles(files);
+            await X16TestTemplate.Build(files);
         }
         catch (TemplateCompilationException e)
         {
@@ -66,10 +66,11 @@ section code
     [TestMethod]
     public async Task DefaultOrder()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    jsr lib:get\n    stp\n"),
-            ("lib.bmasm", Lib)));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", Lib))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0x42, emulator.A);
 
@@ -84,10 +85,10 @@ section code
     [DataRow("import Lib = \"lib.bmasm\"   ; the text library")]
     public async Task ImportSemicolonIsOptional(string import)
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", import + "\n" + Header + "    jsr lib:get\n    stp\n"),
-            ("lib.bmasm", Lib)));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", Lib))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x42, emulator.A);
     }
@@ -98,10 +99,10 @@ section code
     [DataRow("include \"helper.cs\"   ; C# helpers")]
     public async Task IncludeSemicolonIsOptional(string include)
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", include + "\n" + Header + "    lda #@(Helper.Value)\n    stp\n"),
-            ("helper.cs", "public static class Helper { public static int Value => 0x5a; }")));
-        using var disposeEmulator = emulator;
+            ("helper.cs", "public static class Helper { public static int Value => 0x5a; }"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x5a, emulator.A);
     }
@@ -120,7 +121,7 @@ section code
     {
         var logger = new CapturingLogger();
 
-        await X16TestHelper.BuildTemplateFiles(Files(
+        await X16TestTemplate.Build(Files(
             ("main.bmasm", "import Init=\"Initialisation.bmasm\";\nimport Other=\"other.bmasm\";\n" + Header + "    stp\n"),
             ("other.bmasm", "library Test.Other;\nimport Init=\"Initialisation.bmasm\";\n")), logger: logger);
 
@@ -136,7 +137,7 @@ section code
         // BitBench has its own copy, next to its files
         var logger = new CapturingLogger();
 
-        await X16TestHelper.BuildTemplateFiles(Files(
+        await X16TestTemplate.Build(Files(
             ("main.bmasm", "import Init=\"initialisation.bmasm\";\n" + Header + "    stp\n"),
             ("initialisation.bmasm", "library Test.Init;\n")), logger: logger);
 
@@ -147,10 +148,10 @@ section code
     public async Task SectionsSeeWhatTheAppSets()
     {
         // the library runs once the app has, so even a setting made at the end of the app is seen
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    jsr lib:get\n    stp\nLib.Value = 0x42;\n"),
-            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #@(Value)\n        rts\n    .endproc\n.endscope\n\nmembers\npublic static int Value = 1;\n")));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #@(Value)\n        rts\n    .endproc\n.endscope\n\nmembers\npublic static int Value = 1;\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x42, emulator.A);
     }
@@ -196,10 +197,10 @@ section code
             }
             """;
 
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\nLib.Create().WithValue(0x21).Doubled().Build();\n" + Header + "    Lib.LoadValue();\n    stp\n"),
-            ("lib.bmasm", library)));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", library))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x42, emulator.A);
     }
@@ -207,10 +208,10 @@ section code
     [TestMethod]
     public async Task SectionsAfterMembers()
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    jsr lib:get\n    stp\n"),
-            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #LIB_VALUE + @(Offset)\n        rts\n    .endproc\n.endscope\n\nmembers\npublic static int Offset = 0;\n\nsection setup\n.scope lib\n    .const LIB_VALUE $33\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #LIB_VALUE + @(Offset)\n        rts\n    .endproc\n.endscope\n\nmembers\npublic static int Offset = 0;\n\nsection setup\n.scope lib\n    .const LIB_VALUE $33\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x33, emulator.A);
     }
@@ -218,10 +219,10 @@ section code
     [TestMethod]
     public async Task LibraryLineNamesTheClass()
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    lda #@(Test.Named.Value)\n    stp\n"),
-            ("lib.bmasm", "file library code\nlibrary Test.Named;\n    rts\n\nmembers\npublic static int Value = 0x55;\n")));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", "file library code\nlibrary Test.Named;\n    rts\n\nmembers\npublic static int Value = 0x55;\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x55, emulator.A);
     }
@@ -232,10 +233,10 @@ section code
     [DataRow("library Test.NoSemi;", DisplayName = "with ;")]
     public async Task LibraryLineSemicolonOptional(string libraryLine)
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    lda #@(Test.NoSemi.Value)\n    stp\n"),
-            ("lib.bmasm", "file library code\n" + libraryLine + "\n    rts\n\nmembers\npublic static int Value = 0x56;\n")));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", "file library code\n" + libraryLine + "\n    rts\n\nmembers\npublic static int Value = 0x56;\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x56, emulator.A);
     }
@@ -249,7 +250,7 @@ section code
         var file = "import FileLib=\"filelib.bmasm\";\n";
         var csharp = "import CsLib=\"cslib.bmasm\";\n";
 
-        var result = await X16TestHelper.BuildTemplateFiles(Files(
+        var result = await X16TestTemplate.Build(Files(
             ("main.bmasm", (fileFirst ? file + csharp : csharp + file) + Header + "    stp\n"),
             ("filelib.bmasm", "file library code\n.file_part:\n    .byte $aa\n"),
             ("cslib.bmasm", "library Test.CsLib;\n\nprivate static void Code()\n{\n.cs_part:\n    .byte $bb\n}\n\npublic override void Initialise()\n{\n    Section.Get(\"code\").Add(Owner, Code);\n}\n")));
@@ -260,10 +261,11 @@ section code
     [TestMethod]
     public async Task PlaceExplicitly()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    place setup\n    jsr lib:get\n    stp\n    place code\n.after_code:\n"),
-            ("lib.bmasm", Lib)));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", Lib))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0x42, emulator.A);
 
@@ -275,11 +277,11 @@ section code
     [TestMethod]
     public async Task PlaceInALibrary()
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Handler=\"handler.bmasm\";\nimport Music=\"music.bmasm\";\n" + Header + "    jsr handler:run\n    stp\n"),
             ("music.bmasm", "file library irq\n    lda #$11\n"),
-            ("handler.bmasm", "file library code\n.scope handler\n    .proc run\n        place irq\n        rts\n    .endproc\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("handler.bmasm", "file library code\n.scope handler\n    .proc run\n        place irq\n        rts\n    .endproc\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x11, emulator.A);
     }
@@ -297,10 +299,11 @@ section code
     [TestMethod]
     public async Task StartingSection()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    jsr lib:get\n    stp\n"),
-            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #LIB_VALUE\n        rts\n    .endproc\n.endscope\nsection setup\n.scope lib\n    .const LIB_VALUE $24\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("lib.bmasm", "file library code\n.scope lib\n    .proc get\n        lda #LIB_VALUE\n        rts\n    .endproc\n.endscope\nsection setup\n.scope lib\n    .const LIB_VALUE $24\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0x24, emulator.A);
         Assert.IsTrue(At(result, "LIB_VALUE $24") < At(result, ".org $810"));
@@ -350,11 +353,12 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task CustomView()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Data=\"data.bmasm\";\n" + Header + "    jsr data_proc\n    stp\n    place data\n"),
             ("dataview.bmasm", DataView),
-            ("data.bmasm", "file dataview $21\n.data_label:\n")));
-        using var disposeEmulator = emulator;
+            ("data.bmasm", "file dataview $21\n.data_label:\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         // the argument reaches the view
         Assert.AreEqual(0x21, emulator.A);
@@ -364,11 +368,11 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task CustomViewKeyword()
     {
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Data=\"data.bmasm\";\n" + Header + "    jsr data_proc\n    stp\n    place data\n"),
             ("dataview.bmasm", DataView),
-            ("data.bmasm", "file dataview $21\nvalue $33\n")));
-        using var disposeEmulator = emulator;
+            ("data.bmasm", "file dataview $21\nvalue $33\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x33, emulator.A);
     }
@@ -387,7 +391,7 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task UnknownKind()
     {
-        await Assert.ThrowsExactlyAsync<ImportNotFoundException>(() => X16TestHelper.BuildTemplateFiles(Files(
+        await Assert.ThrowsExactlyAsync<ImportNotFoundException>(() => X16TestTemplate.Build(Files(
             ("main.bmasm", "import Data=\"data.bmasm\";\n" + Header + "    stp\n"),
             ("data.bmasm", "file nosuchview\n"))));
     }
@@ -442,8 +446,9 @@ public static void Process(ViewFile file)
         var dos = ".dos_start:\n    place Dos.code\n.dos_end:\n";
         var rest = ".rest_start:\n    place code\n.rest_end:\n";
 
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(DosAndLz(restFirst ? rest + dos : dos + rest));
-        using var disposeEmulator = emulator;
+        using var run = await X16Test.TemplateFiles(DosAndLz(restFirst ? rest + dos : dos + rest)).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0xd0, emulator.Memory[0x02]);
         Assert.AreEqual(0x1a, emulator.A);
@@ -459,8 +464,9 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task PlaceOneLibraryRestByDefault()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(DosAndLz(".dos_start:\n    place Dos.code\n.dos_end:\n"));
-        using var disposeEmulator = emulator;
+        using var run = await X16Test.TemplateFiles(DosAndLz(".dos_start:\n    place Dos.code\n.dos_end:\n")).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0x1a, emulator.A);
 
@@ -497,11 +503,12 @@ public static void Process(ViewFile file)
     public async Task ImportedOnlyByALibrary()
     {
         // main imports dos only to place it; lz is the library that uses it
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lz=\"lz.bmasm\";\nimport Dos=\"dos.bmasm\";\n" + Header + "    jsr lz:get\n    stp\n.dos_start:\n    place Dos.code\n"),
             ("dos.bmasm", "file library code\n.scope dos\n    .proc get\n        lda #$d0\n        rts\n    .endproc\n.endscope\n"),
-            ("lz.bmasm", "file library code\nimport Dos=\"dos.bmasm\";\n.scope lz\n    .proc get\n        jmp dos:get\n    .endproc\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("lz.bmasm", "file library code\nimport Dos=\"dos.bmasm\";\n.scope lz\n    .proc get\n        jmp dos:get\n    .endproc\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0xd0, emulator.A);
         Assert.IsTrue(At(result, ".dos_start:") < At(result, "lda #$d0"));
@@ -512,11 +519,12 @@ public static void Process(ViewFile file)
     public async Task NestedImportIsWritten()
     {
         // main never imports dos, lz does
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Lz=\"lz.bmasm\";\n" + Header + "    jsr lz:get\n    stp\n"),
             ("dos.bmasm", "file library code\n.scope dos\n    .proc get\n        lda #$d0\n        rts\n    .endproc\n.endscope\n"),
-            ("lz.bmasm", "file library code\nimport Dos=\"dos.bmasm\";\n.scope lz\n    .proc get\n        jmp dos:get\n    .endproc\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("lz.bmasm", "file library code\nimport Dos=\"dos.bmasm\";\n.scope lz\n    .proc get\n        jmp dos:get\n    .endproc\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0xd0, emulator.A);
         Assert.AreEqual(1, Count(result, "lda #$d0"));
@@ -525,12 +533,13 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task ImportedTwiceIsWrittenOnce()
     {
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import A=\"a.bmasm\";\nimport B=\"b.bmasm\";\nimport C=\"c.bmasm\";\n" + Header + "    jsr c:get\n    stp\n"),
             ("a.bmasm", "file library code\nimport C=\"c.bmasm\";\n    nop\n"),
             ("b.bmasm", "file library code\nimport C=\"c.bmasm\";\n    nop\n"),
-            ("c.bmasm", "file library code\n.scope c\n    .proc get\n        lda #$cc\n        rts\n    .endproc\n.endscope\n")));
-        using var disposeEmulator = emulator;
+            ("c.bmasm", "file library code\n.scope c\n    .proc get\n        lda #$cc\n        rts\n    .endproc\n.endscope\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0xcc, emulator.A);
         Assert.AreEqual(1, Count(result, "lda #$cc"));
@@ -540,13 +549,13 @@ public static void Process(ViewFile file)
     public async Task CustomWriter()
     {
         // the writer is called once per placement, with the parts placed there
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import W=\"writer.bmasm\";\nimport A=\"a.bmasm\";\nimport B=\"b.bmasm\";\nimport C=\"c.bmasm\";\n" + Header + "    stp\n.one:\n    place A.irq\n.rest:\n    place irq\n"),
             ("writer.bmasm", "library Test.Writer;\n\npublic override void Initialise()\n{\n    Section.Get(\"irq\").Writer = parts =>\n    {\n        .byte @(parts.Count)\n        foreach (var part in parts)\n            part.Write();\n    };\n}\n"),
             ("a.bmasm", "file library irq\n    .byte $aa\n"),
             ("b.bmasm", "file library irq\n    .byte $bb\n"),
-            ("c.bmasm", "file library irq\n    .byte $cc\n")));
-        using var disposeEmulator = emulator;
+            ("c.bmasm", "file library irq\n    .byte $cc\n"))).Run();
+        var result = run.Template!;
 
         var code = result.Source.Code;
         var one = code[At(result, ".one:")..At(result, ".rest:")];
@@ -563,10 +572,11 @@ public static void Process(ViewFile file)
     public async Task LateAddition()
     {
         // added after 'place code', while main runs, and still written there
-        var (emulator, _, result) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import Late=\"late.bmasm\";\n" + Header + "    jsr late_proc\n    stp\n.code_here:\n    place code\n.code_end:\nLate.AddLater();\n"),
-            ("late.bmasm", "library Test.Late;\n\npublic static void AddLater()\n{\n    Section.Get(\"code\").Add(\"late\", () =>\n    {\n        .proc late_proc\n            lda #$66\n            rts\n        .endproc\n    });\n}\n")));
-        using var disposeEmulator = emulator;
+            ("late.bmasm", "library Test.Late;\n\npublic static void AddLater()\n{\n    Section.Get(\"code\").Add(\"late\", () =>\n    {\n        .proc late_proc\n            lda #$66\n            rts\n        .endproc\n    });\n}\n"))).Run();
+        var emulator = run.Emulator;
+        var result = run.Template!;
 
         Assert.AreEqual(0x66, emulator.A);
 
@@ -577,7 +587,7 @@ public static void Process(ViewFile file)
     [TestMethod]
     public async Task SourceMapPointsAtTheLibrary()
     {
-        var result = await X16TestHelper.BuildTemplateFiles(Files(
+        var result = await X16TestTemplate.Build(Files(
             ("main.bmasm", "import Lib=\"lib.bmasm\";\n" + Header + "    jsr lib:get\n    stp\n"),
             ("lib.bmasm", Lib)));
 
@@ -634,7 +644,7 @@ public static void Process(ViewFile file)
     public async Task SharedImportIsNotCircular()
     {
         // a diamond: a and b both import c
-        await X16TestHelper.BuildTemplateFiles(Files(
+        await X16TestTemplate.Build(Files(
             ("main.bmasm", "import A=\"a.bmasm\";\nimport B=\"b.bmasm\";\n" + Header + "    stp\n"),
             ("a.bmasm", "library Test.A;\nimport C=\"c.bmasm\";\n"),
             ("b.bmasm", "library Test.B;\nimport C=\"c.bmasm\";\n"),
@@ -645,11 +655,11 @@ public static void Process(ViewFile file)
     public async Task LibrariesCanShareANamespace()
     {
         // each library is its own assembly, which mustn't be named by the namespace alone
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import A=\"a.bmasm\";\nimport B=\"b.bmasm\";\n" + Header + "    lda #@(Test.A.Value + Test.B.Value)\n    stp\n"),
             ("a.bmasm", "library Test.A;\npublic static int Value = 0x10;\n"),
-            ("b.bmasm", "library Test.B;\npublic static int Value = 0x20;\n")));
-        using var disposeEmulator = emulator;
+            ("b.bmasm", "library Test.B;\npublic static int Value = 0x20;\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x30, emulator.A);
     }
@@ -658,13 +668,13 @@ public static void Process(ViewFile file)
     public async Task SameImportFromDifferentFolders()
     {
         // 'globals.bmasm' is a different file for each importer
-        var (emulator, _, _) = await X16TestHelper.EmulateTemplateFiles(Files(
+        using var run = await X16Test.TemplateFiles(Files(
             ("main.bmasm", "import X=\"a/x.bmasm\";\nimport Y=\"b/y.bmasm\";\n" + Header + "    lda #@(FolderA.X.Value)\n    ldx #@(FolderB.Y.Value)\n    stp\n"),
             ("a/x.bmasm", "library FolderA.X;\nimport G=\"globals.bmasm\";\npublic static int Value => G.Value;\n"),
             ("a/globals.bmasm", "library FolderA.Globals;\npublic static int Value = 0x10;\n"),
             ("b/y.bmasm", "library FolderB.Y;\nimport G=\"globals.bmasm\";\npublic static int Value => G.Value;\n"),
-            ("b/globals.bmasm", "library FolderB.Globals;\npublic static int Value = 0x20;\n")));
-        using var disposeEmulator = emulator;
+            ("b/globals.bmasm", "library FolderB.Globals;\npublic static int Value = 0x20;\n"))).Run();
+        var emulator = run.Emulator;
 
         Assert.AreEqual(0x10, emulator.A);
         Assert.AreEqual(0x20, emulator.X);

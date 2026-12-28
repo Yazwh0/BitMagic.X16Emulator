@@ -11,10 +11,7 @@ public class SpeedTest
 
     public async Task ZeroPage()
     {
-        using var emulator = new Emulator();
-        emulator.Headless = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -42,8 +39,9 @@ public class SpeedTest
                 sta $03
                 bne mainloop
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e => e.Headless = true)
+            .Run();
     }
 
     [Ignore("Long running")]
@@ -51,10 +49,7 @@ public class SpeedTest
 
     public async Task BankedRam()
     {
-        using var emulator = new Emulator();
-        emulator.Headless = true;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -82,23 +77,16 @@ public class SpeedTest
                 sta $a003
                 bne mainloop
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e => e.Headless = true)
+            .Run();
     }
 
     [Ignore("Long running")]
     [TestMethod]
     public async Task VeraDataPort()
     {
-        using var emulator = new Emulator();
-        emulator.Headless = true;
-        // need this until register writes are added.
-        emulator.Vera.Data0_Address = 0x00001;
-        emulator.Vera.Data1_Address = 0x00002;
-        emulator.Vera.Vram[0x00001] = 0x50;
-        emulator.Vera.Vram[0x00002] = 0x50;
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 sei
@@ -126,7 +114,16 @@ public class SpeedTest
                 sta DATA1
                 bne mainloop
                 stp
-                ",
-                emulator);
+                ")
+            .Setup(e =>
+            {
+                e.Headless = true;
+                // need this until register writes are added.
+                e.Vera.Data0_Address = 0x00001;
+                e.Vera.Data1_Address = 0x00002;
+                e.Vera.Vram[0x00001] = 0x50;
+                e.Vera.Vram[0x00002] = 0x50;
+            })
+            .Run();
     }
 }

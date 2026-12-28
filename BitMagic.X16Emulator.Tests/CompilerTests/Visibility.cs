@@ -145,9 +145,7 @@ public class Visibility
     [TestMethod]
     public async Task PrivateProc_VisibleInItsScope()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             jsr mix_one
@@ -155,7 +153,8 @@ public class Visibility
         .proc private mix_one
             lda #$42
             rts
-        .endproc", emulator);
+        .endproc").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x42);
     }
@@ -403,9 +402,7 @@ public class Visibility
     [TestMethod]
     public async Task Export_PrivateThings_InItsScope()
     {
-        using var emulator = new Emulator();
-
-        await X16TestHelper.Emulate(@"
+        using var run = await X16Test.Code(@"
             .machine CommanderX16R40
             .org $810
             jmp start
@@ -427,7 +424,8 @@ public class Visibility
             clc
             adc #level
             adc #inner
-            stp", emulator);
+            stp").Run();
+        var emulator = run.Emulator;
 
         emulator.AssertState(A: 0x43);
     }

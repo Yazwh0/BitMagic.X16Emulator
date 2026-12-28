@@ -83,6 +83,18 @@ public class X16TestCompareTests
         run.Run().Compare().StoppedAt(0x816, cycles: 2).Assert();
     }
 
+    [TestMethod]
+    public async Task InterruptLines()
+    {
+        using var run = await Run("nop");
+        run.Compare().InterruptLines().Assert();
+        Fails("IRQ line is not held", () => run.Compare().InterruptLines(irq: true).Assert());
+
+        run.Emulator.Nmi = true;
+        run.Compare().InterruptLines(nmi: true).Assert();
+        Fails("NMI line is held", () => run.Compare().InterruptLines().Assert());
+    }
+
     private const string SetPort = "stz CTRL\nlda #$34\nsta ADDRx_L\nlda #$12\nsta ADDRx_M\n";
 
     [TestMethod]

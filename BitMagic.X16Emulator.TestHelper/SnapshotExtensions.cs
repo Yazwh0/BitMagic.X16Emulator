@@ -252,6 +252,21 @@ public static class SnapshotExtensions
     }
 
     /// <summary>
+    /// Checks both of the CPU's interrupt lines, IRQ and NMI: whether something is holding them, whatever the CPU has
+    /// done about it.
+    /// </summary>
+    public static SnapshotResultTest InterruptLines(this SnapshotResultTest snapshot, bool irq = false, bool nmi = false)
+    {
+        snapshot.Tests.Add(() =>
+        {
+            TestAssert.Assert.AreEqual(irq, snapshot.Emulator.Interrupt, $"The IRQ line is {(irq ? "not " : "")}held.");
+            TestAssert.Assert.AreEqual(nmi, snapshot.Emulator.Nmi, $"The NMI line is {(nmi ? "not " : "")}held.");
+        });
+
+        return snapshot;
+    }
+
+    /// <summary>
     /// Where the CPU stopped, and how many cycles the run took. After a stp the address is the one after it, and the
     /// stp's own cycles aren't counted.
     /// </summary>

@@ -11,24 +11,8 @@ namespace BitMagic.X16Emulator.TestHelper;
 /// </summary>
 public static class X16TestTemplate
 {
-    private static readonly SemaphoreSlim _templateLock = new(1, 1);
-
-    /// <summary>
-    /// Runs the template engine, one at a time: it can't build two at once, as they share the bin folder and the names of
-    /// the libraries it loads, and a new MSTest project runs its tests in parallel.
-    /// </summary>
-    internal static async Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger)
-    {
-        await _templateLock.WaitAsync();
-        try
-        {
-            return await CsasmEngine.CreateEngine().ProcessFile(source, filename, options, logger);
-        }
-        finally
-        {
-            _templateLock.Release();
-        }
-    }
+    internal static Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger) =>
+        CsasmEngine.CreateEngine().ProcessFile(source, filename, options, logger);
 
     /// <summary>
     /// Writes the files to a new folder and runs the template engine on the main one, so it

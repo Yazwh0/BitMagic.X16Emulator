@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -31,10 +32,16 @@ public class WAI
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x19, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x01)
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Clock > 0x1000);         // we're waiting for an interrupt, so this will take some time
-        emulator.AssertState(0x01, 0x00, 0x00, 0x901);
-        emulator.AssertFlags(false, false, false, false, true, Interrupt: true);
     }
 
     [TestMethod]
@@ -63,9 +70,13 @@ public class WAI
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0x81a)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Clock > 0x1000);         // we're waiting for an interrupt, so this will take some time
-        emulator.AssertState(0x01, 0x00, 0x00, 0x81a);
-        emulator.AssertFlags(false, false, false, false, true, Interrupt: true);
     }
 }

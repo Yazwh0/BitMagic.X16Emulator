@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -19,14 +20,15 @@ public class TSX
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xba, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0xff, 0x00, 0x812, 2, 0x1ff);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xba)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -47,10 +49,11 @@ public class TSX
                 e.Overflow = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertFlags(false, false, true, true, true, true);
+        run.Compare()
+            .Is(Registers.X, 0x12)
+            .Flags(CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -67,13 +70,14 @@ public class TSX
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xba, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 2, 0x100);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xba)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.X, 0x00)
+            .Is(Registers.Sp, 0x100)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 }

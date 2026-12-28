@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
@@ -6,8 +7,8 @@ namespace BitMagic.X16Emulator.Tests;
 [TestClass]
 public class EdgeCases
 {
-    private static async Task Run(Emulator emulator, string code) =>
-        await X16Test.Code($@"
+    private static Task<X16TestRun> Run(Emulator emulator, string code) =>
+        X16Test.Code($@"
                 .machine CommanderX16R40
                 .org $810
                 {code}
@@ -22,10 +23,12 @@ public class EdgeCases
         emulator.Memory[0x10] = 0x01;
         emulator.Zero = true;
 
-        await Run(emulator, "tsb $10");
+        var run = await Run(emulator, "tsb $10");
 
-        Assert.AreEqual(0x03, emulator.Memory[0x10]);
-        emulator.AssertFlags(Zero: false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x10, 0x03)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -36,10 +39,12 @@ public class EdgeCases
         emulator.Memory[0x1234] = 0x03;
         emulator.Zero = true;
 
-        await Run(emulator, "trb $1234");
+        var run = await Run(emulator, "trb $1234");
 
-        Assert.AreEqual(0x02, emulator.Memory[0x1234]);
-        emulator.AssertFlags(Zero: false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1234, 0x02)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -50,10 +55,13 @@ public class EdgeCases
         emulator.Carry = true;
         emulator.Decimal = true;
 
-        await Run(emulator, "adc #$00");
+        var run = await Run(emulator, "adc #$00");
 
-        emulator.AssertState(A: 0x80, Clock: 3);
-        emulator.AssertFlags(Negative: true, Overflow: true, Decimal: true);
+        run.Compare()
+            .Is(Registers.A, 0x80)
+            .Flags(CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -64,10 +72,13 @@ public class EdgeCases
         emulator.Carry = true;
         emulator.Decimal = true;
 
-        await Run(emulator, "sbc #$01");
+        var run = await Run(emulator, "sbc #$01");
 
-        emulator.AssertState(A: 0x79, Clock: 3);
-        emulator.AssertFlags(Overflow: true, Carry: true, Decimal: true);
+        run.Compare()
+            .Is(Registers.A, 0x79)
+            .Flags(CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // not valid bcd, the 65c02 gives a different result to the 6502
@@ -78,10 +89,12 @@ public class EdgeCases
         emulator.A = 0x00;
         emulator.Decimal = true;
 
-        await Run(emulator, "sbc #$0a");
+        var run = await Run(emulator, "sbc #$0a");
 
-        emulator.AssertState(A: 0x8f);
-        emulator.AssertFlags(Negative: true, Decimal: true);
+        run.Compare()
+            .Is(Registers.A, 0x8f)
+            .Flags(CpuFlags.Negative, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -93,10 +106,13 @@ public class EdgeCases
         emulator.Decimal = true;
         emulator.Memory[0x10] = 0x13;
 
-        await Run(emulator, "sbc $10");
+        var run = await Run(emulator, "sbc $10");
 
-        emulator.AssertState(A: 0x29, Clock: 4);
-        emulator.AssertFlags(Carry: true, Decimal: true);
+        run.Compare()
+            .Is(Registers.A, 0x29)
+            .Flags(CpuFlags.Carry, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -120,8 +136,14 @@ public class EdgeCases
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x901);
-        emulator.AssertFlags(InterruptDisable: true, Nmi: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x28, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(nmi: true)
+            .StoppedAt(0x901)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0b00101000, emulator.Memory[0x1fb] & 0b00111000, "pushed with D set and B clear");
     }
 
@@ -150,8 +172,14 @@ public class EdgeCases
             .Run();
         var emulator = run.Emulator;
 
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0010, 0x01)
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0x01, emulator.Memory[0x10], "nmi count");
-        emulator.AssertState(Pc: 0x816);
     }
 
     [TestMethod]
@@ -186,10 +214,13 @@ public class EdgeCases
         using var emulator = new Emulator();
         emulator.RomBank[0x0000] = 0xff;
 
-        await Run(emulator, "inc $c000");
+        var run = await Run(emulator, "inc $c000");
+
+        run.Compare()
+            .Flags(CpuFlags.Zero)
+            .AssertNoOtherChangesExceptIo();
 
         Assert.AreEqual(0xff, emulator.RomBank[0x0000]);
-        emulator.AssertFlags(Zero: true);
     }
 
     [TestMethod]
@@ -198,10 +229,13 @@ public class EdgeCases
         using var emulator = new Emulator();
         emulator.RomBank[0x0000] = 0x00;
 
-        await Run(emulator, "dec $c000");
+        var run = await Run(emulator, "dec $c000");
+
+        run.Compare()
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
 
         Assert.AreEqual(0x00, emulator.RomBank[0x0000]);
-        emulator.AssertFlags(Negative: true);
     }
 
     [TestMethod]
@@ -211,10 +245,13 @@ public class EdgeCases
         emulator.RomBank[0x0000] = 0x80;
         emulator.Carry = true;
 
-        await Run(emulator, "rol $c000");
+        var run = await Run(emulator, "rol $c000");
+
+        run.Compare()
+            .Flags(CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
 
         Assert.AreEqual(0x80, emulator.RomBank[0x0000]);
-        emulator.AssertFlags(Carry: true);
     }
 
     [TestMethod]
@@ -224,10 +261,13 @@ public class EdgeCases
         emulator.RomBank[0x0000] = 0x01;
         emulator.Carry = true;
 
-        await Run(emulator, "ror $c000");
+        var run = await Run(emulator, "ror $c000");
+
+        run.Compare()
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
 
         Assert.AreEqual(0x01, emulator.RomBank[0x0000]);
-        emulator.AssertFlags(Negative: true, Carry: true);
     }
 
     // $00 is the ram bank, so changing it any way switches bank
@@ -245,10 +285,15 @@ public class EdgeCases
         using var emulator = new Emulator();
         emulator.RamBank[0x2000 * 2] = 0xff;
 
-        await Run(emulator, $"{code}\n ldx $a000");
+        var run = await Run(emulator, $"{code}\n ldx $a000");
 
-        Assert.AreEqual(0x02, emulator.Memory[0x00]);
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x00, 0x02)
+            .Is(Registers.X, 0xff)
+            .Is(CpuFlags.Negative, true)
+            .CanChange(Registers.A)
+            .CanChange(CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -264,9 +309,14 @@ public class EdgeCases
         using var emulator = new Emulator();
         emulator.X = 0x01;
 
-        await Run(emulator, code);
+        var run = await Run(emulator, code);
 
-        emulator.AssertState(Clock: (ulong)cycles);
+        run.Compare()
+            .StoppedAt(0x814, cycles: cycles)
+            .CanChange(CpuFlags.Zero)
+            .CanChange(MemoryAreas.Ram, 0x1201)
+            .CanChange(MemoryAreas.Ram, 0x1300)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // a read of $9f28 is the live scanline, which cmp has to see. Retries in case the line changes between the two.

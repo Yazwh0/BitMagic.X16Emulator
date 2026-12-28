@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -15,14 +16,14 @@ public class DEY
                 stp")
             .Setup(e => e.Y = 2)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x88, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x01, 0x812, 2);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x88)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0x01)
+            .Flags()
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -35,14 +36,14 @@ public class DEY
                 stp")
             .Setup(e => e.Y = 1)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x88, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 2);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x88)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -55,14 +56,14 @@ public class DEY
                 stp")
             .Setup(e => e.Y = 0xa0)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x88, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x9f, 0x812, 2);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x88)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0x9f)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -75,13 +76,13 @@ public class DEY
                 stp")
             .Setup(e => e.Y = 0)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x88, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0xff, 0x812, 2);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x88)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0xff)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 }

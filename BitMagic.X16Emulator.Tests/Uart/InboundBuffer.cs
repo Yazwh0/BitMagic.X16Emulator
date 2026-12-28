@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.X16Emulator.TestHelper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -26,8 +27,11 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x813);
-        Assert.AreEqual((byte)0x41, emulator.Memory[0x9fe0]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9fe0, 0x41)
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreNotEqual(0, emulator.Memory[0x9fe5] & 0b00000001); // DR
         Assert.IsFalse(emulator.Uart.EmptyInbound);
     }
@@ -75,7 +79,11 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x41, Pc: 0x816); // the LDA actually read the delivered byte, not a stale 0
+        run.Compare()
+            .Is(Registers.A, 0x41)
+            .StoppedAt(0x816) // the LDA actually read the delivered byte, not a stale 0
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe5] & 0b00000001); // DR cleared
         Assert.IsTrue(emulator.Uart.EmptyInbound);
     }
@@ -105,7 +113,12 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0);
 
@@ -122,25 +135,34 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(0x41);
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x813);
+        second.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0);
 
         // Draining the only queued byte should drop the count back below the trigger,
         // clearing the interrupt again.
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda $9fe0
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x814);
+        third.Compare()
+            .Is(Registers.A, 0x41) // the byte that was queued
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x814)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0);
     }
 
@@ -172,7 +194,12 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
 
         // IER and the vector are now guaranteed configured, and uart_init (which resets
@@ -186,7 +213,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(0x41);
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -202,7 +229,13 @@ public class InboundBuffer
         // RTI correctly resumed and completed the interrupted main flow back at $810),
         // not just that state.Interrupt_Hit got set internally (the previous test checks
         // that in isolation).
-        emulator.AssertState(A: 0xab, Pc: 0x813);
+        second.Compare()
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .Is(Registers.A, 0xab)
+            .Flags()
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Interrupt);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0);
     }
@@ -247,20 +280,29 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x814);
+        run.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x814)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.EmptyInbound);
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0001); // IIR: RDA already pending
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0); // not raised -- IER was off
 
         // Now enable RDA with the data still sitting there and nothing new arriving.
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe1      ; IER: enable RDA
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        second.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0,
             "enabling RDA should immediately assert the interrupt since the trigger condition was already satisfied");
@@ -295,7 +337,12 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x81C);
+        run.Compare()
+            .Is(Registers.A, 0x81)
+            .Flags(CpuFlags.Negative, CpuFlags.InterruptDisable)
+            .StoppedAt(0x81C)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
 
@@ -306,7 +353,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03, 0x04 });
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -319,21 +366,30 @@ public class InboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x819);
+        second.Compare()
+            .Flags(CpuFlags.Negative, CpuFlags.InterruptDisable)
+            .StoppedAt(0x819)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0001,
             "IIR RDA must not be pending yet -- only 4 of the required 8 bytes have arrived");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) == 0);
 
         // Now lower the trigger to 1 with those 4 bytes still sitting there and nothing
         // new arriving.
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe2      ; FCR: trigger level 1, FIFO enable
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        third.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0,
             "lowering the trigger below the already-queued count should immediately assert the interrupt");
@@ -361,7 +417,12 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x81)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
 
         // Force fast ticks and deliver 2 bytes -- below the trigger of 8, so IIR must
@@ -371,14 +432,18 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02 });
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x813);
+        second.Compare()
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0001,
             "IIR RDA must not be pending yet -- only 2 of the required 8 bytes have arrived");
 
@@ -386,14 +451,19 @@ public class InboundBuffer
         // nothing new arriving -- the condition becomes satisfied, but RDA was never
         // enabled in IER, so the interrupt itself must never fire even though IIR
         // reports the condition as pending.
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000001
                 sta $9fe2      ; FCR: trigger level 1, FIFO enable
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        third.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
         Assert.IsFalse(emulator.Uart.InterruptRdaEnabled);
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0001,
@@ -430,7 +500,12 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x81C);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x81C)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
 
@@ -440,7 +515,7 @@ public class InboundBuffer
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03, 0x04 });
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -453,21 +528,30 @@ public class InboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x819);
+        second.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x819)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0001, "IIR RDA should be pending -- 4 bytes queued, trigger is 1");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0, "interrupt should already be live");
 
         // Now raise the trigger to 8 with those same 4 bytes still sitting there and
         // nothing new arriving -- the condition is no longer satisfied, so both the
         // IIR bit and the live interrupt must clear.
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%10000001
                 sta $9fe2      ; FCR: trigger level 8, FIFO enable
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        third.Compare()
+            .Is(Registers.A, 0x81)
+            .Flags(CpuFlags.Negative, CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
         Assert.AreEqual(0, emulator.Memory[0x9fe2] & 0b0001,
             "IIR RDA should no longer be pending -- only 4 of the required 8 bytes remain queued");
@@ -507,13 +591,17 @@ public class InboundBuffer
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
 
         emulator.Uart.CpuTicks = 1;
         emulator.ClockUart = 0;
         mock.EnqueueInbound(new byte[] { 0x01, 0x02, 0x03 });
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 nop
@@ -521,21 +609,30 @@ public class InboundBuffer
                 nop
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x814);
+        second.Compare()
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x814)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.EmptyInbound, "bytes should have arrived");
         Assert.AreNotEqual(0, emulator.Memory[0x9fe5] & 0b00000001, "DR should be set");
         Assert.AreNotEqual(0, emulator.Memory[0x9fe2] & 0b0001, "IIR RDA should be pending");
         Assert.IsTrue((emulator.State.Interrupt_Hit & (uint)InterruptSource.UartRda) != 0, "interrupt should be live");
 
         // Stage 2: clear the RX FIFO via FCR bit 1. Nothing new arrives in between.
-        await X16Test.Code(@"
+        var third = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%00000010
                 sta $9fe2      ; FCR: clear receiver FIFO
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        third.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.EmptyInbound, "the RX FIFO should be reset to empty");
         Assert.AreEqual(emulator.Uart.WriteIndexInbound, emulator.Uart.ReadIndexInbound,
             "read/write pointers should both reset together");

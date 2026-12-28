@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.X16Emulator.TestHelper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -87,10 +88,14 @@ public class WriteCycle
                 e.Vera.Data0_Address = 0x1fa00;
             })
             .Run();
-        var emulator = run.Emulator;
 
         var cycles = write.StartsWith("sta") ? 4 : 6;
-        emulator.AssertState(Pc: 0x814, Clock: (ulong)cycles);
+
+        run.Compare()
+            .StoppedAt(0x814, cycles: cycles)
+            .CanChange(MemoryAreas.Ram, 0x0400)
+            .CanChange(MemoryAreas.Vram, 0x1fa00)
+            .AssertNoOtherChangesExceptIo();
     }
 
     private static async Task AssertCycles(string write, int cycles)

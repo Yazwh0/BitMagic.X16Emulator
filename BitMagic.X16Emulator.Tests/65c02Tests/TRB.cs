@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -19,16 +20,14 @@ public class TRB
                 e.Memory[0x10] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x14, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        Assert.AreEqual(0x01, emulator.Memory[0x10]);
-        emulator.AssertState(0x02, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x14, 0x10])
+            .Is(MemoryAreas.Ram, 0x10, 0x01)
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,9 +50,11 @@ public class TRB
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(false, true, true, true, true, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0010, 0x01)
+            .Flags(CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -70,11 +71,11 @@ public class TRB
                 e.Memory[0x10] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x10]);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x10, 0x00)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -91,17 +92,14 @@ public class TRB
                 e.Memory[0x1234] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x1c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x34, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        Assert.AreEqual(0x01, emulator.Memory[0x1234]);
-        emulator.AssertState(0x02, 0x00, 0x00, 0x814, 6);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x1c, 0x34, 0x12])
+            .Is(MemoryAreas.Ram, 0x1234, 0x01)
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -120,10 +118,12 @@ public class TRB
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0x03, emulator.RomBank[0x0000]);
-        emulator.AssertState(0x02);
-        emulator.AssertFlags(false, false, false, false);
     }
 
     [TestMethod]
@@ -146,9 +146,11 @@ public class TRB
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(false, true, true, true, true, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1234, 0x01)
+            .Flags(CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -165,10 +167,10 @@ public class TRB
                 e.Memory[0x1234] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x1234]);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1234, 0x00)
+            .Flags()
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -19,16 +20,14 @@ public class TSB
                 e.Memory[0x10] = 0x01;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x04, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        Assert.AreEqual(0x03, emulator.Memory[0x10]);
-        emulator.AssertState(0x02, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x04, 0x10])
+            .Is(MemoryAreas.Ram, 0x10, 0x03)
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,9 +50,11 @@ public class TSB
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, true, true, true, true, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0010, 0x03)
+            .Flags(CpuFlags.Zero, CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -70,11 +71,11 @@ public class TSB
                 e.Memory[0x10] = 0x00;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x10]);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x10, 0x00)
+            .Flags(CpuFlags.Zero)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -91,17 +92,14 @@ public class TSB
                 e.Memory[0x1234] = 0x01;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x0c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x34, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        Assert.AreEqual(0x03, emulator.Memory[0x1234]);
-        emulator.AssertState(0x02, 0x00, 0x00, 0x814, 6);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x0c, 0x34, 0x12])
+            .Is(MemoryAreas.Ram, 0x1234, 0x03)
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x814, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -120,10 +118,13 @@ public class TSB
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x814, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(0x01, emulator.RomBank[0x0000]);
-        emulator.AssertState(0x02, 0x00, 0x00, 0x814, 6);
-        emulator.AssertFlags(true, false, false, false);
     }
 
     [TestMethod]
@@ -146,9 +147,10 @@ public class TSB
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(false, true, true, true, true, true);
+        run.Compare()
+            .Flags(CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -165,10 +167,10 @@ public class TSB
                 e.Memory[0x1234] = 0x00;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x00, emulator.Memory[0x1234]);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1234, 0x00)
+            .Flags(CpuFlags.Zero)
+            .AssertNoOtherChangesExceptIo();
     }
 }

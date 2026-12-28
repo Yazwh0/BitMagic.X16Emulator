@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using BitMagic.Common;
 using BitMagic.Compiler;
 using BitMagic.Compiler.Exceptions;
@@ -154,9 +155,11 @@ public class Visibility
             lda #$42
             rts
         .endproc").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x42);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x12, 0x08]) // the return address
+            .Is(Registers.A, 0x42)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -425,9 +428,11 @@ public class Visibility
             adc #level
             adc #inner
             stp").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x43);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x18, 0x08]) // the return address
+            .Is(Registers.A, 0x43)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]

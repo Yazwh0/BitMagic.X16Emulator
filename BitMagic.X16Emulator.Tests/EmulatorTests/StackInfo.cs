@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Core;
 
@@ -16,7 +17,12 @@ public class StackInfo
             .Setup(e => e.A = 0xff)
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
     }
 
@@ -35,7 +41,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
     }
 
@@ -54,7 +65,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
     }
 
@@ -74,7 +90,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
     }
 
@@ -89,7 +110,12 @@ public class StackInfo
             .Setup(e => e.X = 0xff)
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
     }
 
@@ -108,7 +134,11 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
     }
 
@@ -127,7 +157,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
     }
 
@@ -147,7 +182,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
     }
 
@@ -162,7 +202,12 @@ public class StackInfo
             .Setup(e => e.Y = 0xff)
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
     }
 
@@ -181,7 +226,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
     }
 
@@ -200,7 +250,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
     }
 
@@ -220,7 +275,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0xff)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
     }
 
@@ -235,7 +295,12 @@ public class StackInfo
             .Setup(e => e.Y = 0xff)
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0x30)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
     }
 
@@ -254,7 +319,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0x30)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
     }
 
@@ -273,7 +343,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0x30)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
     }
 
@@ -293,7 +368,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fc);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fd, 0x30)
+            .Is(Registers.Sp, 0x1fc)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
     }
 
@@ -311,7 +391,12 @@ public class StackInfo
             .Setup(e => e.Y = 0xff)
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fb);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x12, 0x08]) // the return address
+            .Is(Registers.Sp, 0x1fb)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x810, emulator.StackInfo[252]);
     }
@@ -334,7 +419,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fb);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x12, 0x08]) // the return address
+            .Is(Registers.Sp, 0x1fb)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[252]);
     }
@@ -357,7 +447,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fb);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x12, 0x08]) // the return address
+            .Is(Registers.Sp, 0x1fb)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[252]);
     }
@@ -381,7 +476,12 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fb);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fc, [0x12, 0x08]) // the return address
+            .Is(Registers.Sp, 0x1fb)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[252]);
     }
@@ -409,7 +509,12 @@ public class StackInfo
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(stackPointer: 0x1fa);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x30, 0x12, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x810, emulator.StackInfo[252]);
         Assert.AreEqual((uint)0x810, emulator.StackInfo[251]);
@@ -438,7 +543,13 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fa);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x30, 0x12, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[252]);
         Assert.AreEqual((uint)0x000a0810, emulator.StackInfo[251]);
@@ -472,7 +583,13 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fa);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x30, 0x12, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[252]);
         Assert.AreEqual((uint)0x0f000810, emulator.StackInfo[251]);
@@ -507,7 +624,13 @@ public class StackInfo
             })
             .Run();
         var emulator = run.Emulator;
-        emulator.AssertState(stackPointer: 0x1fa);
+
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x30, 0x12, 0x08]) // the flags and PC
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[253]);
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[252]);
         Assert.AreEqual((uint)0x197f0810, emulator.StackInfo[251]);

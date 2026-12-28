@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Uart;
@@ -18,7 +19,11 @@ public class Ier
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.IsFalse(emulator.Uart.InterruptThreEnabled);
     }
@@ -43,7 +48,12 @@ public class Ier
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.InterruptRdaEnabled);
         Assert.IsTrue(emulator.Uart.InterruptThreEnabled);
     }
@@ -65,7 +75,12 @@ public class Ier
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0x03)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.IsTrue(emulator.Uart.InterruptThreEnabled);
     }
@@ -83,7 +98,11 @@ public class Ier
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsFalse(emulator.Uart.InterruptRdaEnabled);
         Assert.IsFalse(emulator.Uart.InterruptThreEnabled);
     }
@@ -112,7 +131,12 @@ public class Ier
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x817);
+        run.Compare()
+            .Is(Registers.A, 0xf3)
+            .Flags(CpuFlags.Negative, CpuFlags.InterruptDisable)
+            .StoppedAt(0x817)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.IsTrue(emulator.Uart.InterruptRdaEnabled);
         Assert.IsTrue(emulator.Uart.InterruptThreEnabled);
         Assert.AreEqual((byte)0b0011, (byte)(emulator.Memory[0x9fe1] & 0b00001111),

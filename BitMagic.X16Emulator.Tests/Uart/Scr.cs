@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Uart;
@@ -24,10 +25,12 @@ public class Scr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x5a, Pc: 0x81b);
-        Assert.AreEqual((byte)0x5a, emulator.Memory[0x9fe7]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9fe7, 0x5a)
+            .Is(Registers.A, 0x5a)
+            .StoppedAt(0x81b)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -43,9 +46,12 @@ public class Scr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xff, Pc: 0x81b);
+        run.Compare()
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x81b)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -63,9 +69,12 @@ public class Scr
                 stp")
             .Wifi()
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xa5, Pc: 0x820);
-        Assert.AreEqual((byte)0xa5, emulator.Memory[0x9fe7]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9fe7, 0xa5)
+            .Is(Registers.A, 0xa5)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x820)
+            .AssertNoOtherChangesExceptIo();
     }
 }

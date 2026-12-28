@@ -22,10 +22,8 @@ public class X16TestSetupTests
             e.Carry = true;
         }).Run();
 
-        run.Emulator.AssertState(0x06, 0x00, 0x00, 0x813, 2);
-
         // done before the run, so it isn't one of the changes
-        run.Compare().Is(Registers.A, 6).Is(CpuFlags.Carry, false).IgnoreVera().IgnoreVia().AssertNoOtherChanges();
+        run.Compare().Is(Registers.A, 6).Flags().StoppedAt(0x813, cycles: 2).AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]

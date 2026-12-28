@@ -1,3 +1,4 @@
+using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Uart;
@@ -18,7 +19,11 @@ public class Fcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(1u, emulator.Uart.FifoTrigger);
     }
 
@@ -35,7 +40,11 @@ public class Fcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x40)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(4u, emulator.Uart.FifoTrigger);
     }
 
@@ -52,7 +61,12 @@ public class Fcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0x80)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(8u, emulator.Uart.FifoTrigger);
     }
 
@@ -69,7 +83,12 @@ public class Fcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x816);
+        run.Compare()
+            .Is(Registers.A, 0xc0)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(14u, emulator.Uart.FifoTrigger);
     }
 
@@ -92,17 +111,26 @@ public class Fcr
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0x811);
+        run.Compare()
+            .Flags()
+            .StoppedAt(0x811)
+            .AssertNoOtherChangesExceptIo();
+
         emulator.Memory[0x9fe2] = 0x01; // pretend RDA is latched in IIR
 
-        await X16Test.Code(@"
+        var second = await X16Test.Code(@"
                 .machine CommanderX16R40
                 .org $810
                 lda #%11000000
                 sta $9fe2
                 stp").Run(emulator);
 
-        emulator.AssertState(Pc: 0x816);
+        second.Compare()
+            .Is(Registers.A, 0xc0)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x816)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(14u, emulator.Uart.FifoTrigger);
         Assert.AreEqual((byte)0x01, emulator.Memory[0x9fe2]);
     }

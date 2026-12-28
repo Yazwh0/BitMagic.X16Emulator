@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Debugging;
 
@@ -24,9 +25,10 @@ public class RomBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc001);
+        run.Compare()
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -48,9 +50,10 @@ public class RomBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xfff1);
+        run.Compare()
+            .StoppedAt(0xfff1)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -73,9 +76,12 @@ public class RomBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc001);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -98,9 +104,12 @@ public class RomBreakpoints
             })
             .Expect(Emulator.EmulatorResult.Breakpoint)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xfff1);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xfff1)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -123,9 +132,11 @@ public class RomBreakpoints
                 e.RomBank[0x0003] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc004);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xc004)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -148,9 +159,11 @@ public class RomBreakpoints
                 e.RomBank[0x3ff3] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xfff4);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xfff4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -179,9 +192,12 @@ public class RomBreakpoints
                 e.RomBank[0x4003] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc004);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xc004)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -210,9 +226,12 @@ public class RomBreakpoints
                 e.RomBank[0x7ff3] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xfff4);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .StoppedAt(0xfff4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -248,9 +267,12 @@ public class RomBreakpoints
                 e.RomBank[0x8003] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xc004);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x02)
+            .Is(Registers.A, 0x02)
+            .StoppedAt(0xc004)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -286,8 +308,11 @@ public class RomBreakpoints
                 e.RomBank[0xbff3] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Pc: 0xfff4);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x02)
+            .Is(Registers.A, 0x02)
+            .StoppedAt(0xfff4)
+            .AssertNoOtherChangesExceptIo();
     }
 }

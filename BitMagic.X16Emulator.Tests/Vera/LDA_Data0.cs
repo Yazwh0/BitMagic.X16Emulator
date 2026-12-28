@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -21,16 +22,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0001] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -49,16 +46,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0001] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -77,16 +70,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0002] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00002, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x02, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x20, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00002, step: 2, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -105,16 +94,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0004] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00004, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x04, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x30, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00004, step: 4, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -133,16 +118,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0008] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00008, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x08, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x40, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00008, step: 8, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -161,16 +142,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0010] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00010, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x10, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x50, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00010, step: 16, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -189,16 +166,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0020] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00020, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x20, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x60, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00020, step: 32, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -217,16 +190,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0040] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00040, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x40, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x70, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00040, step: 64, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -245,16 +214,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0080] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00080, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x80, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x80, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00080, step: 128, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -273,16 +238,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0100] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00100, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x01, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x90, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00100, step: 256, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -301,16 +262,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0200] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00200, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x02, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xa0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00200, step: 512, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -329,16 +286,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0028] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00028, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x28, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xb0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00028, step: 40, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -357,16 +310,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0050] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00050, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x50, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xc0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00050, step: 80, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -385,16 +334,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x00a0] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x000a0, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xa0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xd0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x000a0, step: 160, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -413,16 +358,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0140] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00140, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x40, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x01, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xe0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00140, step: 320, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -441,16 +382,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x0280] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00280, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x80, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x02, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xf0, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00280, step: 640, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -469,16 +406,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x01] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 1, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xff, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x18, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 1, step: -1, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -497,16 +430,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x02] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 2, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xfe, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x28, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 2, step: -2, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -525,16 +454,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 4] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 4, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xfc, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x38, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 4, step: -4, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -553,16 +478,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x08] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x08, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xf8, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x48, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x08, step: -8, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -581,16 +502,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x10, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xf0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x58, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x10, step: -16, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -609,16 +526,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x20] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x20, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xe0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x68, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x20, step: -32, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -637,16 +550,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x40] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x40, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xc0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x78, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x40, step: -64, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -665,16 +574,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x80] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x80, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x80, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x88, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x80, step: -128, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -693,16 +598,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x100] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x100, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x98, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x100, step: -256, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -721,16 +622,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x200] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x200, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0e, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xa8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x200, step: -512, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -749,16 +646,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x28] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x28, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xd8, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xb8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x28, step: -40, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -777,16 +670,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x50] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x50, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xb0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xc8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x50, step: -80, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -805,16 +694,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0xa0] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0xa0, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x60, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0f, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xd8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0xa0, step: -160, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -833,16 +718,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x140] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x140, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xc0, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0e, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xe8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x140, step: -320, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -861,16 +742,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1000 - 0x280] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1000 - 0x280, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x80, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x0d, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0xf8, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1000 - 0x280, step: -640, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -889,16 +766,12 @@ public class LDA_Data0
                 e.Vera.Vram[0x1ffff] = 0xee;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x00000, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -917,15 +790,11 @@ public class LDA_Data0
                 e.Vera.Vram[0x1ffff] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0xee);
-
-        Assert.AreEqual(0x1ffff, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0xff, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x19, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0xee)
+            .Data0(0x1ffff, step: -1, reads: 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 }

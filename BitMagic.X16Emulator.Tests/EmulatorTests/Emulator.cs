@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Core;
 
@@ -24,14 +25,14 @@ public class EmulatorTests
                 stp")
             .Setup(e => e.Carry = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(false, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Carry)
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -43,14 +44,14 @@ public class EmulatorTests
                 stp")
             .Setup(e => e.Zero = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -62,14 +63,14 @@ public class EmulatorTests
                 stp")
             .Setup(e => e.Negative = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Negative)
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -81,14 +82,14 @@ public class EmulatorTests
                 stp")
             .Setup(e => e.Overflow = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(false, false, true, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Overflow)
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -110,11 +111,15 @@ public class EmulatorTests
                 e.RomBank[0x3fff] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
-        emulator.AssertFlags(Interrupt: true, InterruptDisable: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0x901, cycles: 7)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -137,11 +142,15 @@ public class EmulatorTests
                 e.RomBank[0x3fff] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
-        emulator.AssertFlags(Interrupt: true, Decimal: false, InterruptDisable: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x28, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0x901, cycles: 7)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -159,14 +168,14 @@ public class EmulatorTests
                 e.InterruptMask = InterruptSource.Vsync;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(Interrupt: false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -194,11 +203,15 @@ public class EmulatorTests
                 e.Memory[0x01] = 0x05;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0xa01, stackPointer: 0x1fd - 3);
-        emulator.AssertFlags(Interrupt: true, InterruptDisable: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true)
+            .StoppedAt(0xa01)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -226,11 +239,15 @@ public class EmulatorTests
                 e.RomBank[0x3fff] = 0x0a;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
-        emulator.AssertFlags(Interrupt: true, Nmi: true, InterruptDisable: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(irq: true, nmi: true)
+            .StoppedAt(0x901, cycles: 7)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -251,11 +268,15 @@ public class EmulatorTests
                 e.RomBank[0x3ffb] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
-        emulator.AssertFlags(Nmi: true, InterruptDisable: true); // nmi doesn't get cleared
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable) // nmi doesn't get cleared
+            .InterruptLines(nmi: true)
+            .StoppedAt(0x901, cycles: 7)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -277,11 +298,15 @@ public class EmulatorTests
                 e.RomBank[0x3ffb] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x901, 7, 0x1fd - 3);
-        emulator.AssertFlags(Nmi: true, InterruptDisable: true); // nmi doesn't get cleared
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x24, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable) // nmi doesn't get cleared
+            .InterruptLines(nmi: true)
+            .StoppedAt(0x901, cycles: 7)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // Cant test as VIA clears NMI when it checks
@@ -294,14 +319,14 @@ public class EmulatorTests
                 stp")
             .Setup(e => e.Nmi = false)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xdb, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x811, 0);
-        emulator.AssertFlags(Nmi: false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xdb)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .InterruptLines()
+            .StoppedAt(0x811, cycles: 0)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -326,11 +351,15 @@ public class EmulatorTests
                 e.Memory[0x01] = 0x05;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0xa01, stackPointer: 0x1fd - 3);
-        emulator.AssertFlags(Nmi: true, InterruptDisable: true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fb, [0x20, 0x10, 0x08]) // the flags and PC
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd - 3)
+            .Flags(CpuFlags.InterruptDisable)
+            .InterruptLines(nmi: true)
+            .StoppedAt(0xa01)
+            .AssertNoOtherChangesExceptIo();
     }
 
     // Cant test as VIA clears NMI when it checks

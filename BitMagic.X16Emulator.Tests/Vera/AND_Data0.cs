@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -22,16 +23,11 @@ public class AND_Data0
                 e.A = 0x0f;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,16 +47,11 @@ public class AND_Data0
                 e.A = 0x0f;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -81,16 +72,11 @@ public class AND_Data0
                 e.X = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -111,16 +97,11 @@ public class AND_Data0
                 e.X = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -142,16 +123,11 @@ public class AND_Data0
                 e.Y = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -172,16 +148,11 @@ public class AND_Data0
                 e.Y = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -203,16 +174,11 @@ public class AND_Data0
                 e.A = 0x0f;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -234,16 +200,11 @@ public class AND_Data0
                 e.A = 0x0f;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -266,16 +227,11 @@ public class AND_Data0
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -298,16 +254,11 @@ public class AND_Data0
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -331,16 +282,11 @@ public class AND_Data0
                 e.Y = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -363,15 +309,10 @@ public class AND_Data0
                 e.Y = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(A: 0x0e);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Is(Registers.A, 0x0e)
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .AssertNoOtherChangesExceptIo();
     }
 }

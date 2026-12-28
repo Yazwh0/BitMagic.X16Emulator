@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,15 +25,16 @@ public class PLY
                 e.StackPointer = 0x1fe; // one item on the stack
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x7a, emulator.Memory[0x810]);
-        Assert.AreEqual(0x20, emulator.Memory[0x1ff]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x20, 0x812, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x7a)
+            .Is(MemoryAreas.Ram, 0x1ff, 0x20)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0x20)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags()
+            .StoppedAt(0x812, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -53,10 +55,12 @@ public class PLY
                 e.Overflow = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertFlags(false, false, true, true, true, true);
+        run.Compare()
+            .Is(Registers.Y, 0x20)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags(CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -73,15 +77,16 @@ public class PLY
                 e.StackPointer = 0x1fe; // one item on the stack
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x7a, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x1ff]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 4);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x7a)
+            .Is(MemoryAreas.Ram, 0x1ff, 0x00)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0x00)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x812, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -98,14 +103,15 @@ public class PLY
                 e.StackPointer = 0x1fe; // one item on the stack
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x7a, emulator.Memory[0x810]);
-        Assert.AreEqual(0xff, emulator.Memory[0x1ff]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0xff, 0x812, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x7a)
+            .Is(MemoryAreas.Ram, 0x1ff, 0xff)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Y, 0xff)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 }

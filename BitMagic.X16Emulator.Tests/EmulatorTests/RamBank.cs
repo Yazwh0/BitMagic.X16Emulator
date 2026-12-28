@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests.Core;
 
@@ -17,9 +18,13 @@ public class RamBank
                 stp")
             .Setup(e => e.RamBank[0x2000] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x01)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -34,9 +39,13 @@ public class RamBank
                 stp")
             .Setup(e => e.RamBank[0x4000] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x02)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0x02)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,9 +60,13 @@ public class RamBank
                 stp")
             .Setup(e => e.RamBank[0x2000 * 255] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0xff)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -67,9 +80,12 @@ public class RamBank
                 stp")
             .Setup(e => e.RamBank[0x2000] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x01)
+            .Is(Registers.X, 0xff)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -115,7 +131,12 @@ public class RamBank
             }
         }
 
-        emulator.AssertState(Y: 0x00);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0xff)
+            .Is(Registers.Y, 0x00)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -166,7 +187,12 @@ public class RamBank
             }
         }
 
-        emulator.AssertState(Y: 0x00);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, [0xff, 0x02])
+            .Is(Registers.Y, 0x00)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -215,7 +241,12 @@ public class RamBank
             }
         }
 
-        emulator.AssertState(Y: 0x00);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0xff)
+            .Is(Registers.Y, 0x00)
+            .Is(Registers.A, 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -232,9 +263,13 @@ public class RamBank
                 stp")
             .Setup(e => e.RamBank[0x2000] = 0xff)
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(X: 0xff);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x01)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.Negative)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -274,9 +309,11 @@ public class RamBank
 
                 tya; number of RAM banks
                 stp").Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertState(Y: 0x00); // 2048 apparently.
+        run.Compare()
+            .Is(Registers.Y, 0x00)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
 

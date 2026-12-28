@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -13,15 +14,15 @@ public class PHP
                 .org $810
                 php
                 stp").Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x08, emulator.Memory[0x810]);
-
-        // emulation
-        Assert.AreEqual(0x30, emulator.Memory[0x1fd]); 
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x08)
+            .Is(MemoryAreas.Ram, 0x1fd, 0x30)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags()
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -41,17 +42,19 @@ public class PHP
                 stp").Run();
         var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x32, emulator.Memory[0x100]);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x100, 0x32)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.X, 0xff)
+            .Is(Registers.Sp, 0x1ff)
+            .Flags(CpuFlags.Zero)
+            .CanChange(MemoryAreas.Ram, 0x0101, 0x01ff)
+            .AssertNoOtherChangesExceptIo();
 
         for (var i = 0x101; i < 0x180; i++)
             Assert.AreEqual(0x30, emulator.Memory[i]);
-
         for (var i = 0x180; i < 0x200; i++)
             Assert.AreEqual(0xb0, emulator.Memory[i]);
-
-        emulator.AssertState(0x00, 0xff, 0x00, stackPointer: 0x1ff);
-        emulator.AssertFlags(true, false, false, false, false, false);
     }
 
     [TestMethod]
@@ -64,12 +67,14 @@ public class PHP
                 stp")
             .Setup(e => e.Carry = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x31, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, false, true, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0x31)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Carry)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -82,12 +87,14 @@ public class PHP
                 stp")
             .Setup(e => e.Negative = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0xb0, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, true, false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0xb0)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -100,12 +107,14 @@ public class PHP
                 stp")
             .Setup(e => e.Zero = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x32, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(true, false, false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0x32)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -118,12 +127,14 @@ public class PHP
                 stp")
             .Setup(e => e.InterruptDisable = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x34, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, false, false, true, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0x34)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -136,12 +147,14 @@ public class PHP
                 stp")
             .Setup(e => e.Decimal = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x38, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, false, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0x38)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Decimal)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -154,12 +167,14 @@ public class PHP
                 stp")
             .Setup(e => e.Overflow = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0x70, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(false, false, true, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0x70)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Overflow)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -180,12 +195,14 @@ public class PHP
                 e.Overflow = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        Assert.AreEqual(0xff, emulator.Memory[0x1fd]);
-        emulator.AssertState(0x00, 0x00, 0x00, 0x812, 3);
-        emulator.AssertFlags(true, true, true, true, true, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x1fd, 0xff)
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fc)
+            .Flags(CpuFlags.Zero, CpuFlags.Negative, CpuFlags.Overflow, CpuFlags.Carry, CpuFlags.InterruptDisable, CpuFlags.Decimal)
+            .StoppedAt(0x812, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 }
 

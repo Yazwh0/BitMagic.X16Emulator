@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -43,12 +44,20 @@ public class Interrupt_Vsync
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x901);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, VSYNC + AFLOW)
+            .Is(Registers.A, 0x01)
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .CanChange(Registers.X)
+            .CanChange(Registers.Y)
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(VSYNC + AFLOW, emulator.Memory[0x9F27]);
         Assert.IsTrue(emulator.Vera.Beam_X <= 31);      // not 0 as the interrupt has to process + stp
         Assert.AreEqual(480, emulator.Vera.Beam_Y);     // will be on line 480
     }
@@ -85,12 +94,16 @@ public class Interrupt_Vsync
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x821);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, VSYNC + LINE + AFLOW)
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.Zero, CpuFlags.InterruptDisable)
+            .StoppedAt(0x821)
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(VSYNC + LINE + AFLOW, emulator.Memory[0x9F27]);
     }
 
     [TestMethod]
@@ -208,11 +221,16 @@ public class Interrupt_Vsync
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(0xab);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, VSYNC + LINE + AFLOW)
+            .Is(Registers.A, 0xab)
+            .Flags(CpuFlags.Zero)
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(VSYNC + LINE + AFLOW, emulator.Memory[0x9F27]);
         Assert.IsFalse(emulator.Interrupt);
     }
 
@@ -252,11 +270,15 @@ public class Interrupt_Vsync
             .Run();
         var emulator = run.Emulator;
 
-        emulator.AssertState(0xab);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, VSYNC + LINE + AFLOW)
+            .Is(Registers.A, 0xab)
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(VSYNC + LINE + AFLOW, emulator.Memory[0x9F27]);
         Assert.IsFalse(emulator.Interrupt);
     }
 

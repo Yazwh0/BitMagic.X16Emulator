@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Diagnostics;
 
 namespace BitMagic.X16Emulator.Tests;
@@ -19,14 +20,13 @@ public class BEQ
                 stp")
             .Setup(e => e.Zero = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xf0, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 5); // 3 for bne + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xf0)
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 5) // 3 for bne + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -45,14 +45,13 @@ public class BEQ
                 stp")
             .Setup(e => e.Zero = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xf0, emulator.Memory[0x8a0]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 9); // 3 for bne + 2 for lda + 1 page change, + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x8a0, 0xf0)
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 9) // 3 for bne + 2 for lda + 1 page change, + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -68,14 +67,13 @@ public class BEQ
                 stp")
             .Setup(e => e.Zero = false)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xf0, emulator.Memory[0x810]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 2);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0xf0)
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -93,13 +91,12 @@ public class BEQ
                 stp")
             .Setup(e => e.Zero = true)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xf0, emulator.Memory[0x816]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 8); // 3 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x816, 0xf0)
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 8) // 3 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 }

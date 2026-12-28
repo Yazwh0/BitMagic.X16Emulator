@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -17,16 +18,13 @@ public class JMP
                 lda #$01
                 stp
                 ").Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x4c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x09, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0x903, 5); // 3 for JMP, +2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x4c, 0x00, 0x09])
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903, cycles: 5) // 3 for JMP, +2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -39,11 +37,12 @@ public class JMP
                 ")
             .Setup(e => e.RomBank[0x00] = 0xdb)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0xc001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -58,11 +57,13 @@ public class JMP
                 ")
             .Setup(e => e.RomBank[0x4000] = 0xdb)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0xc001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -83,16 +84,13 @@ public class JMP
                 e.Memory[0xa01] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x6c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x0a, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0x903, 8); // 6 for JMP, +2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x6c, 0x00, 0x0a])
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903, cycles: 8) // 6 for JMP, +2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -113,11 +111,12 @@ public class JMP
                 e.RomBank[0x01] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0x903);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -141,11 +140,13 @@ public class JMP
                 e.RomBank[0x4001] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0x903);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -167,16 +168,13 @@ public class JMP
                 e.Memory[0xa11] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x7c, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x0a, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x01, 0x10, 0x00, 0x903, 8); // 6 for JMP, +2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x7c, 0x00, 0x0a])
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903, cycles: 8) // 6 for JMP, +2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -198,11 +196,12 @@ public class JMP
                 e.RomBank[0x11] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x10, 0x00, 0x903);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -226,10 +225,12 @@ public class JMP
                 e.RomBank[0x4011] = 0x09;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x10, 0x00, 0x903);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(Registers.A, 0x01)
+            .Flags()
+            .StoppedAt(0x903)
+            .AssertNoOtherChangesExceptIo();
     }
 }

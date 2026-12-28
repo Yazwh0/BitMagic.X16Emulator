@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Diagnostics;
 
 namespace BitMagic.X16Emulator.Tests;
@@ -23,16 +24,13 @@ public class BBR
                 e.Memory[0x10] = 0b11111110;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x0f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x0f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -52,11 +50,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -79,11 +78,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111110;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6+2+1+3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6+2+1+3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -105,11 +105,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111110;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -129,16 +130,13 @@ public class BBR
                 e.Memory[0x10] = 0b11111101;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x1f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x1f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -158,11 +156,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -185,11 +184,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111101;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -211,11 +211,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111101;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -235,16 +236,13 @@ public class BBR
                 e.Memory[0x10] = 0b11111011;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x2f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x2f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -264,11 +262,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -291,11 +290,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111011;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -317,11 +317,12 @@ public class BBR
                 e.Memory[0x10] = 0b11111011;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -341,16 +342,13 @@ public class BBR
                 e.Memory[0x10] = 0b11110111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x3f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x3f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -370,11 +368,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -397,11 +396,12 @@ public class BBR
                 e.Memory[0x10] = 0b11110111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -423,11 +423,12 @@ public class BBR
                 e.Memory[0x10] = 0b11110111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -447,16 +448,13 @@ public class BBR
                 e.Memory[0x10] = 0b11101111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x4f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x4f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -476,11 +474,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -503,11 +502,12 @@ public class BBR
                 e.Memory[0x10] = 0b11101111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -529,11 +529,12 @@ public class BBR
                 e.Memory[0x10] = 0b11101111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -553,16 +554,13 @@ public class BBR
                 e.Memory[0x10] = 0b11011111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x5f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x5f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -582,11 +580,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -609,11 +608,12 @@ public class BBR
                 e.Memory[0x10] = 0b11011111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -635,11 +635,12 @@ public class BBR
                 e.Memory[0x10] = 0b11011111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -659,16 +660,13 @@ public class BBR
                 e.Memory[0x10] = 0b10111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x6f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x6f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -688,11 +686,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -715,11 +714,12 @@ public class BBR
                 e.Memory[0x10] = 0b10111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -741,11 +741,12 @@ public class BBR
                 e.Memory[0x10] = 0b10111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -765,16 +766,13 @@ public class BBR
                 e.Memory[0x10] = 0b01111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x7f, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-        Assert.AreEqual(0x01, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x817, 8); // 5 for bbr + 1 for taken + 2 for lda
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x7f, 0x10, 0x01])
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x817, cycles: 8) // 5 for bbr + 1 for taken + 2 for lda
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -794,11 +792,12 @@ public class BBR
                 e.Memory[0x10] = 0xff;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 5); // 5 for bbr
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5) // 5 for bbr
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -821,11 +820,12 @@ public class BBR
                 e.Memory[0x10] = 0b01111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x903, 6 + 2 + 1 + 3); // 6 for bbr + 2 lda + 1 page change + 3 jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x903, cycles: 6 + 2 + 1 + 3) // 6 for bbr + 2 lda + 1 page change + 3 jmp
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -847,10 +847,11 @@ public class BBR
                 e.Memory[0x10] = 0b01111111;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x10, 0x00, 0x00, 0x816, 6 + 2 + 3); // 6 for bne + 2 for lda + 3 for jmp
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x10)
+            .Flags()
+            .StoppedAt(0x816, cycles: 6 + 2 + 3) // 6 for bne + 2 for lda + 3 for jmp
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -42,12 +43,20 @@ public class Interrupt_Line
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x901);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, LINE + AFLOW)
+            .Is(Registers.A, 0x02)
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .CanChange(Registers.X)
+            .CanChange(Registers.Y)
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .AssertNoOtherChangesExceptIo();
+
         Assert.AreEqual(false, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(LINE + AFLOW, emulator.Memory[0x9F27]);
         Assert.IsTrue(emulator.Vera.Beam_X <= 31); // can vary, but should be close to the start
         Assert.AreEqual(100, emulator.Vera.Beam_Y);
     }
@@ -155,14 +164,21 @@ public class Interrupt_Line
             .Run();
         var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(Pc: 0x901);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x9F27, VSYNC + LINE + AFLOW)
+            .Is(Registers.A, 0x02)
+            .Is(Registers.Sp, 0x1fa)
+            .Flags(CpuFlags.InterruptDisable)
+            .StoppedAt(0x901)
+            .CanChange(Registers.X)
+            .CanChange(Registers.Y)
+            .CanChange(MemoryAreas.Ram, 0x01fb, 0x01fd) // the flags and PC, from wherever it was
+            .AssertNoOtherChangesExceptIo();
+
         // a vertical blank comes before line 0: VERA sets VSYNC whatever IEN says (top.v)
         Assert.AreEqual(true, emulator.Vera.Interrupt_Vsync_Hit);
         Assert.AreEqual(true, emulator.Vera.Interrupt_Line_Hit);
         Assert.AreEqual(false, emulator.Vera.Interrupt_SpCol_Hit);
-        Assert.AreEqual(VSYNC + LINE + AFLOW, emulator.Memory[0x9F27]);
-        //Assert.AreEqual(0, emulator.Vera.Beam_X); cant check as interrupt hits mid instruction
         Assert.AreEqual(0, emulator.Vera.Beam_Y);
     }
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -20,15 +21,13 @@ public class SBC_Decimal
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xe9, emulator.Memory[0x810]);
-        Assert.AreEqual(0x02, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, false, false, true, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xe9, 0x02])
+            .Is(Registers.A, 0x01)
+            .Flags(CpuFlags.Carry, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -46,15 +45,13 @@ public class SBC_Decimal
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xe9, emulator.Memory[0x810]);
-        Assert.AreEqual(0x03, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(true, false, false, true, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xe9, 0x03])
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -72,14 +69,12 @@ public class SBC_Decimal
                 e.Decimal = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xe9, emulator.Memory[0x810]);
-        Assert.AreEqual(0x04, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x99, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, true, false, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xe9, 0x04])
+            .Is(Registers.A, 0x99)
+            .Flags(CpuFlags.Negative, CpuFlags.Decimal)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -15,15 +16,13 @@ public class CPY
                 stp")
             .Setup(e => e.Y = 0x10)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xc0, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 2);
-        emulator.AssertFlags(true, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xc0, 0x10])
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -36,11 +35,12 @@ public class CPY
                 stp")
             .Setup(e => e.Y = 0x10)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 2);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -53,11 +53,12 @@ public class CPY
                 stp")
             .Setup(e => e.Y = 0x10)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 2);
-        emulator.AssertFlags(false, false, false, true);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -74,16 +75,13 @@ public class CPY
                 e.Memory[0x1234] = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xcc, emulator.Memory[0x810]);
-        Assert.AreEqual(0x34, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x814, 4);
-        emulator.AssertFlags(true, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xcc, 0x34, 0x12])
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -100,11 +98,12 @@ public class CPY
                 e.Memory[0x1234] = 0x20;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x814, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -121,11 +120,12 @@ public class CPY
                 e.Memory[0x1234] = 0x05;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x814, 4);
-        emulator.AssertFlags(false, false, false, true);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Carry)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -142,15 +142,13 @@ public class CPY
                 e.Memory[0x12] = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0xc4, emulator.Memory[0x810]);
-        Assert.AreEqual(0x12, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 3);
-        emulator.AssertFlags(true, false, false, true);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0xc4, 0x12])
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -167,11 +165,12 @@ public class CPY
                 e.Memory[0x12] = 0x20;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 3);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -188,10 +187,11 @@ public class CPY
                 e.Memory[0x12] = 0x05;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x10, 0x813, 3);
-        emulator.AssertFlags(false, false, false, true);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 }

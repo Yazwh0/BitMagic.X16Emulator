@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -22,16 +23,11 @@ public class CMP_Data0
                 e.A = 0xee;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -51,16 +47,11 @@ public class CMP_Data0
                 e.A = 0xee;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -81,16 +72,11 @@ public class CMP_Data0
                 e.X = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -111,16 +97,11 @@ public class CMP_Data0
                 e.X = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -142,16 +123,11 @@ public class CMP_Data0
                 e.Y = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -172,16 +148,11 @@ public class CMP_Data0
                 e.Y = 0x23;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -203,16 +174,11 @@ public class CMP_Data0
                 e.A = 0xee;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -234,16 +200,11 @@ public class CMP_Data0
                 e.A = 0xee;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -266,16 +227,11 @@ public class CMP_Data0
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -298,16 +254,11 @@ public class CMP_Data0
                 e.X = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -331,16 +282,11 @@ public class CMP_Data0
                 e.Y = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00000, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xee, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x00, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00000, step: 0, reads: 0xee)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -363,15 +309,10 @@ public class CMP_Data0
                 e.Y = 0x10;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        emulator.AssertFlags(true, false, false, true);
-
-        Assert.AreEqual(0x00001, emulator.Vera.Data0_Address);
-        Assert.AreEqual(0xff, emulator.Memory[0x9F23]);
-
-        Assert.AreEqual(0x01, emulator.Memory[0x9F20]);
-        Assert.AreEqual(0x00, emulator.Memory[0x9F21]);
-        Assert.AreEqual(0x10, emulator.Memory[0x9F22]);
+        run.Compare()
+            .Data0(0x00001, step: 1, reads: 0xff)
+            .Flags(CpuFlags.Zero, CpuFlags.Carry)
+            .AssertNoOtherChangesExceptIo();
     }
 }

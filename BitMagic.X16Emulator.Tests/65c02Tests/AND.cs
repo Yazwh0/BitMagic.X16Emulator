@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -15,15 +16,13 @@ public class AND
                 stp")
             .Setup(e => e.A = 0x2)
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x29, emulator.Memory[0x810]);
-        Assert.AreEqual(0x03, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x00, 0x813, 2);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x29, 0x03])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -36,11 +35,12 @@ public class AND
                 stp")
             .Setup(e => e.A = 0x2)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 2);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -53,11 +53,12 @@ public class AND
                 stp")
             .Setup(e => e.A = 0b10000000)
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 2);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -75,11 +76,12 @@ public class AND
                 e.Carry = true;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 2);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 2)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -96,16 +98,13 @@ public class AND
                 e.Memory[0x1234] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x2d, emulator.Memory[0x810]);
-        Assert.AreEqual(0x34, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x2d, 0x34, 0x12])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -122,11 +121,12 @@ public class AND
                 e.Memory[0x1234] = 0x01;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x814, 4);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -143,11 +143,12 @@ public class AND
                 e.Memory[0x1234] = 0b10000001;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -166,11 +167,12 @@ public class AND
                 e.Memory[0x1234] = 0b10000001;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -188,16 +190,13 @@ public class AND
                 e.X = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x3d, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x34, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x3d, 0x00, 0x12])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -215,11 +214,12 @@ public class AND
                 e.X = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x34, 0x00, 0x814, 4);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -237,11 +237,12 @@ public class AND
                 e.X = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x34, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -261,11 +262,12 @@ public class AND
                 e.X = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x34, 0x00, 0x814, 4);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
     
     [TestMethod]
@@ -283,11 +285,12 @@ public class AND
                 e.X = 0x70;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x02, 0x70, 0x00, 0x814, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -305,16 +308,13 @@ public class AND
                 e.Y = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x39, emulator.Memory[0x810]);
-        Assert.AreEqual(0x00, emulator.Memory[0x811]);
-        Assert.AreEqual(0x12, emulator.Memory[0x812]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x34, 0x814, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x39, 0x00, 0x12])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -332,11 +332,12 @@ public class AND
                 e.Y = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x34, 0x814, 4);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -354,11 +355,12 @@ public class AND
                 e.Y = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x34, 0x814, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
 
@@ -378,11 +380,12 @@ public class AND
                 e.Y = 0x34;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x34, 0x814, 4);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x814, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -400,11 +403,12 @@ public class AND
                 e.Y = 0x70;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x70, 0x814, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x814, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -421,15 +425,13 @@ public class AND
                 e.Memory[0x12] = 0x03;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x25, emulator.Memory[0x810]);
-        Assert.AreEqual(0x12, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x25, 0x12])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -446,11 +448,12 @@ public class AND
                 e.Memory[0x12] = 0x01;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -467,11 +470,12 @@ public class AND
                 e.Memory[0x12] = 0b10000001;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -489,11 +493,12 @@ public class AND
                 e.Memory[0x12] = 0b10000001;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 3);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 3)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -511,15 +516,13 @@ public class AND
                 e.X = 0x02;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x35, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x02, 0x00, 0x813, 4);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x35, 0x10])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -537,11 +540,12 @@ public class AND
                 e.X = 0x02;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x02, 0x00, 0x813, 4);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -559,11 +563,12 @@ public class AND
                 e.X = 0x02;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x02, 0x00, 0x813, 4);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -582,11 +587,12 @@ public class AND
                 e.X = 0x02;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x02, 0x00, 0x813, 4);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 4)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -605,15 +611,13 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x32, emulator.Memory[0x810]);
-        Assert.AreEqual(0x12, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x32, 0x12])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -632,11 +636,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -655,11 +660,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -679,11 +685,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x00, 0x813, 5);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -703,15 +710,13 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x21, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x02, 0x00, 0x813, 6);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x21, 0x10])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -731,11 +736,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x02, 0x00, 0x813, 6);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -755,11 +761,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x02, 0x00, 0x813, 6);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -780,11 +787,12 @@ public class AND
                 e.Memory[0x13] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x02, 0x00, 0x813, 6);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -804,15 +812,13 @@ public class AND
                 e.Memory[0x11] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // compilation
-        Assert.AreEqual(0x31, emulator.Memory[0x810]);
-        Assert.AreEqual(0x10, emulator.Memory[0x811]);
-
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x34, 0x813, 5);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, [0x31, 0x10])
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -832,11 +838,12 @@ public class AND
                 e.Memory[0x11] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x34, 0x813, 5);
-        emulator.AssertFlags(true, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x00)
+            .Flags(CpuFlags.Zero)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -856,11 +863,12 @@ public class AND
                 e.Memory[0x11] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x34, 0x813, 5);
-        emulator.AssertFlags(false, true, false, false);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -881,11 +889,12 @@ public class AND
                 e.Memory[0x11] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0b10000000, 0x00, 0x34, 0x813, 5);
-        emulator.AssertFlags(false, true, false, true);
+        run.Compare()
+            .Is(Registers.A, 0b10000000)
+            .Flags(CpuFlags.Negative, CpuFlags.Carry)
+            .StoppedAt(0x813, cycles: 5)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -905,10 +914,11 @@ public class AND
                 e.Memory[0x11] = 0x12;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x02, 0x00, 0x70, 0x813, 6);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(Registers.A, 0x02)
+            .Flags()
+            .StoppedAt(0x813, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 }

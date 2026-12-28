@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using BitMagic.X16Emulator.Snapshot;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace BitMagic.X16Emulator.Tests;
 
@@ -19,18 +20,16 @@ public class JSR
                 ")
             .Setup(e => e.StackPointer = 0x1ff)
             .Run();
-        var emulator = run.Emulator;
-
-        // compilation
-        Assert.AreEqual(0x20, emulator.Memory[0x810]);
 
         // Stack
-        Assert.AreEqual(0x12, emulator.Memory[0x1fe]);
-        Assert.AreEqual(0x08, emulator.Memory[0x1ff]);
-
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0x851, 6, 0x1fd);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x810, 0x20)
+            .Is(MemoryAreas.Ram, 0x1fe, [0x12, 0x08])
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd)
+            .Flags()
+            .StoppedAt(0x851, cycles: 6)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -48,11 +47,14 @@ public class JSR
                 e.RomBank[0x00] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0xc001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fe, [0x12, 0x08]) // the return address
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd)
+            .Flags()
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -72,11 +74,15 @@ public class JSR
                 e.RomBank[0x4000] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0xc001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0001, 0x01)
+            .Is(MemoryAreas.Ram, 0x01fe, [0x16, 0x08]) // the return address
+            .Is(Registers.A, 0x01)
+            .Is(Registers.Sp, 0x1fd)
+            .Flags()
+            .StoppedAt(0xc001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -94,11 +100,14 @@ public class JSR
                 e.RamBank[0x00] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x00, 0x00, 0x00, 0xa001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x01fe, [0x12, 0x08]) // the return address
+            .Is(Registers.A, 0x00)
+            .Is(Registers.Sp, 0x1fd)
+            .Flags()
+            .StoppedAt(0xa001)
+            .AssertNoOtherChangesExceptIo();
     }
 
     [TestMethod]
@@ -118,10 +127,14 @@ public class JSR
                 e.RamBank[0x2000] = 0xdb;
             })
             .Run();
-        var emulator = run.Emulator;
 
-        // emulation
-        emulator.AssertState(0x01, 0x00, 0x00, 0xa001);
-        emulator.AssertFlags(false, false, false, false);
+        run.Compare()
+            .Is(MemoryAreas.Ram, 0x0000, 0x01)
+            .Is(MemoryAreas.Ram, 0x01fe, [0x16, 0x08]) // the return address
+            .Is(Registers.A, 0x01)
+            .Is(Registers.Sp, 0x1fd)
+            .Flags()
+            .StoppedAt(0xa001)
+            .AssertNoOtherChangesExceptIo();
     }
 }

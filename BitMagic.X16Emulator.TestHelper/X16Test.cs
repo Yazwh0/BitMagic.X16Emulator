@@ -251,14 +251,14 @@ public sealed class X16Test
     /// </summary>
     public async Task<X16TestRun> Run()
     {
-        if (_code == null && _templateFiles == null && _state == null && _snapshotFile == null && _bootCode == null)
-            throw new InvalidOperationException("Nothing to run: give some code, a state, a snapshot or boot setup code.");
+        CheckSomethingToRun();
 
         var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = (_modem ?? new MockZiModemHost()).Exports });
 
         try
         {
-            return await Run(emulator);
+            emulator.EnableWifi = _wifi;
+            return await Run(emulator, true);
         }
         catch
         {
@@ -267,10 +267,29 @@ public sealed class X16Test
         }
     }
 
-    private async Task<X16TestRun> Run(Emulator emulator)
+    /// <summary>
+    /// Runs in an emulator you already have, as it is, eg to run some more code in the same machine. It's still yours to
+    /// dispose of: disposing of the run doesn't. <see cref="Wifi"/> is only for a new emulator, so can't be used with it.
+    /// </summary>
+    public Task<X16TestRun> Run(Emulator emulator)
+    {
+        if (_wifi)
+            throw new InvalidOperationException("The WiFi card has to be fitted when the emulator is made.");
+
+        CheckSomethingToRun();
+
+        return Run(emulator, false);
+    }
+
+    private void CheckSomethingToRun()
+    {
+        if (_code == null && _templateFiles == null && _state == null && _snapshotFile == null && _bootCode == null)
+            throw new InvalidOperationException("Nothing to run: give some code, a state, a snapshot or boot setup code.");
+    }
+
+    private async Task<X16TestRun> Run(Emulator emulator, bool ownsEmulator)
     {
         emulator.Brk_Causes_Stop = true;
-        emulator.EnableWifi = _wifi;
 
         X16TestNames? names = null;
         MacroAssembler.ProcessResult? template = null;
@@ -330,7 +349,7 @@ public sealed class X16Test
             emulator.Pc = 0x810;
         }
 
-        var run = new X16TestRun(emulator, names, template);
+        var run = new X16TestRun(emulator, names, template, ownsEmulator);
         run.RunUntil(_expected);
 
         return run;
@@ -433,6 +452,8 @@ public sealed class X16TestRun : IDisposable
 {
     private static readonly ConditionalWeakTable<SnapshotResultTest, X16TestRun> _comparisons = new();
 
+    private readonly bool _ownsEmulator;
+
     public Emulator Emulator { get; }
 
     /// <summary>
@@ -452,15 +473,20 @@ public sealed class X16TestRun : IDisposable
 
     internal X16TestNames? Names { get; }
 
-    internal X16TestRun(Emulator emulator, X16TestNames? names, MacroAssembler.ProcessResult? template)
+    internal X16TestRun(Emulator emulator, X16TestNames? names, MacroAssembler.ProcessResult? template, bool ownsEmulator)
     {
+        _ownsEmulator = ownsEmulator;
         Emulator = emulator;
         Names = names;
         Template = template;
         Snapshot = emulator.Snapshot();
     }
 
-    public void Dispose() => Emulator.Dispose();
+    public void Dispose()
+    {
+        if (_ownsEmulator)
+            Emulator.Dispose();
+    }
 
     /// <summary>
     /// Carries on to the next stp (or result), with the comparison starting from here.

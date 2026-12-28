@@ -79,13 +79,16 @@ zimodem ends
 ; internal call sites, so we can't assume the ABI-standard entry alignment. `and rsp, -16`
 ; forces it; rbp anchors the original RSP so we can unwind (can't `add` a constant back --
 ; the `and` removes an unknown 0 or 8). rbp is non-volatile, so push/pop preserves it for
-; the caller too. After alignment, `sub rsp, 30h` (multiple of 16) gives 20h shadow + the
-; arg5/arg6 home slots at [rsp+20h]/[rsp+28h] and keeps RSP 16-aligned at every call below.
+; the caller too. After alignment, `sub rsp, 40h` (multiple of 16) gives 20h shadow + the
+; arg5/arg6 home slots at [rsp+20h]/[rsp+28h] + saved rsi/rdi, and keeps RSP 16-aligned at
+; every call below.
 zimodem_init proc
 	push rbp
 	mov rbp, rsp
 	and rsp, -16
-	sub rsp, 30h
+	sub rsp, 40h
+	mov [rsp + 30h], rsi			; Windows functions keep rsi and rdi, but managed ones on Linux don't
+	mov [rsp + 38h], rdi
 
 	mov r12, rdx
 
@@ -119,12 +122,16 @@ zimodem_init proc
 	mov rcx, [r12].zimodem.handle
 	call [r12].zimodem.zimodem_host_start			; eax already holds start()'s result (0 = success)
 
+	mov rsi, [rsp + 30h]
+	mov rdi, [rsp + 38h]
 	mov rsp, rbp
 	pop rbp
 	ret
 
 zimodem_init_failed:
 	mov	eax, 1
+	mov rsi, [rsp + 30h]
+	mov rdi, [rsp + 38h]
 	mov rsp, rbp
 	pop rbp
 	ret

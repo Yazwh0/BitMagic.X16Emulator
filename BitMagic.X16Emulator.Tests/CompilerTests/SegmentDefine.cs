@@ -91,7 +91,7 @@ public class SegmentDefine
     [TestMethod]
     public async Task ScopeOnlyAppliesToItsSwitch()
     {
-        var code = @"
+        var code = /*lang=bmasm*/ @"
 .machine CommanderX16R40
 .org $810
 .segmentdefine data $a000

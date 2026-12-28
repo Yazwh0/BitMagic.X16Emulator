@@ -6,7 +6,7 @@ namespace BitMagic.X16Emulator.Tests.TestHelper;
 [TestClass]
 public class X16TestTests
 {
-    private const string Counter = @"
+    private const string Counter = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 lda #1

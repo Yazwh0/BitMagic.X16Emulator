@@ -86,7 +86,7 @@ public class X16TestBootTests
     [TestMethod]
     public async Task Booted_SetupCode_CarriesOn()
     {
-        var setup = @"
+        var setup = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 lda #$77
@@ -129,7 +129,7 @@ public class X16TestBootTests
         X16TestBoot.CacheFolder = folder;
 
         // a program no other test boots, so it's booted here rather than found
-        var setup = $@"
+        var setup = /*lang=bmasm*/ $@"
                 .machine CommanderX16R40
                 .org $810
                 lda #${Random.Shared.Next(256):X2}

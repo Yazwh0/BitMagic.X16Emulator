@@ -9,10 +9,10 @@ namespace BitMagic.X16Emulator.Tests.Smc;
 public class Nmi
 {
     // ~410ms
-    private const string Delay = @"
+    private const string Delay = /*lang=bmasm*/ @"
                 jsr delay";
 
-    private const string DelayProc = @"
+    private const string DelayProc = /*lang=bmasm*/ @"
             .proc delay
                 lda #10
             .outer:
@@ -29,7 +29,7 @@ public class Nmi
                 rts
             .endproc";
 
-    private const string PressNmi = @"
+    private const string PressNmi = /*lang=bmasm*/ @"
                 lda #$00
                 ldx #$42
                 ldy #$03

@@ -275,7 +275,7 @@ public class EdgeCases
     {
         using var emulator = new Emulator();
 
-        await Run(emulator, @"
+        await Run(emulator, /*lang=bmasm*/ @"
                 ldx #$00
             .loop:
                 dex

@@ -47,7 +47,7 @@ public class Sections
     private static int Count(MacroAssembler.ProcessResult result, string text) =>
         result.Source.Code.Split(text).Length - 1;
 
-    private const string Lib = @"file library
+    private const string Lib = /*lang=bmasm*/ @"file library
 
 section setup
 .scope lib
@@ -159,7 +159,7 @@ section code
     [TestMethod]
     public async Task MembersWithABuilderAndAMacro()
     {
-        var library = """
+        var library = /*lang=bmasm*/ """
             file library code
             .scope lib
                 .proc get
@@ -319,7 +319,7 @@ section code
         AssertError(e, "lib.bmasm", 3, "'section a.b' needs a section name");
     }
 
-    private const string DataView = @"library Test.DataView;
+    private const string DataView = /*lang=bmasm*/ @"library Test.DataView;
 
 public static IEnumerable<string> Keywords => new[] { ""value"" };
 

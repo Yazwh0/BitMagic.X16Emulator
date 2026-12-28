@@ -6,7 +6,7 @@ namespace BitMagic.X16Emulator.Tests;
 public class SaveStateTests
 {
     // counts vsync irqs in $02 while writing ram, banked ram and vram, stops at the breakpoint on $810 each time round
-    private const string Program = @"
+    private const string Program = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 nop

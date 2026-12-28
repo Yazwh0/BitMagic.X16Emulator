@@ -7,7 +7,7 @@ namespace BitMagic.X16Emulator.Tests;
 public class RenderAhead
 {
     // a 320x240 8bpp bitmap doubled up to fill the screen, then a loop that doesn't touch vera
-    private const string Program = @"
+    private const string Program = /*lang=bmasm*/ @"
                 .machine CommanderX16R40
                 .org $810
                 sei

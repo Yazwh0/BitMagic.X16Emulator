@@ -103,7 +103,7 @@ public class Nibble
     public async Task NibbleIncrement_TurningOn4BitMode()
     {
         // ADDR0 is set first, then 4 bit mode is turned on
-        using var emulator = await Run(0, 0b0000_0100, @"
+        using var emulator = await Run(0, 0b0000_0100, /*lang=bmasm*/ @"
                 lda #DC_SEL_2
                 sta CTRL
                 lda #4

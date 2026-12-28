@@ -14,7 +14,7 @@ namespace BitMagic.X16Emulator.Tests.Vera;
 public class StillFrames
 {
     // still for 8 frames, the change part way down the screen, still for 8 more, the change again, and still again
-    private static string Program(string change) => @"
+    private static string Program(string change) => /*lang=bmasm*/ @"
                 .machine CommanderX16R42
                 .org $810
                 sei
@@ -78,7 +78,7 @@ public class StillFrames
                 rts
 
         .change:
-" + change + @"
+" + change + /*lang=bmasm*/ @"
                 rts";
 
     private const int FramesInAll = 24;
@@ -90,7 +90,7 @@ public class StillFrames
     public async Task Scroll() => AssertSkips(await Compare("inc L0_HSCROLL_L"));
 
     [TestMethod]
-    public async Task Border_And_Scale() => AssertSkips(await Compare(@"
+    public async Task Border_And_Scale() => AssertSkips(await Compare(/*lang=bmasm*/ @"
                 lda #100
                 sta DC_HSCALE
                 lda #2
@@ -100,13 +100,13 @@ public class StillFrames
                 stz CTRL"));
 
     [TestMethod]
-    public async Task Layer_Off_And_On() => AssertSkips(await Compare(@"
+    public async Task Layer_Off_And_On() => AssertSkips(await Compare(/*lang=bmasm*/ @"
                 lda DC_VIDEO
                 eor #$10
                 sta DC_VIDEO"));
 
     [TestMethod]
-    public async Task Palette() => AssertSkips(await Compare(@"
+    public async Task Palette() => AssertSkips(await Compare(/*lang=bmasm*/ @"
                 lda #$11
                 sta ADDRx_H
                 lda #$fa
@@ -121,7 +121,7 @@ public class StillFrames
                 bne colours"));
 
     [TestMethod]
-    public async Task Vram() => AssertSkips(await Compare(@"
+    public async Task Vram() => AssertSkips(await Compare(/*lang=bmasm*/ @"
                 lda #$10
                 sta ADDRx_H
                 lda #$02
@@ -137,7 +137,7 @@ public class StillFrames
     [DataRow("DATA1", 1)]
     public async Task Data_Alone(string port, int addrSel)
     {
-        var result = await Compare($@"
+        var result = await Compare(/*lang=bmasm*/ $@"
                 lda $33
                 bne data
                 inc $33
@@ -161,7 +161,7 @@ public class StillFrames
     [TestMethod]
     public async Task Reads_Take_Time_From_The_Layers()
     {
-        var result = await Compare(@"
+        var result = await Compare(/*lang=bmasm*/ @"
         .reads:
                 lda DATA0
                 bit DATA1
@@ -175,7 +175,7 @@ public class StillFrames
     [TestMethod]
     public async Task Addresses_Take_Time_From_The_Layers()
     {
-        var result = await Compare(@"
+        var result = await Compare(/*lang=bmasm*/ @"
         .addresses:
                 stz ADDRx_L
                 stz ADDRx_L
@@ -187,7 +187,7 @@ public class StillFrames
     }
 
     [TestMethod]
-    public async Task Sprites_Move() => AssertSkips(await Compare(@"
+    public async Task Sprites_Move() => AssertSkips(await Compare(/*lang=bmasm*/ @"
                 lda #$11
                 sta ADDRx_H
                 lda #$fc
@@ -198,7 +198,7 @@ public class StillFrames
                 sta DATA0"));
 
     [TestMethod]
-    public async Task Scanline_Reads() => await Compare(@"
+    public async Task Scanline_Reads() => await Compare(/*lang=bmasm*/ @"
         .lines:
                 lda IRQLINE_L
                 sta $31
@@ -210,7 +210,7 @@ public class StillFrames
     [TestMethod]
     public async Task Interrupts_Audio_And_Spi_Arent_Changes()
     {
-        var result = await Compare(@"
+        var result = await Compare(/*lang=bmasm*/ @"
                 lda #1
                 sta CTRL
                 stz CTRL

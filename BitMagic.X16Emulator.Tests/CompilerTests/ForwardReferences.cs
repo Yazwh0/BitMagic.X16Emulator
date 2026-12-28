@@ -9,7 +9,7 @@ namespace BitMagic.X16Emulator.Tests;
 [TestClass]
 public class ForwardReferences
 {
-    private const string Header = @"
+    private const string Header = /*lang=bmasm*/ @"
             .machine CommanderX16R40
             .org $810
 ";

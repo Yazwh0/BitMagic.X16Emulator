@@ -7,7 +7,7 @@ namespace BitMagic.X16Emulator.Tests.TestHelper;
 [TestClass]
 public class X16TestDocsExamples
 {
-    private const string AddsTenCode = """
+    private const string AddsTenCode = /*lang=bmasm*/ """
         .machine CommanderX16R40
         .org $810
             lda #5
@@ -141,7 +141,7 @@ public class X16TestDocsExamples
     [TestMethod]
     public async Task BootedSetup()
     {
-        const string Setup = """
+        const string Setup = /*lang=bmasm*/ """
             .machine CommanderX16R40
             .org $810
                 lda #$0e        ; lower case
@@ -166,7 +166,7 @@ public class X16TestDocsExamples
         var folder = Path.Combine(Path.GetTempPath(), "BitMagic.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         var maths = Path.Combine(folder, "maths.bmasm");
-        File.WriteAllText(maths, """
+        File.WriteAllText(maths, /*lang=bmasm*/"""
             file library
 
             section code

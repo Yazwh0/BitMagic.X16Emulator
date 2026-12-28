@@ -9,7 +9,7 @@ namespace BitMagic.X16Emulator.Tests.Vera;
 public class Reset
 {
     // waits for VERA to come back: DC_HSCALE reads 0 until then, and $80 after
-    private const string WaitForVera = @"
+    private const string WaitForVera = /*lang=bmasm*/ @"
         .wait:
                 lda DC_HSCALE
                 beq wait";

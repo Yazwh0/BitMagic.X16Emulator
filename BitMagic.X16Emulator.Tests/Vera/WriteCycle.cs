@@ -16,7 +16,7 @@ public class WriteCycle
     private const double DotsPerCycle = 3.125;
 
     // X, Y and the zp pointer are set so every addressing mode below reaches DATA0 ($9F23).
-    private static string Program(string write) => $@"
+    private static string Program(string write) => /*lang=bmasm*/ $@"
             .machine CommanderX16R42
             .org $810
                 sei

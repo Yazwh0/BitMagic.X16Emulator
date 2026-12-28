@@ -21,7 +21,9 @@ void write_register_ym();
 extern "C" 
 {
     int __fastcall asm_func(state* state);
-    ym_wrapper* _ym;
+    // the YM2151 of the emulator running on this thread, for step_ym and write_register_ym, which the core calls with no
+    // arguments. each emulator's own is kept in its state's wrapper_flags.
+    static thread_local ym_wrapper* _ym = nullptr;
 
     // This is an example of an exported function.
     // int8_t* mainMemory,
@@ -29,14 +31,22 @@ extern "C"
     {
         if (state->initialised == 0)
         {   
-            _ym = new ym_wrapper(state);
+            state->wrapper_flags = (__int64)new ym_wrapper(state);
             state->step_ym = &step_ym;
             state->write_register_ym = &write_register_ym;
             state->sleep = &sleep;
             state->get_ticks = &get_ticks;
             state->initialised = 1;
         }
-        return asm_func(state);
+
+        // put back after, in case this was called from a callback of another emulator on this thread
+        ym_wrapper* previous = _ym;
+        _ym = (ym_wrapper*)state->wrapper_flags;
+
+        int result = asm_func(state);
+
+        _ym = previous;
+        return result;
     }
 }
 

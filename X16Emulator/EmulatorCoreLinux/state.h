@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 
 #ifndef EMU_STATE
@@ -21,9 +22,15 @@ struct state
     int32_t initialised;
     int32_t blank;
 
-    int64_t WrapperFlags;
+    int64_t WrapperFlags; // this emulator's ym_wrapper
+
+    void* uart;
+    int64_t clock_uart;
 
  	int8_t* memory;
 };
+
+// has to match State.asm, or the YM2151 writes to the wrong place
+static_assert(offsetof(state, memory) == 96, "state doesn't match State.asm");
 
 #endif

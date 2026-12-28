@@ -13,6 +13,7 @@
 *.suo
 **/.vs/*
 **/Compare/*
+!BitMagic.X16Emulator.Tests/Compare/*.cs
 *.prg
 asmcompare.asm
 output.png

@@ -20,9 +20,21 @@ public struct EmulatorHistory
     public byte Flags;
     public byte SP;
     public ushort CpuY;
-    public ushort Unused2;
+
+    // from here only for CPUs that have them, and 0 for the others
+    public byte ParamsHigh;
+    public byte Emulation;
     public ulong Clock;
-    public ulong Unused3;
+    public byte AHigh;
+    public byte XHigh;
+    public byte YHigh;
+    public byte SPHigh;
+    public ushort D;
+    public byte Dbr;
+    public byte Pbr;
+
+    /// <summary>The three bytes after the opcode, whether they're its or not.</summary>
+    public readonly int Parameters => Params | ParamsHigh << 16;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -635,6 +647,7 @@ public class Emulator : IDisposable
         public ulong Cpu_Step = 0;
         public ulong Cpu_Irq = 0;
         public ulong Cpu_Nmi = 0;
+        public ulong Loop_Stack = 0;
 
         public ulong VramPtr = 0;
         public ulong VramBreakpointPtr = 0;
@@ -853,7 +866,8 @@ public class Emulator : IDisposable
         public uint EnableWifi = 0; // State.asm: emable_wifi -- default off; set Emulator.EnableWifi = true before the first Emulate() to enable the UART/WiFi card
         public uint Cpu_Type = 0;   // which CPU, EmulatorCpu.CoreType
 
-        public ushort Spacer_Cpu = 0; // keeps the fields after it aligned as they were
+        public byte Cpu_Committed = 0;  // while an instruction runs, see Cpu.asm
+        public byte Cpu_Repeating = 0;
 
         public byte Smc_Nmi_Request = 0;
         //public byte Interrupt = 0; // used for flags
@@ -1279,7 +1293,7 @@ public class Emulator : IDisposable
     public Control Control { get => (Control)_state.Control; set => _state.Control = (uint)value; }
     public FrameControl FrameControl { get => (FrameControl)_state.Frame_Control; set => _state.Frame_Control = (uint)value; }
     public bool Stepping { get => _state.Stepping != 0; set => _state.Stepping = (uint)(value ? 1 : 0); }
-    public bool CpuWaiting => _state.Cpu_Waiting != 0; // executed a WAI and waiting for an interrupt, Pc is past the WAI
+    public bool CpuWaiting { get => _state.Cpu_Waiting != 0; set => _state.Cpu_Waiting = (byte)(value ? 1 : 0); } // executed a WAI and waiting for an interrupt, Pc is past the WAI
 
     public ulong Spi_CsdRegister_0 { get => _state.SpiCsdRegister_0; set => _state.SpiCsdRegister_0 = value; }
     public ulong Spi_CsdRegister_1 { get => _state.SpiCsdRegister_1; set => _state.SpiCsdRegister_1 = value; }
@@ -1388,8 +1402,8 @@ public class Emulator : IDisposable
     public const int SpiInboundBufferPtrSize = 1024; // 512 + 4;
     public const int SpiOutboundBufferPtrSize = 1024; // 512 + 4;
     public const int BreakpointSize = 0x10000 + 0x2000 * 256 + 0x4000 * 256; // base ram, rambanks, rombanks. 256 rom banks for carts.
-    public const int StackInfoSize = 256 * 4;
-    public const int StackBreakpointSize = 256;
+    public const int StackInfoSize = RamSize * 4; // for each address, as some CPUs can have the stack anywhere
+    public const int StackBreakpointSize = RamSize;
     public const int DebugSpriteColourCount = 129;
     public const int DebugSpriteColoursSize = 4 * DebugSpriteColourCount;
     public const int BeamBreakpointCount = 32;
@@ -1803,8 +1817,10 @@ public class Emulator : IDisposable
     public unsafe Span<byte> MouseBuffer => new Span<byte>((void*)_smcMouse_ptr, SmcMouseBufferSize);
     public unsafe Span<uint> Breakpoints => new Span<uint>((void*)_breakpoint_ptr_rounded, BreakpointSize);
     public unsafe Span<byte> VramBreakpoints => new Span<byte>((void*)_vramBreakpoint_ptr, VramSize);
-    public unsafe Span<uint> StackInfo => new Span<uint>((void*)_stackInfo_Ptr, StackInfoSize / 4);
-    public unsafe Span<byte> StackBreakpoints => new Span<byte>((void*)_stackBreakpoint_Ptr, StackBreakpointSize);
+    /// <summary>What pushed each byte, for the addresses the CPU's stack can be in: from Cpu.StackStart, so $100 on a 65C02.</summary>
+    public unsafe Span<uint> StackInfo => new Span<uint>((void*)_stackInfo_Ptr, StackInfoSize / 4).Slice(_cpu.StackStart, _cpu.StackSize);
+    /// <summary>The same addresses as StackInfo.</summary>
+    public unsafe Span<byte> StackBreakpoints => new Span<byte>((void*)_stackBreakpoint_Ptr, StackBreakpointSize).Slice(_cpu.StackStart, _cpu.StackSize);
     public unsafe Span<byte> RtcNvram => new Span<byte>((void*)_rtcNvram_Ptr, RtcNvramSize);
     public unsafe Span<byte> DisplayBuffer => new Span<byte>((void*)_display_buffer_ptr_rounded, DisplayBufferSize);
     public unsafe Span<byte> SpiInboundBuffer => new Span<byte>((void*)_spiInboundBufferPtr, SpiInboundBufferPtrSize);
@@ -2025,7 +2041,7 @@ public class Emulator : IDisposable
         ("spi_inbound", _spiInboundBufferPtr, SpiInboundBufferPtrSize),
         ("spi_outbound", _spiOutboundBufferPtr, SpiOutboundBufferPtrSize),
         ("rtc_nvram", _rtcNvram_Ptr, RtcNvramSize),
-        ("stack_info", _stackInfo_Ptr, StackInfoSize),
+        ("stack_info", _stackInfo_Ptr + (ulong)_cpu.StackStart * 4, _cpu.StackSize * 4),
         (HistoryBufferName, _history_ptr, (int)_state.HistoryLogMask + 1)
     ];
 

@@ -236,12 +236,16 @@ public static class SnapshotExtensions
     }
 
     /// <summary>
-    /// Checks all the CPU's flags: these are set, and the rest are clear. Flags() is for none set.
+    /// Checks all the CPU's flags: these are set, and the rest are clear. Flags() is for none set. The 65816's register sizes
+    /// aren't checked unless they're given, as they're more of a mode, but they're still a change if they're not expected.
     /// </summary>
     public static SnapshotResultTest Flags(this SnapshotResultTest snapshot, params CpuFlags[] set)
     {
         foreach (var flag in Enum.GetValues<CpuFlags>())
         {
+            if (flag is CpuFlags.Memory8Bit or CpuFlags.Index8Bit && !set.Contains(flag))
+                continue;
+
             if (flag != CpuFlags.Break) // only means something on the stack
                 snapshot.Is(flag, set.Contains(flag));
             else if (set.Contains(flag))
@@ -344,27 +348,9 @@ public static class SnapshotExtensions
         return snapshot.CanChange(MemoryAreas.Ram, 0x9f22);
     }
 
-    private static int GetValue(Registers register, Emulator emulator) => register switch 
-    {
-        Registers.A => emulator.A,
-        Registers.X => emulator.X,
-        Registers.Y => emulator.Y,
-        Registers.Sp => emulator.StackPointer,
-        Registers.Pc => emulator.Pc,
-        _ => throw new Exception("Unhandled Register")
-    };
+    private static int GetValue(Registers register, Emulator emulator) => (int)emulator.Cpu.Register(register).Get();
 
-    private static bool GetValue(CpuFlags cpuFlags, Emulator emulator) => cpuFlags switch
-    {
-        CpuFlags.Carry => emulator.Carry,
-        CpuFlags.Zero => emulator.Zero,
-        CpuFlags.InterruptDisable => emulator.InterruptDisable,
-        CpuFlags.Decimal => emulator.Decimal,
-        CpuFlags.Break => emulator.BreakFlag,
-        CpuFlags.Overflow => emulator.Overflow,
-        CpuFlags.Negative => emulator.Negative,
-        _ => throw new Exception("Unhandled CPU Flag")
-    };
+    private static bool GetValue(CpuFlags cpuFlags, Emulator emulator) => emulator.Cpu.Flag(cpuFlags).Get();
 
     public static int GetValue(MemoryAreas memoryArea, int address, Emulator emulator) => memoryArea switch
     {

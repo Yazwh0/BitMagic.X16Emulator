@@ -1,7 +1,7 @@
 using BitMagic.X16Emulator.Snapshot;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace BitMagic.X16Emulator.Tests;
+namespace BitMagic.X16Emulator.Tests.Opcodes65c02;
 
 // 65C02 behaviour from 6502.org's 65C02 opcodes and decimal mode tutorials, that isn't covered by the per opcode tests.
 [TestClass]

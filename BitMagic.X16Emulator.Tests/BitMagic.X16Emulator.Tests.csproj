@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <None Include="Vera\Images\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="65816Tests\SingleStep\sample.json.gz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 

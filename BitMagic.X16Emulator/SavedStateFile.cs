@@ -40,9 +40,9 @@ public static class SavedStateFile
     };
 
     // Where version 4 changed CpuState. The registers are in the same order in the CPU's own state (Cpu65c02)
-    private const int CpuRoutinesV4 = 280;      // CpuPtr to Cpu_Nmi were added here
-    private const int CpuRoutinesSizeV4 = 48;
-    private const int RegistersV3 = 1120;       // Pc to InterruptDisable were here, now Cpu_Type and Spacer_Cpu
+    private const int CpuRoutinesV4 = 280;      // CpuPtr to Loop_Stack were added here
+    private const int CpuRoutinesSizeV4 = 56;
+    private const int RegistersV3 = 1120;       // Pc to InterruptDisable were here, now Cpu_Type to Cpu_Repeating
     private const int RegistersSizeV3 = 14;
     private const int CpuTypeSizeV4 = 6;
 

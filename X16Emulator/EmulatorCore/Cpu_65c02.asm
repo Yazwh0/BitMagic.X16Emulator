@@ -392,7 +392,7 @@ cpu_65c02_irq proc
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
 
     mov [rsi+rbx], ah					; Put PC High byte on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], 0ffffffffh
+    mov dword ptr [rdi + rbx * 4], 0ffffffffh
     dec bl								; Move stack pointer on (done twice for wrapping)
 
     mov [rsi+rbx], al					; Put PC Low byte on stack
@@ -400,7 +400,7 @@ cpu_65c02_irq proc
     mov ax, word ptr [rsi]
     shl eax, 16
     or eax, 0ffffh
-    mov dword ptr [rdi + rbx * 4 - 400h], eax   ; has the ram and rom banks.
+    mov dword ptr [rdi + rbx * 4], eax   ; has the ram and rom banks.
     dec bl								; Move stack pointer on
 
     push bx
@@ -409,7 +409,7 @@ cpu_65c02_irq proc
     and al, 11101111b					; dont set B
 
     mov [rsi+rbx], al					; Put P on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], 0ffffffffh
+    mov dword ptr [rdi + rbx * 4], 0ffffffffh
     dec bl								; Move stack pointer on
 
     mov byte ptr [rbp].cpu_65c02.stackpointer, bl	; Store stack pointer
@@ -449,14 +449,14 @@ cpu_65c02_nmi proc
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
 
     mov [rsi+rbx], ah					; Put PC High byte on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], 0fffffffeh
+    mov dword ptr [rdi + rbx * 4], 0fffffffeh
     dec bl								; Move stack pointer on (done twice for wrapping)
     mov [rsi+rbx], al					; Put PC Low byte on stack
 
     mov ax, word ptr [rsi]
     shl eax, 16
     or eax, 0ffffh
-    mov dword ptr [rdi + rbx * 4 - 400h], eax   ; has the ram and rom banks.
+    mov dword ptr [rdi + rbx * 4], eax   ; has the ram and rom banks.
 
     dec bl								; Move stack pointer on
     
@@ -466,7 +466,7 @@ cpu_65c02_nmi proc
     and al, 11101111b					; dont set B
 
     mov [rsi+rbx], al					; Put P on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], 0fffffffeh
+    mov dword ptr [rdi + rbx * 4], 0fffffffeh
     dec bl								; Move stack pointer on (done twice for wrapping)
 
     mov byte ptr [rbp].cpu_65c02.stackpointer, bl	; Store stack pointer
@@ -2623,13 +2623,13 @@ c02_x20_jsr proc
     mov rax, r11						; Get PC + 1 as the return address (to put address-1 on the stack)
     add rax, 1
 
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
 
     mov [rsi + rbx], ah					; Put PC Low byte on stack
     sub bl, 1							; Move stack pointer on
 
     ; store stack info for debugging
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
 
     mov [rsi + rbx], al					; Put PC High byte on stack
     sub bl, 1							; Move stack pointer on (done twice for wrapping)
@@ -2662,7 +2662,6 @@ c02_x60_rts proc
 
     ; check for stack breakpoint
     mov rdi, qword ptr [rdx].state.stackbreakpoint_ptr
-    and rbx, 0ffh
     movzx rax, byte ptr [rdi + rbx]
     mov byte ptr [rdi + rbx], 0
     mov dword ptr [rdx].state.stack_breakpoint_hit, eax
@@ -2686,7 +2685,7 @@ c02_x48_pha proc
     shl rax, 16
     or rcx, rax
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     
     add r14, 3							; Add cycles
 
@@ -2720,7 +2719,7 @@ c02_xDA_phx proc
     shl rax, 16
     or rcx, rax
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
 
     add r14, 3							; Add cycles
 
@@ -2754,7 +2753,7 @@ c02_x5A_phy proc
     shl rax, 16
     or rcx, rax
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     
     add r14, 3							; Add cycles
 
@@ -2827,7 +2826,7 @@ c02_x08_php proc
     shl rax, 16
     or rcx, rax
     mov rdi, qword ptr [rdx].state.stackinfo_ptr
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     
     add r14, 3										; Add cycles
 
@@ -3152,10 +3151,10 @@ c02_x00_brk proc
 
     movzx rbx, word ptr [rbp].cpu_65c02.stackpointer	; Get stack pointer
     mov [rsi+rbx], ah					; Put PC High byte on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     dec bl								; Move stack pointer on (done twice for wrapping)
     mov [rsi+rbx], al					; Put PC Low byte on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     dec bl								; Move stack pointer on
 
     push bx
@@ -3164,7 +3163,7 @@ c02_x00_brk proc
     pop bx								; no need to change as brk is set here.
 
     mov [rsi+rbx], al					; Put P on stack
-    mov dword ptr [rdi + rbx * 4 - 400h], ecx
+    mov dword ptr [rdi + rbx * 4], ecx
     dec bl								; Move stack pointer on (done twice for wrapping)
 
     mov byte ptr [rbp].cpu_65c02.flags_decimal, 0		; disable decimal flag

@@ -43,12 +43,24 @@
 ;   r8, r9, r10, r15    the CPU's, nothing else changes them
 ;   rax, rbx, rcx, rdi, r12, r13    scratch
 ;
-; Instructions get to memory through the macros here, so io, banks and ROM act the same for every CPU. One can be abandoned
-; part way, when it reads or writes VRAM with a breakpoint on it (abandon_instruction). So change nothing before then.
+; Instructions get to memory through what's here, so io, banks and ROM act the same for every CPU. There are two ways to do
+; an io access: macros for when it's the only one in the instruction, where a write finishes the instruction, and
+; io_read_byte and io_write_byte, for when there can be more.
+;
+; An instruction can be abandoned part way, when it reads or writes VRAM with a breakpoint on it (abandon_instruction), and
+; is run again when the emulator carries on. So change nothing before then. If it's already used io it can't be run again,
+; so it sets cpu_committed (io_read_byte and io_write_byte do), and it stops once the instruction is done instead. A CPU
+; that uses them clears it before each instruction.
+;
+; An instruction that takes a while, and that interrupts can stop part way, leaves the PC where it is and sets cpu_repeating
+; until it's done. Breakpoints and steps then ignore the times it's run again.
 ;
 ; cpu_waiting is set by a CPU that's waiting for an interrupt (WAI). The loop then only moves the clock on until there is one.
 
+; stackinfo_ptr and stackbreakpoint_ptr have an entry for each address in the 64K, so for wherever the stack is.
+
 CPU_TYPE_65C02 equ 0
+CPU_TYPE_65816 equ 1
 
 ;
 ; Side effects macros
@@ -191,3 +203,95 @@ no_vera_change:
     mov r12b, byte ptr [rsi+rbx]	 ; store old value
 endif
 endm
+
+; -----------------------------
+; Any address, a byte at a time, for instructions that do more than one access
+; -----------------------------
+;
+; rbx is the address, 16 bit, and ecx how many cycles the access is into the instruction: 3 for the last of 4. r14 is still
+; the start of the instruction. rbx, rcx and r14 aren't changed. These have to keep the stack as aligned as it is in the
+; main loop, as the io handlers call the host.
+
+; Reads the byte at rbx to eax
+memory_read_byte proc
+    mov rax, [rdx].state.breakpoint_ptr
+    or dword ptr [rax + rbx * 4], MEMORY_READ
+
+    lea eax, [rbx - 09f00h]
+    cmp eax, 0100h
+    jb io_read_byte
+
+    movzx eax, byte ptr [rsi + rbx]
+    ret
+memory_read_byte endp
+
+; Writes al to rbx, which does nothing if it's ROM. Doesn't change rax either
+memory_write_byte proc
+    cmp ebx, readonly_memory
+    ja done
+
+    mov r12, [rdx].state.breakpoint_ptr
+    or dword ptr [r12 + rbx * 4], MEMORY_WRITE_VALUE
+
+    lea r12d, [rbx - 09f00h]
+    cmp r12d, 0100h
+    jb io_write_byte
+
+    mov byte ptr [rsi + rbx], al
+    cmp ebx, 1
+    ja done
+
+    push rax
+    push rbx
+    push rcx
+    check_bank_switch
+    pop rcx
+    pop rbx
+    pop rax
+done:
+    ret
+memory_write_byte endp
+
+; Reads the io address in rbx to eax
+io_read_byte proc
+    push rbx
+    push rcx
+    push rcx                                ; for the alignment
+
+    movzx eax, byte ptr [rsi + rbx]
+    mov dword ptr [rdx].state.vram_data, eax
+
+    lea r13, [rbx - (09f00h - 1)]
+    mov eax, ecx
+    call vera_cpu_vram_read
+    call io_afterread                       ; can change the value, on the data ports
+    mov byte ptr [rdx].state.cpu_committed, 1
+
+    pop rcx
+    pop rcx
+    pop rbx
+    mov eax, dword ptr [rdx].state.vram_data
+    ret
+io_read_byte endp
+
+; Writes al to the io address in rbx. The clock is moved on to the write's cycle while it's done, as pre_write_check
+io_write_byte proc
+    push rax
+    push rbx
+    push rcx
+    add r14, rcx
+
+    lea r13, [rbx - (09f00h - 1)]
+    call vera_before_write                  ; if vera changes, then update the display first
+    mov r12b, byte ptr [rsi + rbx]          ; the handlers want the old value
+    mov rax, [rsp + 16]
+    mov byte ptr [rsi + rbx], al
+    call io_afterwrite
+    mov byte ptr [rdx].state.cpu_committed, 1
+
+    pop rcx
+    sub r14, rcx
+    pop rbx
+    pop rax
+    ret
+io_write_byte endp

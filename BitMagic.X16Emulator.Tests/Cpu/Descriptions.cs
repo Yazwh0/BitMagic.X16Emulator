@@ -23,6 +23,29 @@ public class Descriptions
         }
     }
 
+    // The operand has bytes that aren't its own, as it does in the history
+    [TestMethod]
+    [DataRow("WDC65c816", 0xa9, 0x00, "#$1234")]        // lda, 16 bit
+    [DataRow("WDC65c816", 0xa9, 0x20, "#$34")]
+    [DataRow("WDC65c816", 0xa9, 0x10, "#$1234")]
+    [DataRow("WDC65c816", 0xa2, 0x00, "#$1234")]        // ldx
+    [DataRow("WDC65c816", 0xa2, 0x10, "#$34")]
+    [DataRow("WDC65c816", 0xa2, 0x20, "#$1234")]
+    [DataRow("WDC65c816", 0xc2, 0x00, "#$34")]          // rep
+    [DataRow("WDC65c816", 0x20, 0x00, "$1234")]         // jsr
+    [DataRow("WDC65c816", 0x22, 0x00, "$561234")]       // jsl
+    [DataRow("WDC65c816", 0xa5, 0x00, "$34")]
+    [DataRow("WDC65c816", 0x80, 0x00, "$0846")]         // bra
+    [DataRow("WDC65c02", 0xa9, 0x00, "#$34")]
+    [DataRow("WDC65c02", 0x20, 0x00, "$1234")]
+    public void OperandText(string name, int opCode, int flags, string expected)
+    {
+        var cpu = CpuFactory.GetCpu(name);
+        var instruction = cpu.GetInstruction([(byte)opCode])!;
+
+        Assert.AreEqual(expected, instruction.Mode.Text(0x561234, 0x810, instruction.OpCode.Count, cpu.SettingsFromFlags((byte)flags)));
+    }
+
     [TestMethod]
     public void AnUnknownCpu_SaysWhatThereIs()
     {

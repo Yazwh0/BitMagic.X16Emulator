@@ -1620,6 +1620,8 @@ vera_port_access macro port, doublestep, write_value
         shl r13d, 1								; convert 0001b into BREAKPOINT_VRAM
         or [rdx].state.breakpoint_source, r13d
         jz no_read_breakpoint
+        cmp byte ptr [rdx].state.cpu_committed, 0
+        jne no_read_breakpoint					; stops after the instruction
         pop rsi
         pop rax									; pull the return address off
         jmp abandon_instruction
@@ -1652,6 +1654,8 @@ vera_port_access macro port, doublestep, write_value
         and r13d, VERA_BREAKPOINT_WRITE			; BREAKPOINT_WRITE is the same as VERA_BREAKPOINT so no change needed
         or [rdx].state.breakpoint_source, r13d
         jz no_write_breakpoint
+        cmp byte ptr [rdx].state.cpu_committed, 0
+        jne no_write_breakpoint					; stops after the instruction
 
         ; breaking so reverse the change in RAM
         mov byte ptr [rsi + rbx], r12b

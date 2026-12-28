@@ -18,17 +18,22 @@ public sealed record CpuFlag(string Name, char Letter, int Bit, Func<bool> Get, 
 /// </summary>
 public abstract class EmulatorCpu
 {
-    // every CPU the core has, by name
-    private static readonly Dictionary<string, Func<EmulatorCpu>> _cpus = new(StringComparer.OrdinalIgnoreCase)
+    // every CPU the core has, by name, with what its state is called in a snapshot
+    private static readonly Dictionary<string, (string StateName, Func<EmulatorCpu> Create)> _cpus = new(StringComparer.OrdinalIgnoreCase)
     {
-        [Cpu65c02.Name65c02] = () => new Cpu65c02()
+        [Cpu65c02.Name65c02] = (Cpu65c02.StateName65c02, () => new Cpu65c02()),
+        [Cpu65816.Name65816] = (Cpu65816.StateName65816, () => new Cpu65816())
     };
 
     /// <summary>The names that EmulatorOptions.Cpu can have.</summary>
     public static IEnumerable<string> Names => _cpus.Keys;
 
-    internal static EmulatorCpu Create(string name) => _cpus.TryGetValue(name, out var create) ? create() :
+    internal static EmulatorCpu Create(string name) => _cpus.TryGetValue(name, out var cpu) ? cpu.Create() :
         throw new ArgumentException($"There's no emulation of a '{name}' CPU. There is of: {string.Join(", ", Names)}.");
+
+    // the CPU a snapshot's from, by the names of what's in it
+    internal static string? NameFromState(IEnumerable<string> stateNames) =>
+        _cpus.Where(i => stateNames.Contains(i.Value.StateName)).Select(i => i.Key).FirstOrDefault();
 
     /// <summary>The CPU's name, the same as its ICpu.Name in BitMagic.Cpu, which describes its instructions.</summary>
     public abstract string Name { get; }
@@ -52,6 +57,18 @@ public abstract class EmulatorCpu
     public abstract bool Break { get; set; }
     public abstract bool Overflow { get; set; }
     public abstract bool Negative { get; set; }
+
+    /// <summary>The addresses its stack can be in, which Emulator.StackInfo and StackBreakpoints are for.</summary>
+    public abstract int StackStart { get; }
+    public abstract int StackSize { get; }
+
+    /// <summary>
+    /// The index in those for this many bytes up the stack. 0 is where the next push will go, so 1 is what was pushed last.
+    /// </summary>
+    public abstract int StackSlot(int up);
+
+    /// <summary>The index after the last one that could have anything on the stack now.</summary>
+    public abstract int StackEnd { get; }
 
     /// <summary>Its state, as the core has it.</summary>
     public abstract Span<byte> StateData { get; }
@@ -157,6 +174,11 @@ public sealed unsafe class Cpu65c02 : EmulatorCpu
     public override bool Break { get => _state->BreakFlag != 0; set => _state->BreakFlag = (byte)(value ? 1 : 0); }
     public override bool Overflow { get => _state->Overflow != 0; set => _state->Overflow = (byte)(value ? 1 : 0); }
     public override bool Negative { get => _state->Negative != 0; set => _state->Negative = (byte)(value ? 1 : 0); }
+
+    public override int StackStart => 0x100;
+    public override int StackSize => 0x100;
+    public override int StackSlot(int up) => (int)(StackPointer + up) & 0xff;
+    public override int StackEnd => StackSize;
 
     public override Span<byte> StateData => new(_state, sizeof(Registers65c02));
 

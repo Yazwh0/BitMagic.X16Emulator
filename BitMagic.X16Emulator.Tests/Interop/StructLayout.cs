@@ -65,12 +65,18 @@ public class StructLayout
     [TestMethod]
     public void Registers65c02_LayoutIsSequentialAndPacked() => AssertSequentialPacked<Cpu65c02.Registers65c02>();
 
+    [TestMethod]
+    public void Registers65816_LayoutIsSequentialAndPacked() => AssertSequentialPacked<Cpu65816.Registers65816>();
+
     // the tests above check C# against itself, these check it against the structs in the core's source
     [TestMethod]
     public void CpuState_MatchesTheCore() => AssertMatchesCore<Emulator.CpuState>("State.asm", "state");
 
     [TestMethod]
     public void Registers65c02_MatchesTheCore() => AssertMatchesCore<Cpu65c02.Registers65c02>("Cpu_65c02_State.asm", "cpu_65c02");
+
+    [TestMethod]
+    public void Registers65816_MatchesTheCore() => AssertMatchesCore<Cpu65816.Registers65816>("Cpu_65816_State.asm", "cpu_65816");
 
     [TestMethod]
     public void EmulatorHistory_MatchesTheCore() => AssertMatchesCore<EmulatorHistory>("Core.asm", "cpu_history");

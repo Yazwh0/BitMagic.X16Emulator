@@ -8,7 +8,7 @@ namespace BitMagic.X16Emulator.Tests;
 
 // The 65816, chosen with .cpu
 [TestClass]
-public class Cpu65816
+public class Assemble65816
 {
     private static async Task<CompileResult> Build(string code)
     {

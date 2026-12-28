@@ -193,7 +193,7 @@ public class SaveStateTests
         emulator.Nmi = true;                            // just after the registers
         emulator.Vera.Data0_Address = 0x1abcd;          // between the routines and the registers
 
-        const int routines = 280, routinesSize = 48, registers = 1120, registersSize = 14, cpuTypeSize = 6;
+        const int routines = 280, routinesSize = 56, registers = 1120, registersSize = 14, cpuTypeSize = 6;
 
         using var file = new MemoryStream();
         SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo());

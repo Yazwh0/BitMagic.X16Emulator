@@ -77,9 +77,16 @@ cpu_history struct
     flags       byte ?
     reg_sp      byte ?
     cpu_y       word ?
-    unused_b    word ?
+    params_high byte ?      ; the rest are only for CPUs that have them, and are 0 for the others
+    emulation   byte ?
     clock       qword ?
-    unused_c    qword ?
+    a_high      byte ?
+    x_high      byte ?
+    y_high      byte ?
+    sp_high     byte ?
+    reg_d       word ?
+    reg_dbr     byte ?
+    reg_pbr     byte ?
 
 cpu_history ends
 
@@ -183,6 +190,8 @@ clock_done:
     call vera_init
     call via_init
     
+    mov [rdx].state.loop_stack, rsp
+    mov byte ptr [rdx].state.cpu_committed, 0
     mov rbp, [rdx].state.cpu_ptr
     call qword ptr [rdx].state.cpu_load
     mov r14, [rdx].state.clock
@@ -759,6 +768,9 @@ vsync_done:
     jmp main_loop
 
 step_exit:
+    cmp byte ptr [rdx].state.cpu_repeating, 0           ; a step is the whole of an instruction that repeats
+    jne skip_stepping
+
     mov dword ptr [rdx].state.exit_code, EXIT_STEPPING
 
 ; Every way of stopping comes through here, with why in exit_code. It's already set, or 0, if the host stopped it (exit_loop)
@@ -810,6 +822,9 @@ breakpoint_exit_stack:
     jmp breakpoint_exit
 
 breakpoint_exit_normal:
+    cmp byte ptr [rdx].state.cpu_repeating, 0           ; it stopped here before the instruction started
+    jne dont_test_breakpoint
+
     or [rdx].state.breakpoint_source, BREAKPOINT
     jmp breakpoint_exit
 
@@ -842,8 +857,9 @@ beam_breakpoint_set:
     jmp beam_breakpoint_done
 
 ; The instruction can't finish, as it's touching VRAM that has a breakpoint on it: put the PC and the clock back to where
-; it started, which is in its history entry. rsp has to be as it was when the instruction started.
+; it started, which is in its history entry.
 abandon_instruction::
+    mov rsp, [rdx].state.loop_stack
     mov rax, [rdx].state.debug_pos
     movzx r11, word ptr [rax].cpu_history.pc
     mov r14, qword ptr [rax].cpu_history.clock
@@ -858,10 +874,13 @@ select_cpu proc
     mov eax, [rdx].state.cpu_type
     cmp eax, CPU_TYPE_65C02
     je cpu_65c02_select
+    cmp eax, CPU_TYPE_65816
+    je cpu_65816_select
     ret
 select_cpu endp
 
 include Cpu_65c02.asm
+include Cpu_65816.asm
 
 .code
 

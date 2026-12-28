@@ -84,6 +84,7 @@ state struct
 	cpu_step				qword ?
 	cpu_irq					qword ?
 	cpu_nmi					qword ?
+	loop_stack				qword ?		; rsp in the main loop, to get back to it from part way through an instruction
 
 	; Vera
 	vram_ptr				qword ?
@@ -310,8 +311,8 @@ state struct
 	emable_wifi				dword ?
 	cpu_type				dword ?		; which CPU, CPU_TYPE_65C02 and so on. It doesn't change once the emulator has started
 
-	; keeps the fields after it where they were, so they're aligned as they were. Free to use
-	spacer_cpu				word ?
+	cpu_committed			byte ?		; the instruction has used io, so it can't be abandoned. See Cpu.asm
+	cpu_repeating			byte ?		; the instruction isn't finished, and is run again to carry on. See Cpu.asm
 
 	smc_nmi_request			byte ?	; set from outside the core to have the smc pulse nmi, eg the window's nmi button
 	;interrupt				byte ?	; used for flags

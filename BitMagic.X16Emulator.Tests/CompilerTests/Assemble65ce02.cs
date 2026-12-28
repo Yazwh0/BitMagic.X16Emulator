@@ -8,7 +8,7 @@ namespace BitMagic.X16Emulator.Tests;
 
 // The 65CE02 is only described, there's no emulation. It's here so there's a CPU that isn't one of WDC's
 [TestClass]
-public class Cpu65ce02
+public class Assemble65ce02
 {
     // Each with what ca65 makes of it at $1000, for the 4510 (it doesn't have the 65CE02 on its own)
     private const string Added = @"

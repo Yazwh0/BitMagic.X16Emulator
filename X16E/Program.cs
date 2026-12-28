@@ -104,7 +104,7 @@ static class Program
         [Option("jp1", Required = false, HelpText = "Close VERA's JP1 jumper, which sends VERA's SPI chip select to its flash rather than the SD card.")]
         public bool Jp1 { get; set; } = false;
 
-        [Option("cpu", Required = false, HelpText = "The CPU: 65c02 (the default).")]
+        [Option("cpu", Required = false, HelpText = "The CPU: 65c02 (the default) or 65c816.")]
         public string? Cpu { get; set; }
 
         [Option("rtc", Required = false, HelpText = "What the RTC starts at: host (the default), stopped, or a date and time, eg 2026-01-01T12:00:00.")]
@@ -687,14 +687,21 @@ static class Program
                     var toOutput = new List<string>();
                     for (var i = 0; i < steps; i++)
                     {
-                        var instruction = cpu.GetInstruction([history[idx].OpCode, (byte)history[idx].Params, (byte)(history[idx].Params >> 8)]);
-                        var opCode = (instruction == null ? "???" : $"{instruction.Code.ToLower()} {instruction.Mode.Text(history[idx].Params, history[idx].PC, instruction.OpCode.Count)}").PadRight(15);
+                        var entry = history[idx];
+                        var instruction = cpu.GetInstruction([entry.OpCode, (byte)entry.Params, (byte)(entry.Params >> 8), entry.ParamsHigh]);
+                        var opCode = (instruction == null ? "???" : $"{instruction.Code.ToLower()} {instruction.Mode.Text(entry.Parameters, entry.PC, instruction.OpCode.Count, cpu.SettingsFromFlags(entry.Flags))}").PadRight(15);
 
-                        toOutput.Add($"Ram:${history[idx].RamBank:X2} Rom:${history[idx].RomBank:X2} ${history[idx].PC:X4} A:${history[idx].A:X2} X:${history[idx].X:X2} Y:${history[idx].Y:X2} SP:${history[idx].SP:X2} {Emulator.Cpu.FlagsText(history[idx].Flags)} - ${history[idx].OpCode:X2}: {opCode}");
+                        toOutput.Add($"Ram:${entry.RamBank:X2} Rom:${entry.RomBank:X2} ${entry.PC:X4} " +
+                            $"A:{Register("A", entry.A, entry.AHigh)} X:{Register("X", entry.X, entry.XHigh)} Y:{Register("Y", entry.Y, entry.YHigh)} SP:{Register("SP", entry.SP, entry.SPHigh)} " +
+                            $"{Emulator.Cpu.FlagsText(entry.Flags)} - ${entry.OpCode:X2}: {opCode}");
                         if (idx <= 0)
                             idx = 1024;
                         idx--;
                     }
+
+                    string Register(string name, byte low, byte high) =>
+                        Emulator.Cpu.Registers.First(i => i.Name == name).Bits == 16 ? $"${high:X2}{low:X2}" : $"${low:X2}";
+
                     toOutput.Reverse();
                     foreach (var l in toOutput)
                     {

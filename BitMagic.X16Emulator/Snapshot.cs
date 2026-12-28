@@ -14,7 +14,13 @@ public enum Registers
     X,
     Y,
     Sp,
-    Pc
+    Pc,
+
+    // only the 65816 has these
+    D,
+    Dbr,
+    Pbr,
+    E
 }
 
 public enum CpuFlags
@@ -25,7 +31,26 @@ public enum CpuFlags
     Decimal,
     Break,
     Overflow,
-    Negative
+    Negative,
+
+    // only the 65816 has these
+    Memory8Bit,
+    Index8Bit
+}
+
+public static class CpuRegisterExtensions
+{
+    // these are named as the CPU's are
+    public static Registers Id(this CpuRegister register) => Enum.Parse<Registers>(register.Name, true);
+
+    // but for this, which the CPU spells as the debugger always has
+    public static CpuFlags Id(this CpuFlag flag) => flag.Name == "Interupt" ? CpuFlags.InterruptDisable : Enum.Parse<CpuFlags>(flag.Name, true);
+
+    public static CpuRegister Register(this EmulatorCpu cpu, Registers register) => cpu.Registers.FirstOrDefault(i => i.Id() == register)
+        ?? throw new ArgumentException($"The {cpu.Name} doesn't have a {register} register.", nameof(register));
+
+    public static CpuFlag Flag(this EmulatorCpu cpu, CpuFlags flag) => cpu.Flags.FirstOrDefault(i => i.Id() == flag)
+        ?? throw new ArgumentException($"The {cpu.Name} doesn't have a {flag} flag.", nameof(flag));
 }
 
 public enum MemoryAreas
@@ -46,17 +71,8 @@ public class Snapshot
     private readonly byte[] _vram = new byte[Emulator.VramSize];
     private readonly byte[] _bankedRam = new byte[Emulator.BankedRamSize];
     private readonly byte[] _nvram = new byte[Emulator.RtcNvramSize];
-    private byte _a;
-    private byte _x;
-    private byte _y;
-    private ushort _sp;
-    private bool _zero;
-    private bool _interruptDisable;
-    private bool _decimal;
-    private bool _breakFlag;
-    private bool _overflow;
-    private bool _negative;
-    private bool _carry;
+    private uint[] _registers = [];
+    private bool[] _flags = [];
     private ulong _clock;
 
     internal Snapshot(Emulator emulator)
@@ -67,17 +83,8 @@ public class Snapshot
 
     public void Snap()
     {
-        _a = _emulator.A;
-        _x = _emulator.X;
-        _y = _emulator.Y;
-        _sp = _emulator.StackPointer;
-        _zero = _emulator.Zero;
-        _interruptDisable = _emulator.InterruptDisable;
-        _decimal = _emulator.Decimal;
-        _breakFlag = _emulator.BreakFlag;
-        _overflow = _emulator.Overflow;
-        _negative = _emulator.Negative;
-        _carry = _emulator.Carry;
+        _registers = _emulator.Cpu.Registers.Select(i => i.Get()).ToArray();
+        _flags = _emulator.Cpu.Flags.Select(i => i.Get()).ToArray();
         _clock = _emulator.Clock;
 
         _emulator.Memory.CopyTo(_mainRam);
@@ -90,29 +97,14 @@ public class Snapshot
     {
         var toReturn = new SnapshotResultTest(_emulator);
 
-        if (_emulator.A != _a)
-            toReturn.Add(new RegisterChange() { Register = Registers.A, OriginalValue = _a, NewValue = _emulator.A });
-        if (_emulator.X != _x)
-            toReturn.Add(new RegisterChange() { Register = Registers.X, OriginalValue = _x, NewValue = _emulator.X });
-        if (_emulator.Y != _y)
-            toReturn.Add(new RegisterChange() { Register = Registers.Y, OriginalValue = _y, NewValue = _emulator.Y });
-        if (_emulator.StackPointer != _sp)
-            toReturn.Add(new RegisterChange() { Register = Registers.Sp, OriginalValue = (byte)(_sp & 0xff), NewValue = (byte)(_emulator.StackPointer & 0xff) });
+        // the PC always changes, so it isn't one
+        foreach (var (register, original) in _emulator.Cpu.Registers.Zip(_registers))
+            if (register.Get() != original && register.Id() != Registers.Pc)
+                toReturn.Add(new RegisterChange() { Register = register.Id(), OriginalValue = original, NewValue = register.Get() });
 
-        if (_emulator.Zero != _zero)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Zero, OriginalValue = _zero, NewValue = _emulator.Zero });
-        if (_emulator.InterruptDisable != _interruptDisable)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.InterruptDisable, OriginalValue = _interruptDisable, NewValue = _emulator.InterruptDisable });
-        if (_emulator.Decimal != _decimal)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Decimal, OriginalValue = _decimal, NewValue = _emulator.Decimal });
-        if (_emulator.BreakFlag != _breakFlag)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Break, OriginalValue = _breakFlag, NewValue = _emulator.BreakFlag });
-        if (_emulator.Overflow != _overflow)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Overflow, OriginalValue = _overflow, NewValue = _emulator.Overflow });
-        if (_emulator.Negative != _negative)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Negative, OriginalValue = _negative, NewValue = _emulator.Negative });
-        if (_emulator.Carry != _carry)
-            toReturn.Add(new FlagChange() { Flag = CpuFlags.Carry, OriginalValue = _carry, NewValue = _emulator.Carry });
+        foreach (var (flag, original) in _emulator.Cpu.Flags.Zip(_flags))
+            if (flag.Get() != original)
+                toReturn.Add(new FlagChange() { Flag = flag.Id(), OriginalValue = original, NewValue = flag.Get() });
 
         if (_emulator.Clock != _clock)
             toReturn.Add(new ValueChange() { Name = "Clock", OriginalValue = _clock, NewValue = _emulator.Clock });
@@ -257,8 +249,8 @@ public interface ISnapshotChange
 public class RegisterChange : ISnapshotChange
 {
     public Registers Register { get; init; }
-    public byte OriginalValue { get; init; }
-    public byte NewValue { get; init; }
+    public uint OriginalValue { get; init; }
+    public uint NewValue { get; init; }
 
     string ISnapshotChange.DisplayName => Register.ToString();
     string ISnapshotChange.OriginalValue => $"${OriginalValue:X2}";

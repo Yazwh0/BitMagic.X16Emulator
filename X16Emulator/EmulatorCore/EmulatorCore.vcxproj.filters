@@ -69,6 +69,18 @@
     <Text Include="Cpu_65c02_State.asm">
       <Filter>Source Files</Filter>
     </Text>
+    <Text Include="Cpu_65816.asm">
+      <Filter>Source Files</Filter>
+    </Text>
+    <Text Include="Cpu_65816_State.asm">
+      <Filter>Source Files</Filter>
+    </Text>
+    <Text Include="Cpu_65816_Macros.asm">
+      <Filter>Source Files</Filter>
+    </Text>
+    <Text Include="Cpu_65816_Opcodes.asm">
+      <Filter>Source Files</Filter>
+    </Text>
     <Text Include="Banking.asm">
       <Filter>Source Files</Filter>
     </Text>

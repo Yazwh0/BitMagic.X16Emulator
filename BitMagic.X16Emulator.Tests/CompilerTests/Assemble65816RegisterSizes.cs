@@ -8,7 +8,7 @@ namespace BitMagic.X16Emulator.Tests;
 
 // The sizes of the 65816's registers a .proc is called with and returns with, and the warnings where they're wrong
 [TestClass]
-public class Cpu65816RegisterSizes
+public class Assemble65816RegisterSizes
 {
     private static async Task<CompileResult> Build(string code, string cpu = "WDC65c816")
     {

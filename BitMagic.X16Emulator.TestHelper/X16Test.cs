@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using BitMagic.Common;
 using BitMagic.Compiler;
 using BitMagic.Compiler.Files;
+using BitMagic.Cpu;
+using BitMagic.Machines;
 using BitMagic.TemplateEngine.Compiler;
 using BitMagic.TemplateEngine.X16;
 using BitMagic.X16Emulator.Snapshot;
@@ -32,6 +34,7 @@ public sealed class X16Test
     private X16TestState? _state;
     private string? _snapshotFile;
     private string? _romFile;
+    private string? _cpu;
     private bool _boot;
     private string? _bootCode;
     private bool _bootTemplate;
@@ -172,6 +175,16 @@ public sealed class X16Test
     }
 
     /// <summary>
+    /// The CPU to fit, by the names a project file's "cpu" has. Without this it's the one the code's .cpu says, or the
+    /// state's. It's what the code is built for too, if that doesn't say.
+    /// </summary>
+    public X16Test WithCpu(string name)
+    {
+        _cpu = name;
+        return this;
+    }
+
+    /// <summary>
     /// Puts these bytes in memory before the code. For banked RAM the address is the bank and the address in it, eg
     /// $01A000, and it carries on into the next bank. Loaded after the state, and before the code.
     /// </summary>
@@ -253,7 +266,7 @@ public sealed class X16Test
     {
         CheckSomethingToRun();
 
-        var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = (_modem ?? new MockZiModemHost()).Exports });
+        var emulator = new Emulator(new EmulatorOptions { Cpu = CpuName(), ZiModemHostOverride = (_modem ?? new MockZiModemHost()).Exports });
 
         try
         {
@@ -281,6 +294,20 @@ public sealed class X16Test
         return Run(emulator, false);
     }
 
+    private string CpuName()
+    {
+        if (_cpu != null)
+            return _cpu;
+
+        if (_state?.Saved.CpuName is { } stateCpu)
+            return stateCpu;
+
+        if (_snapshotFile != null && ReadSnapshot(_snapshotFile).State.CpuName is { } snapshotCpu)
+            return snapshotCpu;
+
+        return Target.Find((_code ?? _templateFiles?[_templateMain] ?? _bootCode ?? "").Split('\n')).Cpu.Name;
+    }
+
     private void CheckSomethingToRun()
     {
         if (_code == null && _templateFiles == null && _state == null && _snapshotFile == null && _bootCode == null)
@@ -291,6 +318,7 @@ public sealed class X16Test
     {
         emulator.Brk_Causes_Stop = true;
 
+        var cpu = CpuFactory.GetCpu(emulator.Cpu.Name);
         X16TestNames? names = null;
         MacroAssembler.ProcessResult? template = null;
 
@@ -301,7 +329,7 @@ public sealed class X16Test
 
             CompileResult? setup = null;
             if (_bootCode != null)
-                (setup, template) = await Compile(_bootCode, _bootTemplate);
+                (setup, template) = await Compile(_bootCode, _bootTemplate, cpu);
 
             var program = X16TestBoot.Program(setup);
 
@@ -337,8 +365,8 @@ public sealed class X16Test
         if (_code != null || _templateFiles != null)
         {
             (var build, template) = _templateFiles != null ?
-                await CompileFiles(_templateFiles, _templateMain) :
-                await Compile(_code!, _template);
+                await CompileFiles(_templateFiles, _templateMain, cpu) :
+                await Compile(_code!, _template, cpu);
             names = new X16TestNames(build);
 
             var prg = build.Data["Main"].ToArray();
@@ -377,14 +405,18 @@ public sealed class X16Test
         data.CopyTo(memory[start..]);
     }
 
-    private static void RestoreSnapshot(Emulator emulator, string filename, bool romGiven)
+    private static SnapshotFileContents ReadSnapshot(string filename)
     {
         if (!File.Exists(filename))
             TestAssert.Fail($"Snapshot {filename} not found.");
 
-        SnapshotFileContents contents;
-        using (var stream = File.OpenRead(filename))
-            contents = SavedStateFile.Read(stream);
+        using var stream = File.OpenRead(filename);
+        return SavedStateFile.Read(stream);
+    }
+
+    private static void RestoreSnapshot(Emulator emulator, string filename, bool romGiven)
+    {
+        var contents = ReadSnapshot(filename);
 
         if (!emulator.CanRestore(contents.State, out var error))
             TestAssert.Fail($"Snapshot {filename} can't be used: {error}");
@@ -402,26 +434,26 @@ public sealed class X16Test
     private static bool SameRom(SnapshotFileContents contents, Emulator emulator) =>
         string.Equals(contents.Info.RomSha256, emulator.RomHash(), StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> Compile(string code, bool template)
+    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> Compile(string code, bool template, ICpu cpu)
     {
         if (!template)
-            return (await Compile(new StaticTextFile(code, "unittest.bmasm")), null);
+            return (await Compile(new StaticTextFile(code, "unittest.bmasm"), cpu), null);
 
         var source = new StaticTextFile(code, Path.Combine(Directory.GetCurrentDirectory(), "unittest.bmasm"));
-        var result = await X16TestTemplate.Build(source, "unittest.bmasm", new TemplateOptions(), new NullLogger());
+        var result = await X16TestTemplate.Build(source, "unittest.bmasm", new TemplateOptions(), new NullLogger(), cpu);
 
-        return (await Compile(result), result);
+        return (await Compile(result, cpu), result);
     }
 
-    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> CompileFiles(IReadOnlyDictionary<string, string> files, string main)
+    private static async Task<(CompileResult Build, MacroAssembler.ProcessResult? Template)> CompileFiles(IReadOnlyDictionary<string, string> files, string main, ICpu cpu)
     {
-        var result = await X16TestTemplate.Build(files, main);
+        var result = await X16TestTemplate.Build(files, main, null, cpu);
 
-        return (await Compile(result), result);
+        return (await Compile(result, cpu), result);
     }
 
-    private static Task<CompileResult> Compile(SourceFileBase source) =>
-        new Compiler.Compiler(new Project { Code = source }, new(), new NullLogger()).Compile();
+    private static Task<CompileResult> Compile(SourceFileBase source, ICpu cpu) =>
+        new Compiler.Compiler(new Project { Code = source, Target = Target.Find(source.Content, cpu) }, new(), new NullLogger()).Compile();
 }
 
 /// <summary>

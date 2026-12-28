@@ -35,6 +35,95 @@ public class X16TestDocsExamples
     }
 
     [TestMethod]
+    public async Task Damage_StopsAtZero()
+    {
+        using var run = await X16Test.Code("""
+            .machine CommanderX16R40
+            .org $810
+                lda $30         ; health
+                sec
+                sbc $31         ; damage
+                bcs store
+                lda #0
+            .store:
+                sta $30
+                stp
+            """)
+            .Setup(e =>
+            {
+                e.Memory[0x30] = 5;
+                e.Memory[0x31] = 8;
+            })
+            .Run();
+
+        Assert.AreEqual(0, run.Emulator.Memory[0x30]);
+    }
+
+    [TestMethod]
+    public async Task SameMachine()
+    {
+        using var run = await X16Test.Code("""
+            .machine CommanderX16R40
+            .org $810
+                lda #5
+                sta $30
+                stp
+            """).Run();
+
+        await X16Test.Code("""
+            .machine CommanderX16R40
+            .org $810
+                inc $30
+                stp
+            """).Run(run.Emulator);
+
+        Assert.AreEqual(6, run.Emulator.Memory[0x30]);
+    }
+
+    [TestMethod]
+    public async Task WifiReply()
+    {
+        var modem = new MockZiModemHost();
+        modem.EnqueueInbound("OK\r\n"u8.ToArray());
+
+        using var run = await X16Test.Code("""
+            .machine CommanderX16R40
+            .org $810
+                lda #1
+                sta $9fe2       ; FIFO on
+                ldx #0
+            .send:
+                lda command, x
+                sta $9fe0
+                inx
+                cpx #5
+                bne send
+                ldx #0
+            .wait:
+                lda $9fe5       ; is there a byte?
+                and #1
+                beq wait
+                lda $9fe0
+                sta reply, x
+                inx
+                cpx #4
+                bne wait
+            .sent:
+                lda $9fe5       ; has it all gone?
+                and #$40
+                beq sent
+                stp
+            .command:
+                .byte $41, $54, $49, $0d, $0a    ; ATI
+            .reply:
+                .byte 0, 0, 0, 0
+            """).Wifi(modem).Run();
+
+        CollectionAssert.AreEqual("ATI\r\n"u8.ToArray(), modem.SentBytes.ToArray());
+        Assert.AreEqual((byte)'O', run.Byte("reply"));
+    }
+
+    [TestMethod]
     public async Task Chrout()
     {
         using var run = await X16Test.Code("""

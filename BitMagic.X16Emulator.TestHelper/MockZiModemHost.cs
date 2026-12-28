@@ -27,71 +27,57 @@ public sealed class MockZiModemHost
     private nint _onSerialOut;
     private nint _serialOutUserContext;
 
-    // Keep delegate instances alive for the mock's lifetime -- Marshal.GetFunctionPointerForDelegate
-    // does not root them, and a collected delegate leaves a dangling native thunk.
-    private readonly CreateDelegate _create;
-    private readonly SetCallbacksDelegate _setCallbacks;
-    private readonly StartDelegate _start;
-    private readonly WriteSerialDelegate _writeSerial;
-    private readonly RxAvailableDelegate _rxAvailable;
-    private readonly RxReadDelegate _rxRead;
-    private readonly SetPinDelegate _setPin;
-    private readonly GetLineConfigDelegate _getLineConfig;
-    private readonly DestroyDelegate _destroy;
+    // the function pointers don't keep what's behind them alive
+    private readonly List<object> _keepAlive = new();
 
     public MockZiModemHost()
     {
-        _create = _ => Handle;
-
-        _setCallbacks = (h, onSerialOut, onSignal, onLog, onLineConfig, userContext) =>
-        {
-            _onSerialOut = onSerialOut;
-            _serialOutUserContext = userContext;
-
-            // Callbacks are only wired up once the emulated CPU actually reaches
-            // zimodem_init, which happens well after a test's EnqueueInbound() call --
-            // if bytes are already queued at that point, the "go drain it" wake-up they
-            // would have fired never had anywhere to go. Fire it retroactively now.
-            if (_inbound.Count > 0)
-                FireSerialOut();
-        };
-
-        _start = _ => 0;
-
-        _writeSerial = (h, data, len) =>
-        {
-            for (var i = 0; i < (int)len; i++)
-                _sentBytes.Add(Marshal.ReadByte(data, i));
-            return 0;
-        };
-
-        _rxAvailable = _ => _inbound.Count > 0 ? 1 : 0;
-        _rxRead = _ => _inbound.Count > 0 ? _inbound.Dequeue() : -1;
-        _setPin = (h, pin, value) => { };
-
-        _getLineConfig = (h, outBaud, outDataBits, outParity, outStopBitsX10) =>
-        {
-            if (outBaud != 0) Marshal.WriteInt32(outBaud, 0);
-            if (outDataBits != 0) Marshal.WriteInt32(outDataBits, 0);
-            if (outParity != 0) Marshal.WriteInt32(outParity, 0);
-            if (outStopBitsX10 != 0) Marshal.WriteInt32(outStopBitsX10, 0);
-        };
-
-        _destroy = _ => { };
-
         Exports = new ZiModemHostFunctions
         {
-            Create = Marshal.GetFunctionPointerForDelegate(_create),
-            SetCallbacks = Marshal.GetFunctionPointerForDelegate(_setCallbacks),
-            Start = Marshal.GetFunctionPointerForDelegate(_start),
-            WriteSerial = Marshal.GetFunctionPointerForDelegate(_writeSerial),
-            RxAvailable = Marshal.GetFunctionPointerForDelegate(_rxAvailable),
-            RxRead = Marshal.GetFunctionPointerForDelegate(_rxRead),
-            SetPin = Marshal.GetFunctionPointerForDelegate(_setPin),
-            Destroy = Marshal.GetFunctionPointerForDelegate(_destroy),
-            GetLineConfig = Marshal.GetFunctionPointerForDelegate(_getLineConfig),
+            Create = Export((_, _, _, _, _, _) => Handle),
+            SetCallbacks = Export((_, onSerialOut, _, _, _, userContext) =>
+            {
+                _onSerialOut = onSerialOut;
+                _serialOutUserContext = userContext;
+
+                // Callbacks are only wired up once the emulated CPU actually reaches
+                // zimodem_init, which happens well after a test's EnqueueInbound() call --
+                // if bytes are already queued at that point, the "go drain it" wake-up they
+                // would have fired never had anywhere to go. Fire it retroactively now.
+                if (_inbound.Count > 0)
+                    FireSerialOut();
+
+                return 0;
+            }),
+            Start = Export((_, _, _, _, _, _) => 0),
+            WriteSerial = Export((_, data, length, _, _, _) =>
+            {
+                for (var i = 0; i < (int)length; i++)
+                    _sentBytes.Add(Marshal.ReadByte(data, i));
+
+                return 0;
+            }),
+            RxAvailable = Export((_, _, _, _, _, _) => _inbound.Count > 0 ? 1 : 0),
+            RxRead = Export((_, _, _, _, _, _) => _inbound.Count > 0 ? _inbound.Dequeue() : -1),
+            SetPin = Export((_, _, _, _, _, _) => 0),
+            Destroy = Export((_, _, _, _, _, _) => 0),
+            GetLineConfig = Export((_, outBaud, outDataBits, outParity, outStopBitsX10, _) =>
+            {
+                foreach (var value in new[] { outBaud, outDataBits, outParity, outStopBitsX10 })
+                    if (value != 0)
+                        Marshal.WriteInt32(value, 0);
+
+                return 0;
+            }),
             KeepAlive = this,
         };
+    }
+
+    private nint Export(WindowsCall.Function function)
+    {
+        var pointer = WindowsCall.GetPointer(function, out var keepAlive);
+        _keepAlive.Add(keepAlive);
+        return pointer;
     }
 
     /// <summary>Pass as <see cref="EmulatorOptions.ZiModemHostOverride"/>.</summary>
@@ -123,19 +109,6 @@ public sealed class MockZiModemHost
         if (_onSerialOut == 0)
             return;
 
-        var callback = Marshal.GetDelegateForFunctionPointer<OnSerialOutDelegate>(_onSerialOut);
-        callback(_serialOutUserContext);
+        WindowsCall.Call(_onSerialOut, _serialOutUserContext);
     }
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate nint CreateDelegate(nint cfg);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void SetCallbacksDelegate(nint h, nint onSerialOut, nint onSignal, nint onLog, nint onLineConfig, nint userContext);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int StartDelegate(nint h);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int WriteSerialDelegate(nint h, nint data, nuint len);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int RxAvailableDelegate(nint h);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int RxReadDelegate(nint h);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void SetPinDelegate(nint h, int pin, int value);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void GetLineConfigDelegate(nint h, nint outBaud, nint outDataBits, nint outParity, nint outStopBitsX10);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void DestroyDelegate(nint h);
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void OnSerialOutDelegate(nint userContext);
 }

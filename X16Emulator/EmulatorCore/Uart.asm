@@ -251,12 +251,13 @@ slow_path:
 	push rbx
 	push rcx
 	push rdx
+	push rsi						; Windows functions keep rsi and rdi, but managed ones on Linux don't
 	push rdi
 	push r8
 	push r9
 	push r10
 	push r11
-	sub rsp, 20h
+	sub rsp, 28h					; shadow space, and 8 to keep the stack aligned after 9 pushes
 
 	mov ebx, [r12].uart.write_index_inbound
 	cmp [r12].uart.empty_inbound, 0
@@ -362,12 +363,13 @@ output_not_empty:
 	mov [r13].zimodem.data_tx_error, eax
 
 slow_exit:
-	add rsp, 20h
+	add rsp, 28h
 	pop r11
 	pop r10
 	pop r9
 	pop r8
 	pop rdi
+	pop rsi
 	pop rdx
 	pop rcx
 	pop rbx

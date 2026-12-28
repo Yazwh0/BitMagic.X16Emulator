@@ -1704,8 +1704,7 @@ public class Emulator : IDisposable
             return default;
 
         int baud = 0, dataBits = 0, parity = 0, stopBitsX10 = 0;
-        ((delegate* unmanaged<nint, int*, int*, int*, int*, void>)_zimodemGetLineConfig)(
-            (nint)_state.Uart->ZiModem->Handle, &baud, &dataBits, &parity, &stopBitsX10);
+        WindowsCall.Call(_zimodemGetLineConfig, (nint)_state.Uart->ZiModem->Handle, (nint)(&baud), (nint)(&dataBits), (nint)(&parity), (nint)(&stopBitsX10));
 
         return new ModemLineConfig(baud, dataBits, (ModemParity)parity, stopBitsX10);
     }
@@ -2233,7 +2232,7 @@ public class Emulator : IDisposable
             if (zimodemPtr != null)
             {
                 if (zimodemPtr->Handle != 0 && zimodemPtr->zimodem_host_destroy != 0)
-                    ((delegate* unmanaged<nint, void>)zimodemPtr->zimodem_host_destroy)((nint)zimodemPtr->Handle);
+                    WindowsCall.Call((nint)zimodemPtr->zimodem_host_destroy, (nint)zimodemPtr->Handle);
 
                 Marshal.FreeCoTaskMem((nint)zimodemPtr->DataDir);
                 NativeMemory.Free(zimodemPtr);
@@ -2294,7 +2293,8 @@ public class EmulatorOptions
 
 /// <summary>
 /// The nine zimodem_host_* C ABI entry points (see External/BitMagic.ZiModem/native/wrapper/include/zimodem_host.h)
-/// as raw native-callable function pointers, for <see cref="EmulatorOptions.ZiModemHostOverride"/>.
+/// as raw native-callable function pointers, for <see cref="EmulatorOptions.ZiModemHostOverride"/>. They're called with the
+/// Windows calling convention on Linux too: <see cref="WindowsCall.GetPointer"/> makes one that can be.
 /// </summary>
 public class ZiModemHostFunctions
 {

@@ -280,23 +280,23 @@ public static class X16TestHelper
 
     public static void CompareImage(this Emulator emulator, string filename)
     {
-        SaveDisplay(emulator, filename + ".actual.png");
-
         var image = ImageFile.Load(filename);
 
         var pixels = emulator.Display;
 
-        var i = 0;
         for (var l = 0; l < 6; l++)
         {
             for (var y = 0; y < 525; y++)
             {
-                for (var x = 0; x < 800; x++)
-                {
-                    var actual = pixels[i++];
-                    var expected = image[x, y + l * 525];
-                    Assert.AreEqual(expected, actual, $"At {x},{y} on display layer {l}.");
-                }
+                var actual = pixels.Slice((l * 525 + y) * 800, 800);
+                var expected = image.GetRow(l * 525 + y)[..800];
+
+                var x = expected.CommonPrefixLength(actual);
+                if (x == 800)
+                    continue;
+
+                SaveDisplay(emulator, filename + ".actual.png"); // to compare by eye
+                Assert.AreEqual(expected[x], actual[x], $"At {x},{y} on display layer {l}.");
             }
         }
     }

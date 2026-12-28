@@ -20,7 +20,7 @@
   </DataCollectionRunSettings>
   <LoggerRunSettings>
     <Loggers>
-      <!-- list each test as it finishes, as the full run takes over ten minutes and is otherwise silent -->
+      <!-- list each test as it finishes, as the full run takes over a minute and is otherwise silent -->
       <Logger friendlyName="console" enabled="True">
         <Configuration>
           <Verbosity>normal</Verbosity>

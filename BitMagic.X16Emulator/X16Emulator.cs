@@ -1544,46 +1544,47 @@ public class Emulator : IDisposable
 
         _state.HistoryLogMask = (uint)(Options.HistorySize * 32 - 1);
 
-        _memory_ptr = (ulong)NativeMemory.Alloc(RamSize + _rounding);
+        // zeroed by the allocator: the OS hands out big blocks already cleared, so it's much quicker than clearing them here
+        _memory_ptr = (ulong)NativeMemory.AllocZeroed(RamSize + _rounding);
         _memory_ptr_rounded = RoundMemoryPtr(_memory_ptr);
 
-        _rom_ptr = (ulong)NativeMemory.Alloc(RomSize + _rounding);
+        _rom_ptr = (ulong)NativeMemory.AllocZeroed(RomSize + _rounding);
         _rom_ptr_rounded = RoundMemoryPtr(_rom_ptr);
 
-        _ram_ptr = (ulong)NativeMemory.Alloc(BankedRamSize + _rounding);
+        _ram_ptr = (ulong)NativeMemory.AllocZeroed(BankedRamSize + _rounding);
         _ram_ptr_rounded = RoundMemoryPtr(_ram_ptr);
 
-        _display_buffer_ptr = (ulong)NativeMemory.Alloc(DisplayBufferSize + _rounding);
+        _display_buffer_ptr = (ulong)NativeMemory.AllocZeroed(DisplayBufferSize + _rounding);
         _display_buffer_ptr_rounded = RoundMemoryPtr(_display_buffer_ptr);
 
-        _display_ptr = (ulong)NativeMemory.Alloc(DisplaySize);
-        _vram_ptr = (ulong)NativeMemory.Alloc(VramSize);
-        _vramBreakpoint_ptr = (ulong)NativeMemory.Alloc(VramSize);
-        _palette_ptr = (ulong)NativeMemory.Alloc(PaletteSize);
-        _sprite_ptr = (ulong)NativeMemory.Alloc(SpriteSize);
-        _history_ptr = (ulong)NativeMemory.Alloc(State.HistoryLogMask + 1);
-        _i2cBuffer_ptr = (ulong)NativeMemory.Alloc(I2cBufferSize);
-        _smcKeyboard_ptr = (ulong)NativeMemory.Alloc(SmcKeyboardBufferSize);
-        _smcMouse_ptr = (ulong)NativeMemory.Alloc(SmcMouseBufferSize);
+        _display_ptr = (ulong)NativeMemory.AllocZeroed(DisplaySize);
+        _vram_ptr = (ulong)NativeMemory.AllocZeroed(VramSize);
+        _vramBreakpoint_ptr = (ulong)NativeMemory.AllocZeroed(VramSize);
+        _palette_ptr = (ulong)NativeMemory.AllocZeroed(PaletteSize);
+        _sprite_ptr = (ulong)NativeMemory.AllocZeroed(SpriteSize);
+        _history_ptr = (ulong)NativeMemory.AllocZeroed(State.HistoryLogMask + 1);
+        _i2cBuffer_ptr = (ulong)NativeMemory.AllocZeroed(I2cBufferSize);
+        _smcKeyboard_ptr = (ulong)NativeMemory.AllocZeroed(SmcKeyboardBufferSize);
+        _smcMouse_ptr = (ulong)NativeMemory.AllocZeroed(SmcMouseBufferSize);
 
-        _breakpoint_Ptr = (ulong)NativeMemory.Alloc(BreakpointSize * 4 + _rounding);
+        _breakpoint_Ptr = (ulong)NativeMemory.AllocZeroed(BreakpointSize * 4 + _rounding);
         _breakpoint_ptr_rounded = RoundMemoryPtr(_breakpoint_Ptr);
 
-        _spiHistory_ptr = (ulong)NativeMemory.Alloc(SpiHistoryPtrSize);
-        _veraFlash_ptr = (ulong)NativeMemory.Alloc(VeraFlashSize);
+        _spiHistory_ptr = (ulong)NativeMemory.AllocZeroed(SpiHistoryPtrSize);
+        _veraFlash_ptr = (ulong)NativeMemory.AllocZeroed(VeraFlashSize);
         VeraFlash.Fill(0xff); // erased
-        _spiInboundBufferPtr = (ulong)NativeMemory.Alloc(SpiInboundBufferPtrSize);
-        _spiOutboundBufferPtr = (ulong)NativeMemory.Alloc(SpiOutboundBufferPtrSize);
-        _stackInfo_Ptr = (ulong)NativeMemory.Alloc(StackInfoSize);
-        _stackBreakpoint_Ptr = (ulong)NativeMemory.Alloc(StackBreakpointSize);
-        _rtcNvram_Ptr = (ulong)NativeMemory.Alloc(RtcNvramSize);
+        _spiInboundBufferPtr = (ulong)NativeMemory.AllocZeroed(SpiInboundBufferPtrSize);
+        _spiOutboundBufferPtr = (ulong)NativeMemory.AllocZeroed(SpiOutboundBufferPtrSize);
+        _stackInfo_Ptr = (ulong)NativeMemory.AllocZeroed(StackInfoSize);
+        _stackBreakpoint_Ptr = (ulong)NativeMemory.AllocZeroed(StackBreakpointSize);
+        _rtcNvram_Ptr = (ulong)NativeMemory.AllocZeroed(RtcNvramSize);
 
-        _pcm_Ptr = (ulong)NativeMemory.Alloc(PcmSize);
-        _audioOutput_ptr = (ulong)NativeMemory.Alloc(AudioOutputSize);
-        _psg_ptr = (ulong)NativeMemory.Alloc(PsgSize);
+        _pcm_Ptr = (ulong)NativeMemory.AllocZeroed(PcmSize);
+        _audioOutput_ptr = (ulong)NativeMemory.AllocZeroed(AudioOutputSize);
+        _psg_ptr = (ulong)NativeMemory.AllocZeroed(PsgSize);
 
-        _debug_sprite_colours_ptr = (ulong)NativeMemory.Alloc(DebugSpriteColoursSize);
-        _beam_breakpoint_ptr = (ulong)NativeMemory.Alloc(BeamBreakpointSize);
+        _debug_sprite_colours_ptr = (ulong)NativeMemory.AllocZeroed(DebugSpriteColoursSize);
+        _beam_breakpoint_ptr = (ulong)NativeMemory.AllocZeroed(BeamBreakpointSize);
 
         _vera = new VeraState(this);
         _via = new ViaState(this);
@@ -1595,90 +1596,6 @@ public class Emulator : IDisposable
         _uart = new UartState(this);
 
         SetPointers();
-
-        var memory_span = new Span<byte>((void*)_memory_ptr_rounded, RamSize);
-        for (var i = 0; i < RamSize; i++)
-            memory_span[i] = 0;
-
-        var ram_span = new Span<byte>((void*)_ram_ptr_rounded, BankedRamSize);
-        for (var i = 0; i < BankedRamSize; i++)
-            ram_span[i] = 0;
-
-        var vram_span = new Span<byte>((void*)_vram_ptr, VramSize);
-        var vrambreakpoint_span = new Span<byte>((void*)_vramBreakpoint_ptr, VramSize);
-        for (var i = 0; i < VramSize; i++)
-        {
-            vram_span[i] = 0;
-            vrambreakpoint_span[i] = 0;
-        }
-
-        var rom_span = new Span<byte>((void*)_rom_ptr_rounded, RomSize);
-        for (var i = 0; i < RomSize; i++)
-            rom_span[i] = 0;
-
-        var buffer_span = new Span<byte>((void*)_display_buffer_ptr_rounded, DisplayBufferSize);
-        for (var i = 0; i < DisplayBufferSize; i++)
-            buffer_span[i] = 0;
-
-        var history_span = new Span<byte>((void*)_history_ptr, (int)State.HistoryLogMask + 1);
-        for (var i = 0; i < State.HistoryLogMask + 1; i++)
-            history_span[i] = 0;
-
-        var sprite_span = new Span<byte>((void*)_sprite_ptr, SpriteSize);
-        for (var i = 0; i < SpriteSize; i++)
-            sprite_span[i] = 0;
-
-        var i2cBuffer_span = new Span<byte>((void*)_i2cBuffer_ptr, I2cBufferSize);
-        for (var i = 0; i < I2cBufferSize; i++)
-            i2cBuffer_span[i] = 0;
-
-        var smcKeyboard_span = new Span<byte>((void*)_smcKeyboard_ptr, SmcKeyboardBufferSize);
-        for (var i = 0; i < SmcKeyboardBufferSize; i++)
-            smcKeyboard_span[i] = 0;
-
-        var smsMouse_span = new Span<byte>((void*)_smcMouse_ptr, SmcMouseBufferSize);
-        for (var i = 0; i < SmcMouseBufferSize; i++)
-            smsMouse_span[i] = 0;
-
-        var spiHistory_span = new Span<byte>((void*)_spiHistory_ptr, SpiHistoryPtrSize);
-        for (var i = 0; i < SpiHistoryPtrSize; i++)
-            spiHistory_span[i] = 0;
-
-        var spiInboundBuffer_span = new Span<byte>((void*)_spiInboundBufferPtr, SpiInboundBufferPtrSize);
-        for (var i = 0; i < SpiInboundBufferPtrSize; i++)
-            spiInboundBuffer_span[i] = 0;
-
-        var spiOutboundBuffer_span = new Span<byte>((void*)_spiOutboundBufferPtr, SpiOutboundBufferPtrSize);
-        for (var i = 0; i < SpiOutboundBufferPtrSize; i++)
-            spiOutboundBuffer_span[i] = 0;
-
-        var breakpoint_span = new Span<uint>((void*)_breakpoint_Ptr, BreakpointSize);
-        for (var i = 0; i < BreakpointSize; i++)
-            breakpoint_span[i] = 0;
-
-        var breakpointStack_span = new Span<byte>((void*)_stackBreakpoint_Ptr, StackBreakpointSize);
-        for (var i = 0; i < StackBreakpointSize; i++)
-            breakpointStack_span[i] = 0;
-
-        var stackinfo_span = new Span<int>((void*)_stackInfo_Ptr, StackInfoSize / 4);
-        for (var i = 0; i < StackInfoSize / 4; i++)
-            stackinfo_span[i] = 0;
-
-        var rtcNvram_span = new Span<byte>((void*)_rtcNvram_Ptr, RtcNvramSize);
-        for (var i = 0; i < RtcNvramSize; i++)
-            rtcNvram_span[i] = 0;
-
-        var pcm_span = new Span<byte>((void*)_pcm_Ptr, PcmSize);
-        for (var i = 0; i < PcmSize; i++)
-            pcm_span[i] = 0;
-
-        var audioOutput_span = new Span<short>((void*)_audioOutput_ptr, AudioOutputSize / 2);
-        for (var i = 0; i < AudioOutputSize / 2; i++)
-            audioOutput_span[i] = 0;
-
-        var debugSpriteColours_span = new Span<uint>((void*)_debug_sprite_colours_ptr, DebugSpriteColourCount);
-        for (var i = 0; i < DebugSpriteColourCount; i++)
-            debugSpriteColours_span[i] = 0;
 
         var beamBreakpoint_span = new Span<uint>((void*)_beam_breakpoint_ptr, BeamBreakpointCount);
         for (var i = 0; i < BeamBreakpointCount; i++)
@@ -2272,12 +2189,8 @@ public class Emulator : IDisposable
 
             _state.HistoryLogMask = (uint)(Options.HistorySize * 32 - 1);
 
-            _history_ptr = (ulong)NativeMemory.Alloc(State.HistoryLogMask + 1);
+            _history_ptr = (ulong)NativeMemory.AllocZeroed(State.HistoryLogMask + 1);
             _state.HistoryPtr = _history_ptr;
-
-            var history_span = new Span<byte>((void*)_history_ptr, (int)_state.HistoryLogMask + 1);
-            for (var i = 0; i < State.HistoryLogMask + 1; i++)
-                history_span[i] = 0;
 
             _state.History_Pos = 0;
         }
@@ -2285,9 +2198,7 @@ public class Emulator : IDisposable
 
     public unsafe void ResetHistory()
     {
-        var history_span = new Span<byte>((void*)_history_ptr, (int)_state.HistoryLogMask + 1);
-        for (var i = 0; i < State.HistoryLogMask + 1; i++)
-            history_span[i] = 0;
+        new Span<byte>((void*)_history_ptr, (int)_state.HistoryLogMask + 1).Clear();
 
         _state.History_Pos = 0;
     }

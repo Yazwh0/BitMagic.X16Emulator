@@ -87,6 +87,17 @@ public class Descriptions
             }
     }
 
+    // it's what the editor shows for an opcode
+    [TestMethod]
+    [DataRow("WDC65c02")]
+    [DataRow("WDC65c816")]
+    [DataRow("CSG65ce02")]
+    public void EveryOpcode_SaysWhatItDoes(string name)
+    {
+        foreach (var opCode in Get(name).OpCodes.Values)
+            Assert.AreNotEqual("", opCode.Description, opCode.Code);
+    }
+
     // an immediate's size is from what's known at its address, or else followed from the code before it
     [TestMethod]
     [DataRow("A9 01 00 60", "", "lda #$01 | brk | rts")]

@@ -14,7 +14,7 @@ public static class X16TestTemplate
 {
     // cpu is for source that doesn't say, null for the usual one
     internal static Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger, ICpu? cpu = null) =>
-        CsasmEngine.CreateEngine(Target.Find(source.Content, cpu).Cpu).ProcessFile(source, filename, options, logger);
+        CsasmEngine.CreateEngine(Target.Find(source.Content, cpu)).ProcessFile(source, filename, options, logger);
 
     /// <summary>
     /// Writes the files to a new folder and runs the template engine on the main one, so it

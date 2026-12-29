@@ -20,7 +20,7 @@ public class MessageDirectives
         // each byte of the instruction has it
         foreach (var data in main.DebugData.Where(i => (i & DebugConstants.DebugAction) != 0).Distinct())
         {
-            for (var action = manager.GetAction(data >> 8); action != null; action = action.NextAction)
+            for (var action = manager.GetAction(data >> DebugConstants.DebugActionShift & DebugConstants.DebugActionMask); action != null; action = action.NextAction)
                 actions.Add(action);
         }
 

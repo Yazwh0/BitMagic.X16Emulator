@@ -1,7 +1,9 @@
 
 using BitMagic.Common;
 using BitMagic.Compiler;
-using BitMagic.Decompiler;
+using BitMagic.Compiler.Files;
+using BitMagic.Cpu;
+using BitMagic.Machines;
 using BitMagic.X16Emulator;
 using BitMagic.X16Emulator.Display;
 using BitMagic.X16Emulator.Serializer;
@@ -102,6 +104,9 @@ static class Program
         [Option("jp1", Required = false, HelpText = "Close VERA's JP1 jumper, which sends VERA's SPI chip select to its flash rather than the SD card.")]
         public bool Jp1 { get; set; } = false;
 
+        [Option("cpu", Required = false, HelpText = "The CPU: 65c02 (the default) or 65c816.")]
+        public string? Cpu { get; set; }
+
         [Option("rtc", Required = false, HelpText = "What the RTC starts at: host (the default), stopped, or a date and time, eg 2026-01-01T12:00:00.")]
         public string Rtc { get; set; } = "host";
 
@@ -168,6 +173,29 @@ static class Program
             return FetchRom();
         }
 
+        // the code says what it's for, or if it doesn't (or there isn't any) the option does
+        Target target;
+        try
+        {
+            var cpu = string.IsNullOrWhiteSpace(options.Cpu) ? null : CpuFactory.GetCpu(options.Cpu);
+            var code = string.IsNullOrWhiteSpace(options.CodeFilename) || !File.Exists(options.CodeFilename) ? [] : File.ReadLines(options.CodeFilename);
+
+            target = Target.Find(code, cpu);
+
+            if (cpu != null && cpu.Name != target.Cpu.Name)
+            {
+                Console.WriteLine($"'{options.CodeFilename}' is for the {target.Cpu.Name}, not the {cpu.Name}.");
+                return 1;
+            }
+
+            emulator.SetOptions(new EmulatorOptions { Cpu = target.Cpu.Name });
+        }
+        catch (ArgumentException e)
+        {
+            Console.WriteLine(e.Message);
+            return 1;
+        }
+
         if (options.WritePrg && string.IsNullOrWhiteSpace(options.CodeFilename))
         {
             Console.WriteLine("Cannot have write the result of compilation if no codefile is set.");
@@ -200,7 +228,7 @@ static class Program
             {
                 Console.WriteLine($"Compiling '{options.CodeFilename}'.");
                 var code = await File.ReadAllTextAsync(options.CodeFilename);
-                var compiler = new Compiler(code, new(), new ConsoleLogger());
+                var compiler = new Compiler(new Project { Code = new StaticTextFile(code), Target = target }, new(), new ConsoleLogger());
                 try
                 {
                     var compileResult = await compiler.Compile();
@@ -655,13 +683,18 @@ static class Program
                     if (!Emulator.Stepping)
                         Console.WriteLine($"Last {steps} steps:");
 
+                    var cpu = CpuFactory.GetCpu(Emulator.Cpu.Name);
                     var toOutput = new List<string>();
+                    var widths = Emulator.Cpu.HistoryRegisters(default).Select(i => i.Name.Length + (Emulator.Cpu.Registers.First(j => j.Name == i.Name).Bits + 3) / 4 + 3).ToArray();
                     for (var i = 0; i < steps; i++)
                     {
-                        var opCodeDef = OpCodes.GetOpcode(history[idx].OpCode);
-                        var opCode = $"{opCodeDef.OpCode.ToLower()} {Addressing.GetModeText(opCodeDef.AddressMode, history[idx].Params, history[idx].PC)}".PadRight(15);
+                        var entry = history[idx];
+                        var instruction = cpu.GetInstruction([entry.OpCode, (byte)entry.Params, (byte)(entry.Params >> 8), entry.ParamsHigh]);
+                        var opCode = (instruction == null ? "???" : $"{instruction.Code.ToLower()} {instruction.Mode.Text(entry.Parameters, entry.PC, instruction.OpCode.Count, CpuSettings.FromFlags(cpu.Settings, entry.Flags))}").PadRight(15);
 
-                        toOutput.Add($"Ram:${history[idx].RamBank:X2} Rom:${history[idx].RomBank:X2} ${history[idx].PC:X4} A:${history[idx].A:X2} X:${history[idx].X:X2} Y:${history[idx].Y:X2} SP:${history[idx].SP:X2} {Flags(history[idx].Flags)} - ${history[idx].OpCode:X2}: {opCode}");
+                        toOutput.Add($"Ram:${entry.RamBank:X2} Rom:${entry.RomBank:X2} ${entry.PC:X4} " +
+                            string.Concat(Emulator.Cpu.HistoryRegisters(entry).Zip(widths, (i, width) => $"{i.Name}:${i} ".PadRight(width))) +
+                            $"{Emulator.Cpu.FlagsText(entry.Flags)} - ${entry.OpCode:X2}: {opCode}");
                         if (idx <= 0)
                             idx = 1024;
                         idx--;
@@ -752,66 +785,5 @@ static class Program
                 Console.WriteLine();
             }
         }
-    }
-
-    public static string Flags(byte flags)
-    {
-        var sb = new StringBuilder();
-
-        sb.Append("[");
-
-        if ((flags & (byte)CpuFlags.Negative) > 0)
-            sb.Append("N");
-        else
-            sb.Append(" ");
-
-        if ((flags & (byte)CpuFlags.Overflow) > 0)
-            sb.Append("V");
-        else
-            sb.Append(" ");
-
-        sb.Append(" "); // unused
-        if ((flags & (byte)CpuFlags.Break) > 0)
-            sb.Append("B");
-        else
-            sb.Append(" ");
-
-        if ((flags & (byte)CpuFlags.Decimal) > 0)
-            sb.Append("D");
-        else
-            sb.Append(" ");
-
-        if ((flags & (byte)CpuFlags.InterruptDisable) > 0)
-            sb.Append("I");
-        else
-            sb.Append(" ");
-
-        if ((flags & (byte)CpuFlags.Zero) > 0)
-            sb.Append("Z");
-        else
-            sb.Append(" ");
-
-        if ((flags & (byte)CpuFlags.Carry) > 0)
-            sb.Append("C");
-        else
-            sb.Append(" ");
-
-        sb.Append("]");
-
-        return sb.ToString();
-    }
-
-    [Flags]
-    public enum CpuFlags : byte
-    {
-        None = 0,
-        Carry = 1,
-        Zero = 2,
-        InterruptDisable = 4,
-        Decimal = 8,
-        Break = 16,
-        Unused = 32,
-        Overflow = 64,
-        Negative = 128
     }
 }

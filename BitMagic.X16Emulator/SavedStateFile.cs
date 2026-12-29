@@ -13,7 +13,8 @@ namespace BitMagic.X16Emulator;
 ///   snapshot.json      SnapshotFileInfo: what it is, when it was taken, the ROM it was taken with, the files below,
 ///                      and the VERA registers
 ///   cpu_state.bin      the emulator's CpuState struct, only meaningful to the same build of the emulator
-///   memory/[name].bin  each memory area, as raw bytes. The instruction history (history.bin) is only included if asked
+///   memory/[name].bin  each memory area, as raw bytes. The first is the CPU's registers, named after the CPU
+///                      (cpu_65c02.bin). The instruction history (history.bin) is only included if asked
 ///                      for, it's 256MB by default; without it a restore starts with an empty history. The useful ones outside the emulator are ram.bin (the 64K the
 ///                      CPU sees, including the I/O area) and vram.bin (the 128K of VRAM, with the palette at $1FA00 and
 ///                      the sprite attributes at $1FC00 in VERA's own format). palette.bin and sprites.bin are the
@@ -25,16 +26,40 @@ public static class SavedStateFile
     public const string Format = "bitmagic-snapshot";
     // 2: CpuState gained FrameDone at the end, version 1 files are padded on read
     // 3: CpuState gained Vera_Reset_End at the end, older files are padded on read
-    public const int Version = 3;
+    // 4: the CPU's registers moved out of CpuState to a memory area of their own, older files are converted on read
+    public const int Version = 4;
 
-    // bytes added to the end of CpuState since each version, zeros are fine for all of them: FrameDone is host owned, and
-    // a Vera_Reset_End of 0 is VERA not resetting
-    private static int StateAddedSince(int version) => version switch
+    // CpuState as it was in version 3, and what was missing from the end of it before then. Zeros are fine for that:
+    // FrameDone is host owned, and a Vera_Reset_End of 0 is VERA not resetting
+    private const int StateSizeV3 = 1581;
+    private static int StateSize(int version) => version switch
     {
-        1 => sizeof(ulong) * 2,     // FrameDone, Vera_Reset_End
-        2 => sizeof(ulong),         // Vera_Reset_End
-        _ => 0
+        1 => StateSizeV3 - sizeof(ulong) * 2,   // FrameDone, Vera_Reset_End
+        2 => StateSizeV3 - sizeof(ulong),       // Vera_Reset_End
+        _ => StateSizeV3
     };
+
+    // Where version 4 changed CpuState. The registers are in the same order in the CPU's own state (Cpu65c02)
+    private const int CpuRoutinesV4 = 280;      // CpuPtr to Loop_Stack were added here
+    private const int CpuRoutinesSizeV4 = 56;
+    private const int RegistersV3 = 1120;       // Pc to InterruptDisable were here, now Cpu_Type to Cpu_Repeating
+    private const int RegistersSizeV3 = 14;
+    private const int CpuTypeSizeV4 = 6;
+
+    // the state from before version 4 as it is now, and the 65C02's registers from it
+    private static (byte[] State, byte[] Registers) SplitCpu(byte[] old) =>
+    (
+        [
+            .. old.AsSpan(0, CpuRoutinesV4),
+            .. new byte[CpuRoutinesSizeV4],
+            .. old.AsSpan(CpuRoutinesV4, RegistersV3 - CpuRoutinesV4),
+            .. new byte[CpuTypeSizeV4],
+            .. old.AsSpan(RegistersV3 + RegistersSizeV3),
+            .. new byte[StateSizeV3 - old.Length]
+        ],
+        old.AsSpan(RegistersV3, RegistersSizeV3).ToArray()
+    );
+
     public const string Extension = ".x16snap";
 
     private const string InfoFile = "snapshot.json";
@@ -61,7 +86,7 @@ public static class SavedStateFile
         info.Version = Version;
         info.Frame = state.Frame_Count;
         info.Clock = state.Clock;
-        info.Pc = state.Pc;
+        info.Pc = saved.Pc;
         info.CpuStateSize = Unsafe.SizeOf<Emulator.CpuState>();
         info.Buffers = saved.Buffers.Select((b, i) => new SnapshotFileBuffer
         {
@@ -109,37 +134,41 @@ public static class SavedStateFile
         var stateBytes = ReadEntry(zip, StateFile);
         var stateSize = Unsafe.SizeOf<Emulator.CpuState>();
 
-        var added = StateAddedSince(info.Version);
-        if (added != 0 && stateBytes.Length == stateSize - added && info.CpuStateSize == stateBytes.Length)
+        byte[]? registers = null;
+        if (info.Version < 4 && stateBytes.Length == StateSize(info.Version) && info.CpuStateSize == stateBytes.Length)
         {
-            var padded = new byte[stateSize];
-            stateBytes.CopyTo(padded, 0);
-            stateBytes = padded;
-            info.CpuStateSize = stateSize;
+            (stateBytes, registers) = SplitCpu(stateBytes);
+            info.CpuStateSize = stateBytes.Length;
         }
 
         if (stateBytes.Length != stateSize || info.CpuStateSize != stateBytes.Length)
             throw new InvalidDataException("This snapshot was taken with a different version of the emulator, so it can't be restored.");
 
+        var buffers = info.Buffers.Select(i =>
+        {
+            if (i.File == null)
+            {
+                if (i.Name != Emulator.HistoryBufferName)
+                    throw new InvalidDataException($"The snapshot is missing {i.Name}.");
+                return (i.Name, Data: Array.Empty<byte>());
+            }
+
+            var data = ReadEntry(zip, i.File);
+            if (data.Length != i.Size)
+                throw new InvalidDataException($"{i.File} is {data.Length} bytes, {InfoFile} says {i.Size}.");
+            return (i.Name, Data: data);
+        }).ToList();
+
+        if (registers != null)
+            buffers.Insert(0, (Cpu65c02.StateName65c02, registers));
+
         var saved = new SavedState
         {
             State = MemoryMarshal.Read<Emulator.CpuState>(stateBytes),
-            BufferNames = info.Buffers.Select(i => i.Name).ToArray(),
+            Pc = info.Pc,
+            BufferNames = buffers.Select(i => i.Name).ToArray(),
             HistoryOmitted = info.Buffers.Any(i => i.Name == Emulator.HistoryBufferName && i.File == null),
-            Buffers = info.Buffers.Select(i =>
-            {
-                if (i.File == null)
-                {
-                    if (i.Name != Emulator.HistoryBufferName)
-                        throw new InvalidDataException($"The snapshot is missing {i.Name}.");
-                    return Array.Empty<byte>();
-                }
-
-                var data = ReadEntry(zip, i.File);
-                if (data.Length != i.Size)
-                    throw new InvalidDataException($"{i.File} is {data.Length} bytes, {InfoFile} says {i.Size}.");
-                return data;
-            }).ToArray()
+            Buffers = buffers.Select(i => i.Data).ToArray()
         };
 
         var files = new Dictionary<string, byte[]>();

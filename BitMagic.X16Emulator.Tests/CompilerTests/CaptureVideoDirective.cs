@@ -22,8 +22,8 @@ public class CaptureVideoDirective
         Assert.AreEqual(DebugConstants.DebugAction, debugData & DebugConstants.DebugAction, "The line should have a debug action.");
 
         var actions = new List<IDebugAction>();
-        var action = manager.GetAction(debugData >> 8);
-        Assert.IsNotNull(action, $"Action {debugData >> 8} should exist.");
+        var action = manager.GetAction(debugData >> DebugConstants.DebugActionShift & DebugConstants.DebugActionMask);
+        Assert.IsNotNull(action, $"Action {debugData >> DebugConstants.DebugActionShift} should exist.");
 
         while (action != null)
         {

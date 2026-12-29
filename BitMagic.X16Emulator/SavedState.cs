@@ -22,7 +22,10 @@ public class SavedState
 
     public ulong Clock => State.Clock;
     public uint Frame => State.Frame_Count;
-    public ushort Pc => State.Pc;
+    public ushort Pc { get; init; }
+
+    /// <summary>The CPU it's from, as EmulatorOptions.Cpu. It can only be restored to an emulator with the same one.</summary>
+    public string? CpuName => EmulatorCpu.NameFromState(BufferNames);
 
     public long Size => Buffers.Sum(i => (long)i.Length);
 }

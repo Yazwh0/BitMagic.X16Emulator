@@ -98,7 +98,8 @@ public static class X16TestBoot
     /// </summary>
     internal static async Task<SavedState> Get(Emulator emulator, string romFile, byte[] program, IReadOnlyList<(string Path, byte[] Data)> sdCardFiles)
     {
-        var key = Key(romFile, program, sdCardFiles);
+        var cpu = emulator.Cpu.Name;
+        var key = Key(cpu, romFile, program, sdCardFiles);
 
         await _lock.WaitAsync();
         try
@@ -106,7 +107,7 @@ public static class X16TestBoot
             if (_booted.TryGetValue(key, out var saved))
                 return saved;
 
-            saved = FromCache(emulator, key) ?? Boot(romFile, program, sdCardFiles, key);
+            saved = FromCache(emulator, key) ?? Boot(cpu, romFile, program, sdCardFiles, key);
             _booted[key] = saved;
             return saved;
         }
@@ -127,11 +128,12 @@ public static class X16TestBoot
     }
 
     // the emulator's own build is part of the key, as a saved state is only good for the build that saved it
-    private static string Key(string romFile, byte[] program, IReadOnlyList<(string Path, byte[] Data)> sdCardFiles)
+    private static string Key(string cpu, string romFile, byte[] program, IReadOnlyList<(string Path, byte[] Data)> sdCardFiles)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
         hash.AppendData(typeof(Emulator).Assembly.ManifestModule.ModuleVersionId.ToByteArray());
+        hash.AppendData(System.Text.Encoding.UTF8.GetBytes(cpu));
         hash.AppendData(SHA256.HashData(File.ReadAllBytes(romFile)));
         hash.AppendData(SHA256.HashData(program));
 
@@ -184,11 +186,11 @@ public static class X16TestBoot
         }
     }
 
-    private static SavedState Boot(string romFile, byte[] program, IReadOnlyList<(string Path, byte[] Data)> sdCardFiles, string key)
+    private static SavedState Boot(string cpu, string romFile, byte[] program, IReadOnlyList<(string Path, byte[] Data)> sdCardFiles, string key)
     {
         using var sdCard = CreateSdCard(program, sdCardFiles);
 
-        using var emulator = new Emulator(new EmulatorOptions { ZiModemHostOverride = new MockZiModemHost().Exports });
+        using var emulator = new Emulator(new EmulatorOptions { Cpu = cpu, ZiModemHostOverride = new MockZiModemHost().Exports });
         emulator.Brk_Causes_Stop = true;
         LoadRom(emulator, romFile);
         emulator.LoadSdCard(sdCard);

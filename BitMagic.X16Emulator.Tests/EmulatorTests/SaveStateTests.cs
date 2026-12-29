@@ -178,14 +178,22 @@ public class SaveStateTests
     }
 
     // version 1 snapshots were taken before CpuState gained FrameDone and Vera_Reset_End at the end, version 2 before
-    // Vera_Reset_End, so their state is that much shorter
+    // Vera_Reset_End, so their state is that much shorter. Up to version 3 the registers were in CpuState, and there were no
+    // CPU routines in it: this puts them back to where they were
     [TestMethod]
     [DataRow(1, 2 * sizeof(ulong))]
     [DataRow(2, sizeof(ulong))]
+    [DataRow(3, 0)]
     public void SavedStateFile_ReadsOlderVersions(int version, int shorter)
     {
         using var emulator = new Emulator();
         emulator.Memory[0x02] = 0x42;
+        (emulator.Pc, emulator.StackPointer, emulator.A, emulator.X, emulator.Y) = (0x1234, 0x1f0, 0x56, 0x78, 0x9a);
+        (emulator.Carry, emulator.Overflow, emulator.InterruptDisable) = (true, true, true);
+        emulator.Nmi = true;                            // just after the registers
+        emulator.Vera.Data0_Address = 0x1abcd;          // between the routines and the registers
+
+        const int routines = 280, routinesSize = 56, registers = 1120, registersSize = 14, cpuTypeSize = 6;
 
         using var file = new MemoryStream();
         SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo());
@@ -202,13 +210,28 @@ public class SaveStateTests
                     s.CopyTo(data);
                 var bytes = data.ToArray();
 
+                if (entry.FullName == "memory/cpu_65c02.bin")
+                    continue;
+
                 if (entry.FullName == "cpu_state.bin")
+                {
+                    bytes =
+                    [
+                        .. bytes[..routines],
+                        .. bytes[(routines + routinesSize)..(registers + routinesSize)],
+                        .. emulator.Cpu.StateData,
+                        .. bytes[(registers + routinesSize + cpuTypeSize)..]
+                    ];
+                    Assert.AreEqual(1581, bytes.Length);
+                    Assert.AreEqual(registersSize, emulator.Cpu.StateData.Length);
                     bytes = bytes[..^shorter];
+                }
                 else if (entry.FullName == "snapshot.json")
                 {
                     var json = System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
                     json["version"] = version;
-                    json["cpuStateSize"] = (int)json["cpuStateSize"]! - shorter;
+                    json["cpuStateSize"] = 1581 - shorter;
+                    json["buffers"]!.AsArray().RemoveAt(0);
                     bytes = System.Text.Encoding.UTF8.GetBytes(json.ToJsonString());
                 }
 
@@ -227,6 +250,35 @@ public class SaveStateTests
         Assert.AreEqual(0x42, other.Memory[0x02]);
         Assert.AreNotEqual(0ul, other.State.FrameDone, "The restored state should have this emulator's frame hook.");
         Assert.IsFalse(other.Vera.Resetting);
+
+        Assert.AreEqual((0x1234, 0x1f0), (other.Pc, other.StackPointer));
+        Assert.AreEqual((0x56, 0x78, 0x9a), (other.A, other.X, other.Y));
+        Assert.AreEqual("[ V   I C]", other.Cpu.FlagsText());
+        Assert.IsTrue(other.Nmi);
+        Assert.AreEqual(0x1abcd, other.Vera.Data0_Address);
+        Assert.AreEqual(0x1234, contents.State.Pc);
+    }
+
+    [TestMethod]
+    public void RestoreState_RejectsAnotherCpu()
+    {
+        using var emulator = new Emulator();
+
+        using var file = new MemoryStream();
+        SavedStateFile.Write(file, emulator.SaveState(), new SnapshotFileInfo());
+
+        using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Update, true))
+        {
+            using var info = zip.GetEntry("snapshot.json")!.Open();
+            var json = System.Text.Json.Nodes.JsonNode.Parse(info)!;
+            json["buffers"]![0]!["name"] = "cpu_z80";
+            info.SetLength(0);
+            info.Write(System.Text.Encoding.UTF8.GetBytes(json.ToJsonString()));
+        }
+
+        file.Position = 0;
+        Assert.IsFalse(emulator.CanRestore(SavedStateFile.Read(file).State, out var error));
+        StringAssert.Contains(error, "different CPU");
     }
 
     [TestMethod]

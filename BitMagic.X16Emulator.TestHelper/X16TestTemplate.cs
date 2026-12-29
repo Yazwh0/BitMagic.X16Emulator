@@ -1,5 +1,6 @@
 using BitMagic.Common;
 using BitMagic.Compiler.Files;
+using BitMagic.Machines;
 using BitMagic.TemplateEngine.Compiler;
 using BitMagic.TemplateEngine.X16;
 
@@ -11,14 +12,18 @@ namespace BitMagic.X16Emulator.TestHelper;
 /// </summary>
 public static class X16TestTemplate
 {
-    internal static Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger) =>
-        CsasmEngine.CreateEngine().ProcessFile(source, filename, options, logger);
+    // cpu is for source that doesn't say, null for the usual one
+    internal static Task<MacroAssembler.ProcessResult> Build(SourceFileBase source, string filename, TemplateOptions options, IEmulatorLogger logger, ICpu? cpu = null) =>
+        CsasmEngine.CreateEngine(Target.Find(source.Content, cpu)).ProcessFile(source, filename, options, logger);
 
     /// <summary>
     /// Writes the files to a new folder and runs the template engine on the main one, so it
     /// can import the others.
     /// </summary>
-    public static async Task<MacroAssembler.ProcessResult> Build(IReadOnlyDictionary<string, string> files, string main = "main.bmasm", IEmulatorLogger? logger = null)
+    public static Task<MacroAssembler.ProcessResult> Build(IReadOnlyDictionary<string, string> files, string main = "main.bmasm", IEmulatorLogger? logger = null) =>
+        Build(files, main, logger, null);
+
+    internal static async Task<MacroAssembler.ProcessResult> Build(IReadOnlyDictionary<string, string> files, string main, IEmulatorLogger? logger, ICpu? cpu)
     {
         var folder = Path.Combine(Path.GetTempPath(), "BitMagic.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -35,6 +40,6 @@ public static class X16TestTemplate
 
         var options = new TemplateOptions { BinFolder = Path.Combine(folder, "bin"), Rebuild = true };
 
-        return await Build(source, source.Path, options, logger ?? new NullLogger());
+        return await Build(source, source.Path, options, logger ?? new NullLogger(), cpu);
     }
 }

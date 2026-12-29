@@ -25,6 +25,7 @@
     <ProjectReference Include="..\BitMagic.X16Emulator.TestHelper\BitMagic.X16Emulator.TestHelper.csproj" />
     <ProjectReference Include="..\BitMagic.X16Emulator\BitMagic.X16Emulator.csproj" />
     <ProjectReference Include="..\..\BitMagic.X16Compiler\BitMagic.Compiler\BitMagic.Compiler.csproj" />
+    <ProjectReference Include="..\..\BitMagic.X16Compiler\BitMagic.Decompiler\BitMagic.Decompiler.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,6 +35,7 @@
 
   <ItemGroup>
     <None Include="Vera\Images\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="65816Tests\SingleStep\sample.json.gz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 
